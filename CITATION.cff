@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "antenna-cli"
+type: software
+license: Apache-2.0
+version: 0.1.0.dev0
+authors:
+  - name: "antenna-cli contributors"
+abstract: "Image-to-antenna design, tuning and simulation CLI and MCP server for Ansys HFSS Student."

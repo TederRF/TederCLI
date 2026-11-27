@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv*/
+venv/
+.deps/
+
+# Ansys / AEDT artifacts (never commit solver projects or results)
+*.aedt
+*.aedtz
+*.aedtresults/
+*.lock
+*.prof
+*.q.completed
+*.q.complete
+*.pyaedt/
+.pyaedt_lib/
+
+# Proprietary / copyrighted document types
+*.pdf
+*.xlsx
+*.xls
+*.docx
+*.pptx
+
+# Logs, runs and local state
+*.log
+runs/
+.antenna/
+tmp/
+site/
+.agent/
+.agents/
+.kiro/
+.tools/

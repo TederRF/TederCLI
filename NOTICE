@@ -1,0 +1,9 @@
+antenna-cli
+Copyright 2026 antenna-cli contributors
+
+This product includes software adapted from PyAEDT-MCP
+(https://github.com/ansys/pyaedt-mcp), Copyright (C) 2026 Synopsys, Inc. and ANSYS, Inc.,
+licensed under the Apache License, Version 2.0. The adapted portions are in
+src/antenna_cli/engine/aedt_session.py (AEDT session discovery via psutil, gRPC port
+detection, the psutil process-lookup patch, pid liveness and process-tree helpers, and the
+atomic JSON write pattern) and are marked in that file's header.

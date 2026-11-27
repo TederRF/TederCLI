@@ -1,0 +1,104 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "antenna-cli"
+version = "0.1.0.dev0"
+description = "Image-to-antenna design, tuning and simulation CLI and MCP server for Ansys HFSS Student."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+authors = [{ name = "antenna-cli contributors" }]
+keywords = ["antenna", "hfss", "pyaedt", "rf", "cli", "mcp"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering",
+  "Typing :: Typed",
+]
+dependencies = [
+  "click>=8.1",
+  "numpy>=1.26",
+  "pydantic>=2.6",
+  "pillow>=10",
+  "shapely>=2.0",
+  "pyyaml>=6",
+  "contourpy>=1.2",
+]
+
+[project.optional-dependencies]
+hfss = ["pyaedt>=1.9,<2", "psutil>=5.9"]
+fab = ["gerbonara>=1.6", "ezdxf>=1.3"]
+plot = ["matplotlib>=3.8"]
+mcp = ["mcp>=2.0"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.5", "mypy>=1.10", "types-PyYAML"]
+docs = ["mkdocs-material>=9"]
+
+[project.scripts]
+antenna = "antenna_cli.cli:main"
+
+[project.entry-points."antenna_cli.families"]
+patch-rect = "antenna_cli.families.patch:RectPatch"
+patch-circular = "antenna_cli.families.patch:CircularPatch"
+monopole-printed = "antenna_cli.families.monopole:PrintedMonopole"
+slot = "antenna_cli.families.slot:MicrostripSlot"
+dipole-printed = "antenna_cli.families.dipole:AntipodalDipole"
+bowtie = "antenna_cli.families.dipole:AntipodalBowtie"
+vivaldi-antipodal = "antenna_cli.families.broadband:AntipodalVivaldi"
+monopole-disc-uwb = "antenna_cli.families.broadband:DiscMonopole"
+fractal-sierpinski = "antenna_cli.families.broadband:SierpinskiMonopole"
+ifa-printed = "antenna_cli.families.compact:PrintedIFA"
+monopole-meander = "antenna_cli.families.compact:MeanderMonopole"
+patch-cp-truncated = "antenna_cli.families.cp:TruncatedCornerPatch"
+image-radiator = "antenna_cli.families.image_based:ImageRadiator"
+image-slot = "antenna_cli.families.image_based:ImageSlot"
+image-ground-cut = "antenna_cli.families.image_based:ImageGroundCut"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+antenna_cli = ["py.typed", "kb/data/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "hfss: needs a local Ansys HFSS Student install; never run in public CI",
+]
+
+[tool.coverage.run]
+source = ["antenna_cli"]
+omit = ["*/mcp_server.py"]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+# E501: the formatter owns line length; remaining long lines are strings and messages.
+ignore = ["S101", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["src/antenna_cli"]
+
+[[tool.mypy.overrides]]
+module = ["shapely.*", "contourpy.*", "gerbonara.*", "ezdxf.*", "ansys.*", "matplotlib.*", "mcp.*", "yaml.*", "psutil.*"]
+ignore_missing_imports = true

@@ -1,0 +1,219 @@
+"""Environment checks. Read-only: never starts or stops any process."""
+
+from __future__ import annotations
+
+import importlib
+import os
+import platform
+import socket
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .profile import STUDENT, SolverProfile
+
+REQUIRED = ["numpy", "pydantic", "shapely", "PIL", "yaml", "click", "contourpy"]
+OPTIONAL = {
+    "gerbonara": "fab (Gerber export)",
+    "ezdxf": "fab (DXF export)",
+    "matplotlib": "plot (PNG/SVG plots)",
+    "mcp": "mcp (agent server)",
+    "ansys.aedt.core": "hfss (PyAEDT)",
+}
+GRPC_PORT = 50051
+AEDT_NAME_HINTS = ("ansys", "aedt", "hfsscomengine")
+
+
+def _check(name: str, status: str, detail: str, **extra: Any) -> dict[str, Any]:
+    return {"name": name, "status": status, "detail": detail, **extra}
+
+
+def _import_version(mod: str) -> tuple[bool, str]:
+    try:
+        m = importlib.import_module(mod)
+    except Exception as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+    return True, str(getattr(m, "__version__", "installed"))
+
+
+def system_tool(name: str) -> str:
+    """Absolute path of a Windows system tool (avoids PATH lookups)."""
+    return str(Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32" / name)
+
+
+def aedt_processes() -> list[dict[str, Any]]:
+    """Running AEDT sessions: psutil scan (pid, gRPC port, Student flag, version), else `tasklist`."""
+    if platform.system() != "Windows":
+        return []
+    try:
+        import psutil  # noqa: F401
+
+        from .engine.aedt_session import discover_sessions
+
+        return discover_sessions()
+    except ImportError:
+        pass
+    try:
+        out = subprocess.run(  # noqa: S603 - fixed argv, absolute path
+            [system_tool("tasklist.exe"), "/FO", "CSV", "/NH"],
+            capture_output=True,
+            text=True,
+            timeout=20,
+            check=False,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    found = []
+    for line in out.splitlines():
+        parts = [p.strip('"') for p in line.split('","')]
+        if len(parts) >= 2 and any(h in parts[0].lower() for h in AEDT_NAME_HINTS):
+            found.append({"name": parts[0], "pid": int(parts[1]) if parts[1].isdigit() else None})
+    return found
+
+
+def port_free(port: int = GRPC_PORT) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) != 0
+
+
+SKIP_DIRS = {".git", "__pycache__", "node_modules", ".pyaedt_lib", ".deps", ".mypy_cache"}
+LOCK_SCAN_MAX_DEPTH = 4
+LOCK_SCAN_MAX_DIRS = 3000
+
+
+def lock_files(root: Path) -> list[str]:
+    """Find stale `.lock` files under `root` with a depth and size cap (the tree may be huge)."""
+    found: list[str] = []
+    base_depth = len(root.parts)
+    for seen, (dirpath, dirnames, filenames) in enumerate(os.walk(root), start=1):
+        depth = len(Path(dirpath).parts) - base_depth
+        dirnames[:] = [
+            d
+            for d in dirnames
+            if d not in SKIP_DIRS and not d.startswith(".venv") and depth < LOCK_SCAN_MAX_DEPTH
+        ]
+        found += [str(Path(dirpath) / f) for f in filenames if f.endswith(".lock")]
+        if seen >= LOCK_SCAN_MAX_DIRS or len(found) >= 20:
+            break
+    return found[:20]
+
+
+def _installed_versions() -> dict[str, str]:
+    """AEDT installs PyAEDT can see, e.g. {'2025.2SV': 'C:\\...\\ANSYS Student\\v252\\AnsysEM'}."""
+    try:
+        from ansys.aedt.core.internal.aedt_versions import aedt_versions
+
+        return {str(k): str(v) for k, v in aedt_versions.installed_versions.items()}
+    except Exception:
+        return {}
+
+
+def run_doctor(profile: SolverProfile = STUDENT, *, cwd: Path | None = None) -> dict[str, Any]:
+    checks: list[dict[str, Any]] = []
+    py_ok = sys.version_info >= (3, 12)
+    checks.append(
+        _check("python", "pass" if py_ok else "fail", f"{platform.python_version()} (need >= 3.12)")
+    )
+    for mod in REQUIRED:
+        ok, detail = _import_version(mod)
+        checks.append(_check(f"package:{mod}", "pass" if ok else "fail", detail))
+    for mod, purpose in OPTIONAL.items():
+        ok, detail = _import_version(mod)
+        checks.append(
+            _check(
+                f"package:{mod}",
+                "pass" if ok else "warn",
+                detail if ok else f"missing; needed for {purpose}",
+            )
+        )
+
+    hfss: dict[str, Any] = {"profile": profile.name}
+    if platform.system() == "Windows":
+        exe = Path(profile.executable)
+        exe_ok = exe.is_file()
+        hfss["executable"] = str(exe)
+        checks.append(
+            _check(
+                "hfss:executable",
+                "pass" if exe_ok else "warn",
+                str(exe) if exe_ok else f"not found: {exe}",
+            )
+        )
+        if exe_ok:
+            version_dir = exe.parent.parent.name  # e.g. v252
+            year, release = profile.version.split(".")
+            expected = f"v{year[-2:]}{release}"  # 2025.2 -> v252
+            checks.append(
+                _check(
+                    "hfss:version",
+                    "pass" if version_dir == expected else "warn",
+                    f"install folder {version_dir}, profile expects {expected}",
+                )
+            )
+        procs = aedt_processes()
+        checks.append(
+            _check(
+                "hfss:stale_processes",
+                "pass" if not procs else "warn",
+                "none running"
+                if not procs
+                else f"{len(procs)} AEDT session(s) running; HFSS Student allows one. "
+                "The tool never stops sessions it did not start (see `antenna hfss cleanup`)",
+                processes=procs,
+            )
+        )
+        checks.append(
+            _check(
+                f"hfss:port_{GRPC_PORT}",
+                "pass" if port_free() else "warn",
+                "free"
+                if port_free()
+                else f"in use; a stale AEDT session may block gRPC port {GRPC_PORT}",
+            )
+        )
+        locks = lock_files(cwd or Path.cwd())
+        checks.append(
+            _check(
+                "hfss:lock_files",
+                "pass" if not locks else "warn",
+                "none" if not locks else f"{len(locks)} .lock file(s) under the working folder",
+                files=locks,
+            )
+        )
+        pyaedt_ok = any(
+            c["name"] == "package:ansys.aedt.core" and c["status"] == "pass" for c in checks
+        )
+        hfss["ready"] = exe_ok and pyaedt_ok
+        hfss["sessions"] = procs
+        if pyaedt_ok:
+            hfss["installed_versions"] = _installed_versions()
+    else:
+        checks.append(
+            _check(
+                "hfss:platform",
+                "warn",
+                "HFSS Student runs on Windows; use the fake engine or control a Windows host over SSH",
+            )
+        )
+        hfss["ready"] = False
+    hfss["limits"] = {
+        "max_volume_elements": profile.max_volume_elements,
+        "max_surface_elements": profile.max_surface_elements,
+        "cores": profile.cores,
+        "tasks": profile.tasks,
+        "flags": {
+            "version": profile.version,
+            "student_version": profile.student_version,
+            "remove_lock": profile.remove_lock,
+            "grpc_secure_mode": profile.grpc_secure_mode,
+        },
+    }
+    return {
+        "ok": all(c["status"] != "fail" for c in checks),
+        "version": __version__,
+        "checks": checks,
+        "hfss": hfss,
+    }

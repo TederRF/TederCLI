@@ -1,0 +1,93 @@
+# Design techniques: what each does, where the tool uses it, and the source.
+# `families` lists the generators that implement it today (empty = documented, not generated yet).
+techniques:
+  - id: inset-feed
+    name: Inset microstrip feed
+    purpose: matching
+    effect: "Moves the feed point into the patch so the input resistance drops to 50 ohm: R = R_edge cos^2(pi y0 / L)"
+    families: ["patch-rect", "patch-circular", "image-ground-cut", "patch-cp-truncated"]
+    source: "Balanis, Antenna Theory: Analysis and Design, 4th ed., ch. 14"
+  - id: quarter-wave-transformer
+    name: Quarter-wave impedance transformer
+    purpose: matching
+    effect: "A lambda_g/4 line of impedance sqrt(R_load * 50) matches a high edge resistance without notching the patch; above ~120 ohm the line is often too thin to etch"
+    families: []
+    source: "Pozar, Microwave Engineering, 4th ed., ch. 5"
+  - id: partial-ground
+    name: Partial (truncated) ground plane
+    purpose: bandwidth
+    effect: "Removing ground under a radiator turns it into a monopole; the ground length is the main matching knob"
+    families: ["monopole-printed", "monopole-disc-uwb", "fractal-sierpinski", "monopole-meander", "image-radiator"]
+    source: "Agrawal, Kumar, Ray, IEEE Trans. Antennas Propag. 46(2), 1998"
+  - id: antipodal-balun
+    name: Microstrip-to-parallel-strip balun (antipodal arms)
+    purpose: balanced feed
+    effect: "The ground narrows to a strip under the feed so the two arms on opposite layers are fed in antiphase"
+    families: ["dipole-printed", "bowtie", "vivaldi-antipodal"]
+    source: "Tefiku and Grimes, Design of broad-band and dual-band antennas comprised of series-fed printed-strip dipole pairs, IEEE TAP 48(12), 2000"
+  - id: exponential-taper
+    name: Exponential flare (travelling-wave taper)
+    purpose: bandwidth
+    effect: "A gradual impedance taper from the feed to free space gives multi-octave bandwidth; aperture sets the lowest frequency"
+    families: ["vivaldi-antipodal"]
+    source: "Gazit, Improved design of the Vivaldi antenna, IEE Proc. H 135(2), 1988"
+  - id: truncated-corners
+    name: Truncated corners (single-feed circular polarization)
+    purpose: polarization
+    effect: "Cutting two opposite corners splits the patch into two orthogonal modes 90 degrees apart: dS/S = 1/(2Q)"
+    families: ["patch-cp-truncated"]
+    source: "Garg, Bhartia, Bahl, Ittipiboon, Microstrip Antenna Design Handbook, ch. 8"
+  - id: fractal-self-similarity
+    name: Fractal self-similarity (Sierpinski gasket)
+    purpose: multiband
+    effect: "Self-similar copies at scale 1/2 give bands spaced by about 2x"
+    families: ["fractal-sierpinski"]
+    source: "Puente et al., IEEE Trans. Antennas Propag. 46(4), 1998"
+  - id: shorting-via
+    name: Shorting via (inverted-F)
+    purpose: miniaturisation and matching
+    effect: "Grounding one end makes a quarter-wave resonator; the feed-to-short spacing sets the input impedance"
+    families: ["ifa-printed"]
+    source: "Texas Instruments DN007, 2.4 GHz inverted-F antenna"
+  - id: meandering
+    name: Meander line
+    purpose: miniaturisation
+    effect: "Folding the radiator shortens the footprint at the cost of bandwidth and efficiency"
+    families: ["monopole-meander"]
+    source: "Balanis, Antenna Theory, 4th ed. (electrically small antennas)"
+  - id: defected-ground
+    name: Defected ground structure (image-shaped ground cut)
+    purpose: tuning and miniaturisation
+    effect: "A slot in the ground under a patch adds inductance and lowers resonance; can add a spurious dip"
+    families: ["image-ground-cut"]
+    source: "Garg et al., Microstrip Antenna Design Handbook (defected ground structures)"
+  - id: ground-slot-radiator
+    name: Slot radiator in the ground plane
+    purpose: bandwidth
+    effect: "A slot is the complement of a dipole (Babinet); fed by an open-stub microstrip crossing it"
+    families: ["slot", "image-slot"]
+    source: "Balanis, Antenna Theory, 4th ed. (slot antennas and Babinet's principle)"
+  - id: u-slot
+    name: U-slot or E-shaped patch
+    purpose: bandwidth
+    effect: "A U-shaped slot adds a second resonance next to the patch mode, widening bandwidth to 20-30 % on thick substrates"
+    families: []
+    source: "Huynh and Lee, Single-layer single-patch wideband microstrip antenna, Electron. Lett. 31(16), 1995"
+  - id: parasitic-elements
+    name: Parasitic and stacked patches
+    purpose: bandwidth and gain
+    effect: "Coupled resonators near or above the driven patch add resonances and gain; needs a second layer"
+    families: []
+    source: "Garg et al., Microstrip Antenna Design Handbook (broadband techniques)"
+  - id: ebg-amc
+    name: EBG or AMC ground
+    purpose: gain and isolation
+    effect: "A periodic surface with in-phase reflection near resonance allows low-profile antennas over a ground"
+    families: []
+    source: "Sievenpiper et al., High-impedance electromagnetic surfaces, IEEE Trans. MTT 47(11), 1999"
+  - id: band-notch
+    name: Band-notch slots or split-ring resonators
+    purpose: interference rejection
+    effect: "A resonant slot or SRR in a UWB radiator rejects a narrow band (for example WLAN 5-6 GHz)"
+    families: []
+    source: "UWB band-notch literature, for example IEEE Antennas Wireless Propag. Lett. surveys"

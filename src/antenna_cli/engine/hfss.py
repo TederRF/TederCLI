@@ -1,0 +1,702 @@
+"""Ansys HFSS Student engine (PyAEDT 1.9.x).
+
+Two layers:
+
+* `HfssSolver` does the PyAEDT work. It runs inside a dedicated child process
+  (`python -m antenna_cli.engine.hfss_runner <run_dir>`), because PyAEDT gRPC calls hold
+  the Python GIL: a hung AEDT call cannot be interrupted from a thread in the same process.
+* `HfssEngine` is what the job worker calls. It spawns the child, streams its log,
+  and enforces cancellation and the wall-time limit by stopping only the child and the
+  AEDT process that child launched (recorded in `aedt_session.json`).
+
+Rules enforced (from this project's HFSS Student experience and PyAEDT-MCP practice):
+
+* Every `Hfss(...)` call passes `version`, `student_version=True`, `remove_lock=True`;
+  `settings.grpc_secure_mode=False`; `settings.release_on_exception=False`.
+* One writer per project: each job builds a fresh project in its own run directory.
+* AEDT sessions the tool did not start are never stopped. If one is running, the job fails
+  with `AEDT_RUNNING` unless the user attaches to it with `ANTENNA_AEDT_PID`.
+* The design is validated (`validate_simple`, then `validate_full_design`) before solving.
+* AEDT message-manager output is saved to `messages.json` and used to classify failures
+  (`STUDENT_MESH_LIMIT`, `STUDENT_LICENSE`, `AEDT_CONNECTION_BROKEN`, `ONEDRIVE_LOCK`, ...).
+* No value is ever invented: unreadable far-field or mesh statistics stay None.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from ..errors import AntennaError, ExitCode
+from ..geometry import from_models
+from ..mesh import estimate_mesh
+from ..profile import STUDENT, SolverProfile
+from ..schemas import Design
+from . import aedt_session as sess
+from .base import Cancelled, Engine, SolveResult
+
+DESIGN_NAME = "AntennaCLI"
+SETUP = "Setup1"
+SWEEP = "Sweep1"
+SWEEP_POINTS = 281
+# Sweep span comes from Spec.sweep_ghz(): 0.6 x target to 1.4 x the highest frequency of interest.
+COARSE = {"MaxDeltaS": 0.03, "MaximumPasses": 10, "MinimumPasses": 2}
+FINE = {"MaxDeltaS": 0.01, "MaximumPasses": 20, "MinimumPasses": 3}
+RESULT_FILE = "solve_result.json"
+ERROR_FILE = "solve_error.json"
+RUNNER_LOG = "hfss_runner.log"
+POLL_S = 1.0
+DEFAULT_TIMEOUT_S = 3 * 3600.0
+
+
+def _hfss_error(message: str, subcode: str = "HFSS_ERROR", **details: Any) -> AntennaError:
+    return AntennaError(message, code=ExitCode.SOLVER_ERROR, subcode=subcode, details=details)
+
+
+def require_student_flags(profile: SolverProfile) -> dict[str, Any]:
+    """Return the mandatory `Hfss(...)` keyword arguments, or refuse."""
+    if not (
+        profile.student_version
+        and profile.remove_lock
+        and not profile.grpc_secure_mode
+        and profile.version
+    ):
+        raise _hfss_error(
+            "solver profile lacks the mandatory HFSS Student flags "
+            "(version, student_version=True, remove_lock=True, grpc_secure_mode=False)",
+            "PROFILE_FLAGS_MISSING",
+        )
+    return {"version": profile.version, "student_version": True, "remove_lock": True}
+
+
+def remove_run_locks(run_dir: Path) -> list[str]:
+    """Delete `.lock` files inside this job's own run directory only."""
+    removed = []
+    for p in run_dir.rglob("*.lock"):
+        try:
+            p.unlink()
+            removed.append(p.name)
+        except OSError:
+            pass
+    return removed
+
+
+def _polygons(geom: Any) -> list[Any]:
+    if geom.is_empty:
+        return []
+    return list(geom.geoms) if hasattr(geom, "geoms") else [geom]
+
+
+def _sheet(modeler: Any, poly: Any, z: float, name: str) -> Any:
+    """Covered polyline sheet for a shapely polygon, with holes subtracted."""
+    pts = [[float(x), float(y), z] for x, y in list(poly.exterior.coords)[:-1]]
+    obj = modeler.create_polyline(pts, cover_surface=True, close_surface=True, name=name)
+    if not obj:
+        raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
+    holes = []
+    for k, ring in enumerate(poly.interiors):
+        hp = [[float(x), float(y), z] for x, y in list(ring.coords)[:-1]]
+        h = modeler.create_polyline(
+            hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
+        )
+        if h:
+            holes.append(h)
+    if holes:
+        modeler.subtract(obj, holes, keep_originals=False)
+    return obj
+
+
+def _layer(modeler: Any, design: Design, layer: str, z: float, name: str) -> Any | None:
+    polys = _polygons(from_models(design.layers.get(layer, [])))
+    if not polys:
+        return None
+    sheets = [_sheet(modeler, p, z, f"{name}_{i}") for i, p in enumerate(polys)]
+    if len(sheets) > 1:
+        modeler.unite(sheets, keep_originals=False)
+    return modeler.get_object_from_name(sheets[0].name) or sheets[0]
+
+
+def _parse_mesh_stats(path: Path) -> int | None:
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    # HFSS 2025 R2: "Total number of mesh elements: 1681" followed by a per-solid table.
+    m = re.search(r"Total number of mesh elements:\s*(\d+)", text, re.I) or re.search(
+        r"\bTotal\s+(\d+)", text
+    )
+    if m:
+        return int(m.group(1))
+    # Fallback: sum the "Num Tets" column of the per-solid table.
+    rows = re.findall(r"^\s*[^|\n]+\|\s*(\d+)\s*\|", text, re.M)
+    return sum(int(x) for x in rows) if rows else None
+
+
+def _parse_convergence(path: Path) -> float | None:
+    try:
+        lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    vals = []
+    for line in lines:
+        parts = re.split(r"[|,\s]+", line.strip())
+        nums = [p for p in parts if re.fullmatch(r"\d*\.\d+(e-?\d+)?", p)]
+        if nums:
+            vals.append(float(nums[-1]))
+    return vals[-1] if vals else None
+
+
+def _error_text(app: Any, messages: dict[str, list[str]]) -> str:
+    parts = [*messages.get("error", []), *messages.get("fatal", [])]
+    logger = getattr(app, "logger", None)
+    parts += [str(m) for m in (getattr(logger, "error_messages", None) or [])]
+    return "\n".join(parts)
+
+
+# =============================================================================================
+# In-child solver
+# =============================================================================================
+class HfssSolver:
+    """Builds, validates, solves and extracts one design. Runs inside the runner process."""
+
+    def __init__(self, profile: SolverProfile = STUDENT) -> None:
+        self.profile = profile
+
+    def open(self, project: Path, run_dir: Path) -> Any:
+        flags = require_student_flags(self.profile)
+        os.environ["PYAEDT_USE_PRE_GRPC_ARGS"] = "True"
+        try:
+            from ansys.aedt.core import Hfss, settings
+        except ImportError as exc:
+            raise _hfss_error(
+                "PyAEDT is not installed: pip install antenna-cli[hfss]", "MISSING_DEPENDENCY"
+            ) from exc
+        settings.grpc_secure_mode = self.profile.grpc_secure_mode
+        sess.configure_pyaedt()
+        attach_pid = os.environ.get("ANTENNA_AEDT_PID")
+        if not attach_pid:
+            running = sess.discover_sessions()
+            if running:
+                raise _hfss_error(
+                    f"{len(running)} AEDT session(s) already running. HFSS Student allows one; close it, "
+                    "attach with ANTENNA_AEDT_PID=<pid>, or stop sessions this tool started with "
+                    "`antenna hfss cleanup --yes`",
+                    "AEDT_RUNNING",
+                    sessions=running,
+                )
+        try:
+            app = Hfss(
+                project=str(project),
+                design=DESIGN_NAME,
+                solution_type="Modal",
+                non_graphical=not attach_pid,
+                new_desktop=not attach_pid,
+                aedt_process_id=int(attach_pid) if attach_pid else None,
+                close_on_exit=False,
+                **flags,
+            )
+        except Exception as exc:
+            text = f"{type(exc).__name__}: {exc}"
+            raise _hfss_error(
+                f"could not start HFSS Student: {text}", sess.classify(text, "LAUNCH_FAILED")
+            ) from exc
+        if not attach_pid:
+            pid, port = sess.owned_pid_of(app)
+            sess.record_owned_session(run_dir, aedt_pid=pid, port=port, runner_pid=os.getpid())
+        return app
+
+    def build(self, hfss: Any, design: Design, *, fine: bool, farfield: bool) -> dict[str, Any]:
+        sub = design.substrate
+        h = sub.h_mm
+        w, hb = design.board_mm
+        modeler = hfss.modeler
+        modeler.model_units = "mm"
+        mat = f"ACLI_{sub.id}"
+        if not hfss.materials.exists_material(mat):
+            m = hfss.materials.add_material(mat)
+            m.permittivity = sub.er
+            m.dielectric_loss_tangent = sub.tand
+        substrate = modeler.create_box([0, 0, 0], [w, hb, h], name="Substrate", material=mat)
+        top = _layer(modeler, design, "top", h, "Top")
+        bottom = _layer(modeler, design, "bottom", 0.0, "Bottom")
+        if top is None or bottom is None:
+            raise _hfss_error(
+                "design needs top and bottom copper for a lumped port", "GEOMETRY_FAILED"
+            )
+        px, pw = design.port.x_mm, design.port.width_mm
+        port_sheet = modeler.create_rectangle(
+            "XZ", [px - pw / 2, 0.0, 0.0], [h, pw], name="Port_Sheet"
+        )
+        margin = estimate_mesh(design, self.profile).air_margin_mm
+        air = modeler.create_box(
+            [-margin, -margin, -margin],
+            [w + 2 * margin, hb + 2 * margin, h + 2 * margin],
+            name="Airbox",
+            material="air",
+        )
+        for k, via in enumerate(design.vias):  # plated through-holes: solid copper cylinders
+            modeler.create_cylinder(
+                orientation="Z",
+                origin=[via.x_mm, via.y_mm, 0.0],
+                radius=via.drill_mm / 2,
+                height=h,
+                name=f"Via_{k}",
+                material="copper",
+            )
+        hfss.assign_finite_conductivity(
+            [top, bottom],
+            material="copper",
+            use_thickness=True,
+            thickness=f"{sub.cu_t_mm}mm",
+            name="Copper",
+        )
+        hfss.assign_radiation_boundary_to_faces(air.faces, name="Radiation")
+        port = hfss.lumped_port(
+            port_sheet,
+            reference=bottom,
+            integration_line=[[px, 0.0, h], [px, 0.0, 0.0]],
+            impedance=50,
+            name="P1",
+        )
+        if not port:
+            raise _hfss_error("failed to assign the lumped port", "PORT_FAILED")
+        f0 = design.spec.freq_ghz
+        setup = hfss.create_setup(SETUP)
+        # Adapt the mesh at the highest frequency of interest (standard broadband practice).
+        f_adapt = max(f0, design.spec.band_ghz()[1])
+        setup.props["Frequency"] = f"{f_adapt}GHz"
+        for mesh_key, mesh_val in (FINE if fine else COARSE).items():
+            setup.props[mesh_key] = mesh_val
+        setup.props["MinimumConvergedPasses"] = 1
+        setup.props["PercentRefinement"] = 20
+        setup.update()
+        sweep = hfss.create_linear_count_sweep(
+            setup=SETUP,
+            unit="GHz",
+            start_frequency=round(design.spec.sweep_ghz()[0], 6),
+            stop_frequency=round(design.spec.sweep_ghz()[1], 6),
+            num_of_freq_points=SWEEP_POINTS,
+            name=SWEEP,
+            save_fields=False,
+            save_rad_fields=False,
+            sweep_type="Interpolating",
+        )
+        if not sweep:
+            raise _hfss_error("failed to create the frequency sweep", "SETUP_FAILED")
+        if farfield:
+            hfss.insert_infinite_sphere(
+                definition="Theta-Phi",
+                phi_start=0,
+                phi_stop=360,
+                phi_step=10,
+                theta_start=0,
+                theta_stop=180,
+                theta_step=5,
+                name="Sphere",
+            )
+        return {"substrate": substrate, "top": top, "bottom": bottom, "air_margin_mm": margin}
+
+    def validate(self, hfss: Any, run_dir: Path) -> None:
+        log = run_dir / "validation_simple.log"
+        simple_ok = True
+        try:
+            simple_ok = bool(hfss.validate_simple(log_file=str(log)))
+        except Exception:
+            simple_ok = True  # not fatal; the full validation below is authoritative
+        messages, valid = hfss.validate_full_design(output_dir=str(run_dir), ports=1)
+        (run_dir / "validation.txt").write_text("\n".join(messages), encoding="utf-8")
+        if not (valid and simple_ok):
+            text = "\n".join(messages)
+            if log.exists():
+                text += "\n" + log.read_text(encoding="utf-8", errors="replace")
+            raise _hfss_error(
+                "HFSS design validation failed; see validation.txt",
+                sess.classify(text, "VALIDATION_FAILED"),
+                validation=text[-2000:],
+            )
+
+    def s11(self, hfss: Any) -> tuple[np.ndarray, np.ndarray]:
+        exprs = ["re(S(P1,P1))", "im(S(P1,P1))"]
+        data = hfss.post.get_solution_data(
+            expressions=exprs, setup_sweep_name=f"{SETUP} : {SWEEP}", primary_sweep_variable="Freq"
+        )
+        if not data:
+            raise _hfss_error("HFSS returned no S11 data", "NO_RESULTS")
+        f, re_ = data.get_expression_data(expression=exprs[0], formula="real")
+        _, im_ = data.get_expression_data(expression=exprs[1], formula="real")
+        freq = np.asarray([float(x) for x in f], dtype=np.float64)
+        s11 = np.asarray(re_, dtype=np.float64) + 1j * np.asarray(im_, dtype=np.float64)
+        if freq.size == 0 or freq.size != s11.size:
+            raise _hfss_error("HFSS returned an empty or inconsistent S11 sweep", "NO_RESULTS")
+        if freq.max() > 1e3:  # Hz -> GHz if the API returned SI units
+            freq = freq / 1e9
+        order = np.argsort(freq)
+        return freq[order], s11[order].astype(np.complex128)
+
+    def export_native_touchstone(
+        self, hfss: Any, run_dir: Path, log: Callable[[str], None]
+    ) -> str | None:
+        """HFSS's own Touchstone export, verified non-empty (kept alongside our own file)."""
+        out = run_dir / "hfss_native.s1p"
+        try:
+            hfss.export_touchstone(setup=SETUP, sweep=SWEEP, output_file=str(out))
+        except Exception as exc:
+            log(f"native touchstone export failed: {exc}")
+            return None
+        if not out.exists() or out.stat().st_size < 50:
+            log("native touchstone export produced no data")
+            return None
+        return out.name
+
+    def farfield(
+        self, hfss: Any, log: Callable[[str], None]
+    ) -> tuple[float | None, float | None, dict[str, Any] | None]:
+        try:
+            data = hfss.post.get_solution_data(
+                expressions=["RealizedGainTotal", "DirTotal", "GainTotal"],
+                setup_sweep_name=f"{SETUP} : LastAdaptive",
+                report_category="Far Fields",
+                context="Sphere",
+                primary_sweep_variable="Theta",
+                variations={"Theta": ["All"], "Phi": ["All"]},
+            )
+            if not data:
+                raise RuntimeError("no far-field data")
+            rg = np.asarray(data.data_real("RealizedGainTotal"), dtype=float)
+            dirt = np.asarray(data.data_real("DirTotal"), dtype=float)
+            gt = np.asarray(data.data_real("GainTotal"), dtype=float)
+            peak_rg = float(10 * np.log10(rg.max()))
+            efficiency = float(gt.max() / dirt.max()) if dirt.size and dirt.max() > 0 else None
+            theta = np.arange(0, 181, 5, dtype=float)
+            phi = np.arange(0, 361, 10, dtype=float)
+            grid = None
+            if rg.size == theta.size * phi.size:
+                g = 10 * np.log10(np.maximum(rg.reshape(phi.size, theta.size), 1e-12))
+                grid = {
+                    "theta_deg": theta.tolist(),
+                    "phi_deg": phi.tolist(),
+                    "gain_dbi": g.tolist(),
+                }
+            cuts = {}
+            if grid:
+                for label, idx in (("phi=0", 0), ("phi=90", 9)):
+                    cuts[label] = {"theta_deg": theta.tolist(), "gain_dbi": grid["gain_dbi"][idx]}
+            return (
+                peak_rg,
+                efficiency,
+                {
+                    "grid": grid,
+                    "cuts": cuts,
+                    "quantity": "RealizedGainTotal",
+                    "efficiency_definition": "GainTotal/DirTotal (radiation efficiency)",
+                },
+            )
+        except Exception as exc:  # far-field is optional; never fabricate values
+            log(f"far-field extraction failed: {type(exc).__name__}: {exc}")
+            return None, None, None
+
+    def axial_ratio(self, hfss: Any, log: Callable[[str], None]) -> float | None:
+        """Broadside (theta = 0) axial ratio in dB; None if HFSS cannot report it."""
+        try:
+            data = hfss.post.get_solution_data(
+                expressions=["dB(AxialRatioValue)"],
+                setup_sweep_name=f"{SETUP} : LastAdaptive",
+                report_category="Far Fields",
+                context="Sphere",
+                primary_sweep_variable="Theta",
+                variations={"Theta": ["0deg"], "Phi": ["0deg"]},
+            )
+            vals = [float(v) for v in data.data_real("dB(AxialRatioValue)")] if data else []
+            return vals[0] if vals else None
+        except Exception as exc:
+            log(f"axial ratio unavailable: {type(exc).__name__}: {exc}")
+            return None
+
+    def stats(
+        self, hfss: Any, run_dir: Path, log: Callable[[str], None]
+    ) -> tuple[int | None, float | None]:
+        mesh = delta = None
+        try:
+            p = run_dir / "mesh_stats.mstat"
+            hfss.export_mesh_stats(SETUP, output_file=str(p))
+            mesh = _parse_mesh_stats(p)
+        except Exception as exc:
+            log(f"mesh statistics unavailable: {exc}")
+        try:
+            p = run_dir / "convergence.conv"
+            hfss.export_convergence(SETUP, output_file=str(p))
+            delta = _parse_convergence(p)
+        except Exception as exc:
+            log(f"convergence data unavailable: {exc}")
+        return mesh, delta
+
+    def run(
+        self,
+        design: Design,
+        run_dir: Path,
+        *,
+        farfield: bool,
+        fine: bool,
+        log: Callable[[str], None],
+    ) -> SolveResult:
+        est = estimate_mesh(design, self.profile)
+        if not est.within_budget:
+            raise _hfss_error(
+                "design exceeds the HFSS Student mesh budget", "STUDENT_MESH_LIMIT", **est.to_dict()
+            )
+        removed = remove_run_locks(run_dir)
+        if removed:
+            log(f"removed stale locks in run dir: {removed}")
+        project = run_dir / "hfss" / f"{DESIGN_NAME}.aedt"
+        project.parent.mkdir(parents=True, exist_ok=True)
+        hfss = self.open(project, run_dir)
+        attached = bool(os.environ.get("ANTENNA_AEDT_PID"))
+        try:
+            log(
+                f"building model ({'fine' if fine else 'coarse'} mesh, far-field={'on' if farfield else 'off'})"
+            )
+            self.build(hfss, design, fine=fine, farfield=farfield)
+            self.validate(hfss, run_dir)
+            hfss.save_project(str(project), overwrite=True)
+            log(f"solving on {self.profile.cores} cores, {self.profile.tasks} task")
+            ok = hfss.analyze_setup(
+                SETUP, cores=self.profile.cores, tasks=self.profile.tasks, blocking=True
+            )
+            messages = sess.native_messages(hfss)
+            sess.write_json_atomic(run_dir / "messages.json", messages)
+            if not ok:
+                text = _error_text(hfss, messages)
+                raise _hfss_error(
+                    "HFSS solve failed; see messages.json",
+                    sess.classify(text),
+                    messages=text[-2000:],
+                )
+            hfss.save_project(str(project), overwrite=True)
+            freq, s11 = self.s11(hfss)
+            native = self.export_native_touchstone(hfss, run_dir, log)
+            mesh, delta = self.stats(hfss, run_dir, log)
+            if mesh is not None and mesh > self.profile.max_volume_elements:
+                log(f"warning: reported mesh {mesh} exceeds the profile cap")
+            gain = eff = ff = ar = None
+            if farfield:
+                gain, eff, ff = self.farfield(hfss, log)
+                ar = self.axial_ratio(hfss, log)
+            notes = [f"native touchstone: {native}"] if native else []
+            log(f"solved: {freq.size} points, mesh={mesh}, deltaS={delta}")
+            return SolveResult(
+                freq_ghz=freq,
+                s11=s11,
+                mesh_elements=mesh,
+                delta_s=delta,
+                gain_dbi=gain,
+                efficiency=eff,
+                axial_ratio_db=ar,
+                farfield=ff,
+                notes=notes,
+            )
+        finally:
+            try:
+                hfss.release_desktop(close_projects=not attached, close_desktop=not attached)
+            except Exception as exc:  # pragma: no cover - best effort
+                log(f"release_desktop failed: {exc}")
+
+
+def result_to_json(res: SolveResult) -> dict[str, Any]:
+    return {
+        "freq_ghz": res.freq_ghz.tolist(),
+        "s11_re": res.s11.real.tolist(),
+        "s11_im": res.s11.imag.tolist(),
+        "mesh_elements": res.mesh_elements,
+        "delta_s": res.delta_s,
+        "gain_dbi": res.gain_dbi,
+        "efficiency": res.efficiency,
+        "axial_ratio_db": res.axial_ratio_db,
+        "farfield": res.farfield,
+        "notes": res.notes,
+    }
+
+
+def result_from_json(d: dict[str, Any]) -> SolveResult:
+    return SolveResult(
+        freq_ghz=np.asarray(d["freq_ghz"], dtype=np.float64),
+        s11=(
+            np.asarray(d["s11_re"], dtype=np.float64)
+            + 1j * np.asarray(d["s11_im"], dtype=np.float64)
+        ).astype(np.complex128),
+        mesh_elements=d.get("mesh_elements"),
+        delta_s=d.get("delta_s"),
+        gain_dbi=d.get("gain_dbi"),
+        efficiency=d.get("efficiency"),
+        axial_ratio_db=d.get("axial_ratio_db"),
+        farfield=d.get("farfield"),
+        notes=list(d.get("notes") or []),
+    )
+
+
+# =============================================================================================
+# Worker-side supervisor
+# =============================================================================================
+class HfssEngine(Engine):
+    name = "hfss"
+    simulated = True
+
+    def __init__(
+        self,
+        profile: SolverProfile = STUDENT,
+        *,
+        isolate: bool | None = None,
+        timeout_s: float | None = None,
+    ) -> None:
+        self.profile = profile
+        self.isolate = (not sess.env_flag("ANTENNA_HFSS_INPROCESS")) if isolate is None else isolate
+        self.timeout_s = timeout_s or float(
+            os.environ.get("ANTENNA_HFSS_TIMEOUT_S", DEFAULT_TIMEOUT_S)
+        )
+
+    def runner_command(self, run_dir: Path, *, farfield: bool, fine: bool) -> list[str]:
+        cmd = [sys.executable, "-m", "antenna_cli.engine.hfss_runner", str(run_dir)]
+        if farfield:
+            cmd.append("--farfield")
+        if fine:
+            cmd.append("--fine")
+        return cmd
+
+    def solve(
+        self,
+        design: Design,
+        run_dir: Path,
+        *,
+        farfield: bool,
+        fine: bool = False,
+        cancel: Callable[[], bool],
+        log: Callable[[str], None],
+    ) -> SolveResult:
+        require_student_flags(self.profile)
+        est = estimate_mesh(design, self.profile)
+        if not est.within_budget:
+            raise _hfss_error(
+                "design exceeds the HFSS Student mesh budget", "STUDENT_MESH_LIMIT", **est.to_dict()
+            )
+        self.check_cancel(cancel)
+        if not self.isolate:
+            return HfssSolver(self.profile).run(
+                design, run_dir, farfield=farfield, fine=fine, log=log
+            )
+        return self._supervise(
+            design, run_dir, farfield=farfield, fine=fine, cancel=cancel, log=log
+        )
+
+    def _supervise(
+        self,
+        design: Design,
+        run_dir: Path,
+        *,
+        farfield: bool,
+        fine: bool,
+        cancel: Callable[[], bool],
+        log: Callable[[str], None],
+    ) -> SolveResult:
+        for name in (RESULT_FILE, ERROR_FILE, sess.SESSION_FILE):
+            (run_dir / name).unlink(missing_ok=True)
+        if not (run_dir / "design.json").exists():
+            (run_dir / "design.json").write_text(design.model_dump_json(indent=2), encoding="utf-8")
+        runner_log = run_dir / RUNNER_LOG
+        flags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0  # type: ignore[attr-defined,unused-ignore]
+        with runner_log.open("ab") as fh:
+            proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+                self.runner_command(run_dir, farfield=farfield, fine=fine),
+                stdout=fh,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                creationflags=flags,
+                cwd=str(run_dir),  # AEDT writes batch.log to its working directory
+                env=self._runner_env(),
+            )
+        log(f"hfss runner started (pid {proc.pid}, timeout {self.timeout_s:.0f} s)")
+        deadline = time.time() + self.timeout_s
+        offset = 0
+        try:
+            while proc.poll() is None:
+                offset = self._forward_log(runner_log, offset, log)
+                if cancel():
+                    log("cancel requested: stopping the runner and its AEDT session")
+                    self._stop(proc, run_dir, log)
+                    raise Cancelled
+                if time.time() > deadline:
+                    self._stop(proc, run_dir, log)
+                    raise _hfss_error(
+                        f"HFSS solve exceeded the {self.timeout_s:.0f} s limit and was stopped",
+                        "SOLVE_TIMEOUT",
+                    )
+                time.sleep(POLL_S)
+        finally:
+            self._forward_log(runner_log, offset, log)
+        return self._collect(proc.returncode, run_dir, runner_log)
+
+    @staticmethod
+    def _runner_env() -> dict[str, str]:
+        """Child environment: the parent's, with the package importable from any cwd."""
+        env = dict(os.environ)
+        pkg_root = str(Path(__file__).resolve().parents[2])  # .../src
+        parts = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
+        resolved = [str(Path(p).resolve()) for p in parts]
+        if pkg_root not in resolved:
+            parts.insert(0, pkg_root)
+        env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in parts)
+        return env
+
+    @staticmethod
+    def _forward_log(path: Path, offset: int, log: Callable[[str], None]) -> int:
+        try:
+            with path.open("rb") as fh:
+                fh.seek(offset)
+                chunk = fh.read()
+        except OSError:
+            return offset
+        for line in chunk.decode("utf-8", errors="replace").splitlines():
+            if line.strip():
+                log(f"[runner] {line.rstrip()}")
+        return offset + len(chunk)
+
+    @staticmethod
+    def _stop(proc: subprocess.Popen[bytes], run_dir: Path, log: Callable[[str], None]) -> None:
+        stopped = sess.stop_owned_session(run_dir)
+        if proc.poll() is None:
+            sess.kill_tree(proc.pid)
+        log(f"stopped: {stopped['stopped'] or 'runner only'}")
+
+    @staticmethod
+    def _collect(returncode: int | None, run_dir: Path, runner_log: Path) -> SolveResult:
+        result = run_dir / RESULT_FILE
+        if result.exists():
+            return result_from_json(json.loads(result.read_text(encoding="utf-8")))
+        err = run_dir / ERROR_FILE
+        if err.exists():
+            e = json.loads(err.read_text(encoding="utf-8"))
+            raise AntennaError(
+                e["message"],
+                code=ExitCode(e.get("exit_code", 4)),
+                subcode=e.get("subcode", "HFSS_ERROR"),
+                details=e.get("details") or {},
+            )
+        tail = (
+            runner_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+            if runner_log.exists()
+            else ""
+        )
+        stopped = sess.stop_owned_session(run_dir)  # a crashed runner may leave its AEDT behind
+        raise _hfss_error(
+            f"HFSS runner exited with code {returncode} without a result",
+            sess.classify(tail, "RUNNER_CRASHED"),
+            log_tail=tail,
+            cleanup=stopped,
+        )

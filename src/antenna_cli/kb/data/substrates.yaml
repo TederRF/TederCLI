@@ -1,0 +1,102 @@
+# Substrate knowledge base.
+# Rules: values must come from a manufacturer datasheet (or be declared a project baseline).
+# `verified: false` entries are listed but never recommended.
+# `retrieved` is the date the source was checked. `test_freq_ghz` is the Dk/Df test frequency.
+# stock_h_mm lists common laminate thicknesses from the cited datasheet family; confirm availability with your supplier.
+substrates:
+  - id: fr4
+    name: FR-4 (generic epoxy/glass)
+    er: 4.4
+    tand: 0.02
+    default_h_mm: 1.524
+    stock_h_mm: [0.8, 1.0, 1.524, 1.6]
+    cu_t_mm: 0.035
+    test_freq_ghz: null
+    verified: true
+    source_kind: project_baseline
+    source: "Project baseline model values (FR-4, 1.524 mm, 1 oz copper) from the HFSS Student design work this tool was built from. Real laminate Dk and loss vary by vendor and frequency; confirm with your manufacturer."
+    retrieved: "2026-11-21"
+    loss_class: high
+    cost: low
+    flexible: false
+    notes: "Lossy above a few GHz; fine for 2.4 GHz-class prototypes."
+  - id: ro4350b
+    name: Rogers RO4350B
+    er: 3.48
+    tand: 0.0037
+    default_h_mm: 1.524
+    stock_h_mm: [0.101, 0.168, 0.254, 0.338, 0.422, 0.508, 0.762, 1.524]
+    cu_t_mm: 0.035
+    test_freq_ghz: 10.0
+    verified: true
+    source_kind: datasheet
+    source: "https://rogerscorp.com/advanced-electronics-solutions/ro4000-series-laminates/ro4350b-laminates"
+    retrieved: "2026-11-21"
+    loss_class: low
+    cost: medium
+    flexible: false
+    notes: "Process Dk 3.48 +/-0.05 at 10 GHz; Rogers lists a higher design Dk near 3.66 at 2.5 GHz, so retune after simulation."
+  - id: ro4003c
+    name: Rogers RO4003C
+    er: 3.38
+    tand: 0.0027
+    default_h_mm: 0.813
+    stock_h_mm: [0.203, 0.305, 0.406, 0.508, 0.813, 1.524]
+    cu_t_mm: 0.035
+    test_freq_ghz: 10.0
+    verified: true
+    source_kind: datasheet
+    source: "https://www.rogerscorp.com/advanced-electronics-solutions/ro4000-series-laminates/ro4003c-laminates"
+    retrieved: "2026-11-21"
+    loss_class: low
+    cost: medium
+    flexible: false
+    notes: "Process Dk 3.38 +/-0.05 at 10 GHz (design Dk about 3.55). Default thickness is a common stock value; confirm availability."
+  - id: rt5880
+    name: Rogers RT/duroid 5880
+    er: 2.20
+    tand: 0.0009
+    default_h_mm: 0.787
+    stock_h_mm: [0.127, 0.254, 0.381, 0.508, 0.787, 1.575]
+    cu_t_mm: 0.035
+    test_freq_ghz: 10.0
+    verified: true
+    source_kind: datasheet
+    source: "https://www.rogerscorp.com/advanced-electronics-solutions/rt-duroid-laminates/rt-duroid-5880-laminates"
+    retrieved: "2026-11-21"
+    loss_class: very_low
+    cost: high
+    flexible: false
+    notes: "Dk 2.20 +/-0.02 at 10 GHz. Soft PTFE; wide patches and good efficiency, higher cost. Default thickness is a common stock value; confirm availability."
+  - id: tly5
+    name: Taconic TLY-5
+    er: 2.20
+    tand: 0.0009
+    default_h_mm: 0.787
+    stock_h_mm: [0.127, 0.254, 0.508, 0.787, 1.575]
+    cu_t_mm: 0.035
+    test_freq_ghz: 10.0
+    verified: true
+    source_kind: datasheet
+    source: "https://www.agc-multimaterial.com/agc-downloads/AGC_TLY-5_TDS.pdf"
+    retrieved: "2026-11-21"
+    loss_class: very_low
+    cost: high
+    flexible: false
+    notes: "Datasheet Dk range is 2.17 to 2.40 per ordered thickness; 2.20 is the nominal value at the low end. Df about 0.0009 at 10 GHz."
+  - id: pyralux_ap
+    name: DuPont Pyralux AP (polyimide flex)
+    er: 3.2
+    tand: 0.003
+    default_h_mm: 0.05
+    stock_h_mm: [0.025, 0.05, 0.075, 0.1, 0.125, 0.15]
+    cu_t_mm: 0.035
+    test_freq_ghz: 10.0
+    verified: false
+    source_kind: datasheet
+    source: "https://www.dupont.com/electronics-industrial/pyralux-fr.html"
+    retrieved: "2026-11-21"
+    loss_class: medium
+    cost: medium
+    flexible: true
+    notes: "UNVERIFIED: Dk 3.2 at 10 GHz appears on the DuPont page, but the loss tangent was only found in third-party summaries (roughly 0.002 to 0.005). tand here is a placeholder. Not recommended until a datasheet value is confirmed."
