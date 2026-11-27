@@ -5,6 +5,11 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 ### Added
+- Three printed patch families on the existing planar/lumped-port HFSS pipeline (no engine
+  changes needed): `patch-shorted` (quarter-wave shorted patch, grounded through a via wall),
+  `patch-u-slot` (U-slot patch for a wider -10 dB band), and `patch-triangular` (equilateral
+  triangular patch). Each ships with closed-form sizing (`synth.equations`), an `f0_model` for
+  the fake-engine tuning loop, knowledge-base entries with sources, and golden/DRC tests.
 - Initial project: JSON CLI, MCP server, knowledge base, image tracing, analytic synthesis,
   recommender, design rule checks, HFSS Student mesh estimator, job queue and run store,
   fake and HFSS engines, tuning loop, analysis, plots and fabrication export.

@@ -87,6 +87,48 @@ def test_ifa_via_sits_on_both_layers_and_drc_catches_a_bad_one():
     assert any("drill" in v for v in check_design(tiny)["violations"])
 
 
+@pytest.mark.parametrize("fid", ["patch-shorted", "patch-u-slot", "patch-triangular"])
+@pytest.mark.parametrize("sub_id,freq_ghz", [("fr4", 2.45), ("ro4003c", 5.8)])
+def test_patch_variants_build_clean_and_match_their_own_f0_model(fid, sub_id, freq_ghz):
+    sub = kb.get_substrate(sub_id).to_substrate()
+    fam = get_family(fid)
+    d = fam.build(Spec(freq_ghz=freq_ghz, substrate=sub_id), sub)
+    result = check_design(d)
+    assert result["ok"], (fid, sub_id, result["violations"])
+    assert fam.f0_model(d) == pytest.approx(freq_ghz, rel=1e-6)
+
+
+def test_shorted_patch_is_about_half_the_length_of_an_unshorted_patch():
+    f, er, h = 2.45, 4.4, 1.524
+    w = eq.patch_width_mm(f, er)
+    shorted = eq.shorted_patch_length_mm(f, er, w, h)
+    unshorted = eq.patch_length_mm(f, er, w, h)
+    assert 0.4 < shorted / unshorted < 0.6
+    assert eq.shorted_patch_resonant_freq_ghz(shorted, er, w, h) == pytest.approx(f, rel=1e-9)
+
+
+def test_shorted_patch_via_wall_sits_on_both_layers():
+    d = get_family("patch-shorted").build(Spec(freq_ghz=2.45), FR4)
+    assert len(d.vias) >= 3
+    bottom = from_models(d.layers["bottom"])
+    top = from_models(d.layers["top"])
+    for via in d.vias:
+        assert bottom.contains(Point(via.x_mm, via.y_mm))
+        assert top.contains(Point(via.x_mm, via.y_mm))
+
+
+def test_u_slot_patch_has_a_slot_cut_into_the_patch():
+    plain = get_family("patch-rect").build(Spec(freq_ghz=2.45), FR4)
+    slotted = get_family("patch-u-slot").build(Spec(freq_ghz=2.45), FR4)
+    assert from_models(slotted.layers["top"]).area < from_models(plain.layers["top"]).area
+
+
+def test_triangular_patch_side_scales_as_one_over_frequency():
+    a1 = eq.triangular_patch_side_mm(2.45, 4.4)
+    a2 = eq.triangular_patch_side_mm(4.90, 4.4)
+    assert a2 == pytest.approx(a1 / 2, rel=1e-9)
+
+
 def test_antipodal_families_put_arms_on_opposite_layers():
     for fid in ("dipole-printed", "bowtie", "vivaldi-antipodal"):
         d = get_family(fid).build(Spec(freq_ghz=3.0), FR4)
@@ -153,6 +195,9 @@ def test_circular_polarization_fails_without_axial_ratio_and_passes_with_it():
         ("ifa-printed", Spec(freq_ghz=2.45, substrate="fr4")),
         ("monopole-meander", Spec(freq_ghz=2.45, substrate="fr4")),
         ("fractal-sierpinski", Spec(freq_ghz=2.45, substrate="fr4")),
+        ("patch-shorted", Spec(freq_ghz=2.45, substrate="fr4")),
+        ("patch-u-slot", Spec(freq_ghz=2.45, substrate="fr4")),
+        ("patch-triangular", Spec(freq_ghz=2.45, substrate="fr4")),
         # The fake engine models every "very_wide" type as a fixed-Q=3 resonator (see
         # Q_BY_CLASS in engine/fake.py): its continuous -10 dB band tops out around 750 MHz
         # near 3 GHz no matter how scale/match are tuned, so the requested bandwidth here

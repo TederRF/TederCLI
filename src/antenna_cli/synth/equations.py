@@ -132,6 +132,38 @@ def slot_length_mm(freq_ghz: float, er: float) -> float:
     return float(0.5 * wavelength_mm(freq_ghz) / math.sqrt(eeff))
 
 
+def shorted_patch_length_mm(freq_ghz: float, er: float, w_mm: float, h_mm: float) -> float:
+    """Quarter-wave shorted patch length: one open edge (fringing dL), one shorted edge.
+
+    A patch grounded along one full edge is a quarter-wave cavity instead of the usual
+    half-wave cavity, so it resonates at the same frequency with about half the physical
+    length: L = c / (4 f sqrt(eeff)) - dL, with only the open edge's fringing extension
+    subtracted (Balanis, *Antenna Theory*, 4th ed., ch. 14, shorted-patch / PIFA limit).
+    """
+    eeff = patch_eeff(er, w_mm, h_mm)
+    dl = patch_delta_l_mm(eeff, w_mm, h_mm)
+    return float(C_MM_GHZ / (4 * freq_ghz * math.sqrt(eeff)) - dl)
+
+
+def shorted_patch_resonant_freq_ghz(length_mm: float, er: float, w_mm: float, h_mm: float) -> float:
+    """Inverse of `shorted_patch_length_mm`."""
+    eeff = patch_eeff(er, w_mm, h_mm)
+    dl = patch_delta_l_mm(eeff, w_mm, h_mm)
+    return float(C_MM_GHZ / (4 * (length_mm + dl) * math.sqrt(eeff)))
+
+
+def triangular_patch_side_mm(freq_ghz: float, er: float) -> float:
+    """Equilateral triangular patch side for the dominant TM10 mode: f10 = 2c / (3 a sqrt(er)).
+
+    This ignores the fringing correction used for rectangular patches, so the side is a
+    first-order estimate only; triangular patches sized this way commonly resonate a few
+    percent low and are undersized slightly by the HFSS tuning loop (Garg, Bhartia, Bahl,
+    Ittipiboon, *Microstrip Antenna Design Handbook*, ch. 3; Dahele and Lee, "On the
+    resonant frequencies of the triangular patch antenna", IEEE TAP 35(1), 1987).
+    """
+    return float(2 * C_MM_GHZ / (3 * freq_ghz * math.sqrt(er)))
+
+
 def check_substrate_thickness(h_mm: float, freq_ghz: float, er: float) -> list[str]:
     """Return warnings when h/lambda is outside the usual microstrip antenna range."""
     lam_d = wavelength_mm(freq_ghz) / math.sqrt(er)

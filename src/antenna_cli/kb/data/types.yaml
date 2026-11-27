@@ -31,6 +31,51 @@ types:
     pros: ["Slightly smaller than a rectangular patch of the same area class", "Closed-form radius"]
     cons: ["Narrow bandwidth"]
     source: "Balanis, Antenna Theory: Analysis and Design, 4th ed., ch. 14"
+  - id: patch-shorted
+    name: Shorted (quarter-wave) rectangular patch
+    family: patch-shorted
+    image_roles: []
+    polarization: linear
+    bandwidth_class: narrow
+    gain_class: low
+    pattern: broadside
+    ground: full
+    size_wavelengths: 0.3
+    min_substrate_h_over_lambda: 0.003
+    max_substrate_h_over_lambda: 0.05
+    pros: ["About half the length of an unshorted patch at the same frequency", "Full ground plane"]
+    cons: ["Narrower bandwidth than an unshorted patch", "Broader beam and higher cross-polarization", "Extra via row to fabricate"]
+    source: "Balanis, Antenna Theory: Analysis and Design, 4th ed., ch. 14 (shorted-patch / PIFA limit)"
+  - id: patch-u-slot
+    name: U-slot rectangular patch (wideband)
+    family: patch-u-slot
+    image_roles: []
+    polarization: linear
+    bandwidth_class: medium
+    gain_class: medium
+    pattern: broadside
+    ground: full
+    size_wavelengths: 0.5
+    min_substrate_h_over_lambda: 0.003
+    max_substrate_h_over_lambda: 0.05
+    pros: ["Noticeably wider -10 dB bandwidth than a plain rectangular patch", "Single layer, same feed as patch-rect"]
+    cons: ["Slot dimensions are a literature-typical starting point, not an exact synthesis", "More sensitive to fabrication tolerance"]
+    source: "Huynh and Lee, Single-layer single-patch wideband microstrip antenna, Electron. Lett. 31(16), 1995"
+  - id: patch-triangular
+    name: Equilateral triangular microstrip patch
+    family: patch-triangular
+    image_roles: []
+    polarization: linear
+    bandwidth_class: narrow
+    gain_class: medium
+    pattern: broadside
+    ground: full
+    size_wavelengths: 0.4
+    min_substrate_h_over_lambda: 0.003
+    max_substrate_h_over_lambda: 0.05
+    pros: ["Smallest of the three basic patch shapes for a given thickness class", "Closed-form side length"]
+    cons: ["Narrow bandwidth", "Sizing formula ignores fringing; resonance needs HFSS confirmation"]
+    source: "Garg, Bhartia, Bahl, Ittipiboon, Microstrip Antenna Design Handbook, ch. 3; Dahele and Lee, IEEE TAP 35(1), 1987"
   - id: monopole-printed
     name: Printed monopole with partial ground
     family: monopole-printed

@@ -14,7 +14,7 @@ from .cp import TruncatedCornerPatch
 from .dipole import AntipodalBowtie, AntipodalDipole
 from .image_based import ImageGroundCut, ImageRadiator, ImageSlot
 from .monopole import PrintedMonopole
-from .patch import CircularPatch, RectPatch
+from .patch import CircularPatch, RectPatch, ShortedPatch, TriangularPatch, USlotPatch
 from .slot import MicrostripSlot
 
 log = logging.getLogger(__name__)
@@ -23,6 +23,9 @@ ENTRY_POINT_GROUP = "antenna_cli.families"
 _BUILTIN: tuple[type[Family], ...] = (
     RectPatch,
     CircularPatch,
+    ShortedPatch,
+    USlotPatch,
+    TriangularPatch,
     PrintedMonopole,
     MicrostripSlot,
     ImageRadiator,
