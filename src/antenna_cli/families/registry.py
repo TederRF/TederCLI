@@ -8,13 +8,20 @@ from importlib.metadata import entry_points
 
 from ..errors import not_found
 from .base import Family
-from .broadband import AntipodalVivaldi, DiscMonopole, SierpinskiMonopole
+from .broadband import AntipodalVivaldi, DiscMonopole, NotchedDiscMonopole, SierpinskiMonopole
 from .compact import MeanderMonopole, PrintedIFA
 from .cp import TruncatedCornerPatch
 from .dipole import AntipodalBowtie, AntipodalDipole
 from .image_based import ImageGroundCut, ImageRadiator, ImageSlot
 from .monopole import PrintedMonopole
-from .patch import CircularPatch, RectPatch, ShortedPatch, TriangularPatch, USlotPatch
+from .patch import (
+    CircularPatch,
+    EShapedPatch,
+    RectPatch,
+    ShortedPatch,
+    TriangularPatch,
+    USlotPatch,
+)
 from .slot import MicrostripSlot
 
 log = logging.getLogger(__name__)
@@ -26,6 +33,7 @@ _BUILTIN: tuple[type[Family], ...] = (
     ShortedPatch,
     USlotPatch,
     TriangularPatch,
+    EShapedPatch,
     PrintedMonopole,
     MicrostripSlot,
     ImageRadiator,
@@ -35,6 +43,7 @@ _BUILTIN: tuple[type[Family], ...] = (
     AntipodalBowtie,
     AntipodalVivaldi,
     DiscMonopole,
+    NotchedDiscMonopole,
     SierpinskiMonopole,
     PrintedIFA,
     MeanderMonopole,

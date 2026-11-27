@@ -350,6 +350,101 @@ class USlotPatch(Family):
         )
 
 
+class EShapedPatch(Family):
+    """Rectangular patch with two parallel slots cut from the far edge, splitting it into
+    three fingers (an "E" shape): the longer current path along the outer fingers adds a
+    second, nearby resonance that widens the overall -10 dB band (Yang, Zhang, Ye,
+    Rahmat-Samii, "A novel E-shaped patch for wideband applications", IEEE TAP 49(7), 2001,
+    doi:10.1109/8.933489; dimensions below are literature-typical starting fractions of W
+    and L, and the HFSS tuning loop is expected to adjust them).
+    """
+
+    id: ClassVar[str] = "patch-e-shaped"
+    type_id: ClassVar[str] = "patch-e-shaped"
+    feed_id: ClassVar[str] = "microstrip-inset"
+
+    SLOT_DEPTH_FRAC = 0.6  # slot depth from the far edge / L
+    SLOT_W_FRAC = 0.08  # each slot width / W
+    SLOT_SEP_FRAC = 0.35  # separation between the two slots (centre finger width) / W
+
+    def build(
+        self,
+        spec: Spec,
+        substrate: Substrate,
+        *,
+        outline: BaseGeometry | None = None,
+        scale: float = 1.0,
+        match: float = 1.0,
+        simplify_factor: float = 1.0,
+    ) -> Design:
+        er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
+        notes = eq.check_substrate_thickness(h, f, er)
+        notes.append(
+            "E-slot dimensions are literature-typical starting fractions of the patch size "
+            "(Yang et al. 2001); the second resonance position needs HFSS tuning"
+        )
+        w = eq.patch_width_mm(f, er)
+        l0 = eq.patch_length_mm(f, er, w, h)
+        length = l0 * scale
+        wf = feed_width_mm(substrate)
+        r_edge = eq.patch_edge_resistance(f, er, w, h)
+        y0_nom = eq.inset_depth_mm(l0, r_edge)
+        y0 = min(max(y0_nom * match, 0.0), 0.45 * length)
+        gap = _notch_gap(spec, wf)
+        lf = max(FEED_MIN_LENGTH_MM, 3 * wf)
+        m = inset_margin_mm(substrate, f)
+        min_trace = FAB_RULES[spec.fab_class][0]
+        board = board_or_error(spec, w + 2 * m, lf + length + m, self.id)
+        xc = board[0] / 2
+        patch = rect(xc - w / 2, lf, xc + w / 2, lf + length)
+        if y0 > 0:
+            patch = patch.difference(rect(xc - wf / 2 - gap, lf - 1e-3, xc + wf / 2 + gap, lf + y0))
+        slot_depth = min(max(self.SLOT_DEPTH_FRAC * length, 2 * min_trace), length - min_trace)
+        slot_w = max(self.SLOT_W_FRAC * w, min_trace)
+        slot_sep = max(self.SLOT_SEP_FRAC * w, 2 * min_trace)
+        y_far = lf + length
+        y_cut = y_far - slot_depth
+        left_slot = rect(xc - slot_sep / 2 - slot_w, y_cut, xc - slot_sep / 2, y_far + 1e-3)
+        right_slot = rect(xc + slot_sep / 2, y_cut, xc + slot_sep / 2 + slot_w, y_far + 1e-3)
+        patch = patch.difference(unary_union([left_slot, right_slot]))
+        feed = rect(xc - wf / 2, 0.0, xc + wf / 2, lf + y0 + FEED_OVERLAP_MM)
+        top = unary_union([patch, feed])
+        params = {
+            "scale": scale,
+            "match": match,
+            "patch_w_mm": w,
+            "patch_l_mm": length,
+            "patch_l_nominal_mm": l0,
+            "feed_w_mm": wf,
+            "feed_l_mm": lf,
+            "inset_depth_mm": y0,
+            "inset_gap_mm": gap,
+            "edge_resistance_ohm": r_edge,
+            "slot_depth_mm": slot_depth,
+            "slot_w_mm": slot_w,
+            "slot_sep_mm": slot_sep,
+        }
+        return make_design(
+            name=f"patch_e_shaped_{f:g}GHz",
+            family=self.id,
+            spec=spec,
+            substrate=substrate,
+            board=board,
+            top=top,
+            bottom=full_ground(board),
+            feed_x=xc,
+            feed_w=wf,
+            params=params,
+            notes=notes,
+        )
+
+    def f0_model(self, design: Design) -> float:
+        p = design.params
+        return eq.patch_resonant_freq_ghz(
+            p["patch_l_mm"], design.substrate.er, p["patch_w_mm"], design.substrate.h_mm
+        )
+
+
 class TriangularPatch(Family):
     """Equilateral triangular microstrip patch: the dominant TM10 mode, smaller than a
     rectangular patch of the same thickness class (Garg, Bhartia, Bahl, Ittipiboon,

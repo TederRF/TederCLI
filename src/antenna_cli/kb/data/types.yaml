@@ -61,6 +61,21 @@ types:
     pros: ["Noticeably wider -10 dB bandwidth than a plain rectangular patch", "Single layer, same feed as patch-rect"]
     cons: ["Slot dimensions are a literature-typical starting point, not an exact synthesis", "More sensitive to fabrication tolerance"]
     source: "Huynh and Lee, Single-layer single-patch wideband microstrip antenna, Electron. Lett. 31(16), 1995"
+  - id: patch-e-shaped
+    name: E-shaped rectangular patch (wideband)
+    family: patch-e-shaped
+    image_roles: []
+    polarization: linear
+    bandwidth_class: medium
+    gain_class: medium
+    pattern: broadside
+    ground: full
+    size_wavelengths: 0.5
+    min_substrate_h_over_lambda: 0.003
+    max_substrate_h_over_lambda: 0.05
+    pros: ["Noticeably wider -10 dB bandwidth than a plain rectangular patch", "Single layer, same feed as patch-rect"]
+    cons: ["Slot dimensions are a literature-typical starting point, not an exact synthesis", "Lower gain than a solid patch of the same footprint"]
+    source: "Yang, Zhang, Ye, Rahmat-Samii, A novel E-shaped patch for wideband applications, IEEE TAP 49(7), 2001, doi:10.1109/8.933489"
   - id: patch-triangular
     name: Equilateral triangular microstrip patch
     family: patch-triangular
@@ -211,6 +226,21 @@ types:
     pros: ["Very wide impedance bandwidth (UWB 3.1-10.6 GHz class)", "Simple single-layer geometry"]
     cons: ["Pattern changes across the band", "Low gain", "Spec frequency is the lower band edge"]
     source: "Agrawal, Kumar, Ray, Wide-band planar monopole antennas, IEEE Trans. Antennas Propag. 46(2), 1998; Ray, Int. J. Antennas Propag., 2008"
+  - id: monopole-disc-uwb-notched
+    name: Printed circular-disc UWB monopole with a 5.5 GHz WLAN band-notch
+    family: monopole-disc-uwb-notched
+    image_roles: []
+    polarization: linear
+    bandwidth_class: very_wide
+    gain_class: low
+    pattern: omnidirectional
+    ground: partial
+    size_wavelengths: 0.3
+    min_substrate_h_over_lambda: 0.002
+    max_substrate_h_over_lambda: 0.08
+    pros: ["Rejects the 5.15-5.85 GHz WLAN band inside an otherwise UWB response", "No extra layer or lumped component"]
+    cons: ["Notch is fixed at 5.5 GHz", "Pattern changes across the band", "Low gain", "Spec frequency is the lower band edge"]
+    source: "Abbas, Hussain, Lee, Park, Kim, Triple Rectangular Notch UWB Antenna Using EBG and SRR, IEEE Access, 2021, doi:10.1109/ACCESS.2020.3047401 (half-wavelength notch-slot sizing rule)"
   - id: vivaldi-antipodal
     name: Antipodal Vivaldi (exponential taper)
     family: vivaldi-antipodal

@@ -87,7 +87,9 @@ def test_ifa_via_sits_on_both_layers_and_drc_catches_a_bad_one():
     assert any("drill" in v for v in check_design(tiny)["violations"])
 
 
-@pytest.mark.parametrize("fid", ["patch-shorted", "patch-u-slot", "patch-triangular"])
+@pytest.mark.parametrize(
+    "fid", ["patch-shorted", "patch-u-slot", "patch-triangular", "patch-e-shaped"]
+)
 @pytest.mark.parametrize("sub_id,freq_ghz", [("fr4", 2.45), ("ro4003c", 5.8)])
 def test_patch_variants_build_clean_and_match_their_own_f0_model(fid, sub_id, freq_ghz):
     sub = kb.get_substrate(sub_id).to_substrate()
@@ -123,6 +125,25 @@ def test_u_slot_patch_has_a_slot_cut_into_the_patch():
     assert from_models(slotted.layers["top"]).area < from_models(plain.layers["top"]).area
 
 
+def test_e_shaped_patch_has_two_slots_cut_into_the_patch():
+    plain = get_family("patch-rect").build(Spec(freq_ghz=2.45), FR4)
+    slotted = get_family("patch-e-shaped").build(Spec(freq_ghz=2.45), FR4)
+    assert from_models(slotted.layers["top"]).area < from_models(plain.layers["top"]).area
+
+
+def test_notched_disc_monopole_keeps_the_disc_sizing_but_removes_a_slot():
+    spec = Spec(freq_ghz=3.1, bandwidth_mhz=600, substrate="fr4")
+    plain = get_family("monopole-disc-uwb").build(spec, FR4)
+    notched = get_family("monopole-disc-uwb-notched").build(spec, FR4)
+    assert notched.params["radius_mm"] == pytest.approx(plain.params["radius_mm"])
+    assert notched.spec.match_mode == "lower_edge"
+    assert from_models(notched.layers["top"]).area < from_models(plain.layers["top"]).area
+    assert check_design(notched)["ok"]
+    assert get_family("monopole-disc-uwb-notched").f0_model(notched) == pytest.approx(
+        spec.freq_ghz, rel=1e-6
+    )
+
+
 def test_triangular_patch_side_scales_as_one_over_frequency():
     a1 = eq.triangular_patch_side_mm(2.45, 4.4)
     a2 = eq.triangular_patch_side_mm(4.90, 4.4)
@@ -138,7 +159,9 @@ def test_antipodal_families_put_arms_on_opposite_layers():
         assert xc - bottom.bounds[0] > 0.8 * (bottom.bounds[2] - xc), fid  # bottom reaches -x
 
 
-@pytest.mark.parametrize("fid", ["monopole-disc-uwb", "vivaldi-antipodal"])
+@pytest.mark.parametrize(
+    "fid", ["monopole-disc-uwb", "monopole-disc-uwb-notched", "vivaldi-antipodal"]
+)
 def test_wideband_families_use_lower_edge_mode(fid):
     d = get_family(fid).build(Spec(freq_ghz=3.1, bandwidth_mhz=7500), FR4)
     assert d.spec.match_mode == "lower_edge"
@@ -159,7 +182,11 @@ def test_cp_patch_forces_circular_and_cp_spec_routes_to_it():
 def test_uwb_spec_routes_to_very_wideband_types():
     c = recommend(Spec(freq_ghz=3.1, bandwidth_mhz=7500), limit=0)
     accepted = {x.type_id for x in c if x.accepted}
-    assert accepted and accepted <= {"monopole-disc-uwb", "vivaldi-antipodal"}
+    assert accepted and accepted <= {
+        "monopole-disc-uwb",
+        "monopole-disc-uwb-notched",
+        "vivaldi-antipodal",
+    }
 
 
 F = np.linspace(2.0, 12.0, 801)
@@ -198,6 +225,11 @@ def test_circular_polarization_fails_without_axial_ratio_and_passes_with_it():
         ("patch-shorted", Spec(freq_ghz=2.45, substrate="fr4")),
         ("patch-u-slot", Spec(freq_ghz=2.45, substrate="fr4")),
         ("patch-triangular", Spec(freq_ghz=2.45, substrate="fr4")),
+        ("patch-e-shaped", Spec(freq_ghz=2.45, substrate="fr4")),
+        (
+            "monopole-disc-uwb-notched",
+            Spec(freq_ghz=3.1, bandwidth_mhz=600, substrate="fr4", f0_tol_pct=2.0),
+        ),
         # The fake engine models every "very_wide" type as a fixed-Q=3 resonator (see
         # Q_BY_CLASS in engine/fake.py): its continuous -10 dB band tops out around 750 MHz
         # near 3 GHz no matter how scale/match are tuned, so the requested bandwidth here
