@@ -8,7 +8,7 @@ from importlib.metadata import entry_points
 
 from ..errors import not_found
 from .base import Family
-from .broadband import AntipodalVivaldi, DiscMonopole, NotchedDiscMonopole, SierpinskiMonopole
+from .broadband import AntipodalVivaldi, DiscMonopole, SierpinskiMonopole
 from .compact import MeanderMonopole, PrintedIFA
 from .cp import TruncatedCornerPatch
 from .dipole import AntipodalBowtie, AntipodalDipole
@@ -43,7 +43,6 @@ _BUILTIN: tuple[type[Family], ...] = (
     AntipodalBowtie,
     AntipodalVivaldi,
     DiscMonopole,
-    NotchedDiscMonopole,
     SierpinskiMonopole,
     PrintedIFA,
     MeanderMonopole,

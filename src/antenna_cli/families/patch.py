@@ -184,16 +184,18 @@ class ShortedPatch(Family):
         er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
         notes = eq.check_substrate_thickness(h, f, er)
         notes.append(
-            "feed inset reuses the unshorted-patch cos^2(pi*y/L) impedance model as a "
-            "starting heuristic; the shorted cavity's true profile differs, tune with HFSS"
+            "feed inset uses the quarter-wave-cavity cos^2(pi*y/2L) impedance model as a "
+            "starting heuristic (R_edge itself is the unshorted-patch estimate); tune with HFSS"
         )
         w = eq.patch_width_mm(f, er)
         l0 = eq.shorted_patch_length_mm(f, er, w, h)
         length = l0 * scale
         wf = feed_width_mm(substrate)
         r_edge = eq.patch_edge_resistance(f, er, w, h)
-        y0_nom = eq.inset_depth_mm(length, r_edge)
-        y0 = min(max(y0_nom * match, 0.0), 0.45 * length)
+        y0_nom = eq.shorted_patch_inset_depth_mm(length, r_edge)
+        # Leave room between the inset and the shorting via wall at the far edge.
+        y0_cap = length - 2 * VIA_PAD_MARGIN_MM
+        y0 = min(max(y0_nom * match, 0.0), max(y0_cap, 0.0))
         gap = _notch_gap(spec, wf)
         lf = max(FEED_MIN_LENGTH_MM, 3 * wf)
         m = inset_margin_mm(substrate, f)

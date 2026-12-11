@@ -13,6 +13,7 @@ SKIP = {
     ".mypy_cache",
     ".ruff_cache",
     ".antenna",
+    "runs",
     "site",
     "build",
     "dist",

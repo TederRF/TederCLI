@@ -49,6 +49,10 @@ _SIGNATURES: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
     (
+        "AEDT_ENGINE_TERMINATED",
+        re.compile(r"engine terminated unexpectedly|com engine non-responsive", re.I),
+    ),
+    (
         "ONEDRIVE_LOCK",
         re.compile(
             r"(\.prof|\.s2p|aedtresults).{0,120}(read only|being used|access is denied)",

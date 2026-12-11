@@ -19,8 +19,9 @@ from .profile import STUDENT, SolverProfile
 from .schemas import Design
 from .synth import equations as eq
 
-# Model constants (see module docstring for the calibration anchor).
-AIR_TETS_PER_LAMBDA3 = 22_900.0
+# Empirical model constants; only the 2.45 GHz 40x40 mm anchor below is regression-checked.
+AIR_TETS_PER_LAMBDA3 = 12_850.0
+AIR_VOLUME_EXPONENT = 0.45
 SUBSTRATE_TETS_PER_H3 = 6.5
 EDGE_TETS_PER_H_OF_PERIMETER = 40.0
 SURFACE_PER_VOLUME_POW = 5.0  # surface ~ 5 * N_vol^(2/3)
@@ -81,7 +82,7 @@ def estimate_mesh(
     h = design.substrate.h_mm
     v_air = (w + 2 * margin) * (hb + 2 * margin) * (h + 2 * margin)
     v_sub = w * hb * h
-    n_air = AIR_TETS_PER_LAMBDA3 * v_air / lam_hi**3
+    n_air = AIR_TETS_PER_LAMBDA3 * (v_air / lam_hi**3) ** AIR_VOLUME_EXPONENT
     n_sub = SUBSTRATE_TETS_PER_H3 * v_sub / h**3
     n_edge = EDGE_TETS_PER_H_OF_PERIMETER * _perimeter(design) / h
     n_vol = int(round(n_air + n_sub + n_edge))

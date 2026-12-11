@@ -2,6 +2,7 @@
 
 import sys
 import types
+from pathlib import Path
 from unittest import mock
 
 import numpy as np
@@ -168,6 +169,20 @@ def test_native_aedt_messages_drive_classification(monkeypatch, tmp_path, design
     assert e.value.subcode == "STUDENT_MESH_LIMIT"
 
 
+def test_native_solver_termination_is_not_misreported_as_missing_s11(monkeypatch, tmp_path, design):
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    hfss.odesktop.GetMessages.side_effect = lambda p, d, sev: (
+        ["Machine Local Machine: Engine terminated unexpectedly"] if sev == 2 else []
+    )
+
+    with pytest.raises(AntennaError) as e:
+        solve(design, tmp_path)
+
+    assert e.value.subcode == "AEDT_ENGINE_TERMINATED"
+    assert "solver errors after analysis" in e.value.message
+    hfss.post.get_solution_data.assert_not_called()
+
+
 @pytest.mark.parametrize(
     "msg,subcode",
     [(["geometry overlap"], "VALIDATION_FAILED"), (["port not touching ground"], "PORT_FAILED")],
@@ -205,6 +220,88 @@ def test_farfield_failure_never_invents_numbers(monkeypatch, tmp_path, design):
     hfss.post.get_solution_data.side_effect = side
     res = solve(design, tmp_path, farfield=True)
     assert res.gain_dbi is None and res.efficiency is None and res.farfield is None
+
+
+def test_farfield_reads_solutions_real_and_axial_ratio(monkeypatch, tmp_path, design):
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    s11_sol = hfss.post.get_solution_data.return_value
+    theta = np.arange(0, 181, 5, dtype=float)
+    phi = np.arange(0, 361, 10, dtype=float)
+    grid_vals = np.full((phi.size, theta.size), 2.0, dtype=float)
+
+    class FakeFarField:
+        intrinsics = {"Theta": theta, "Phi": phi}
+        _solutions_real = {
+            "RealizedGainTotal": grid_vals * 0.8,
+            "GainTotal": grid_vals * 0.85,
+            "DirTotal": grid_vals,
+        }
+
+    class FakeAR:
+        def get_expression_data(self, expression, formula):
+            return ([0.0], [1.75])
+
+    def side(**kw):
+        if kw.get("report_category") == "Far Fields":
+            if "dB(AxialRatioValue)" in kw.get("expressions", []):
+                return FakeAR()
+            return FakeFarField()
+        return s11_sol
+
+    hfss.post.get_solution_data.side_effect = side
+    res = solve(design, tmp_path, farfield=True)
+    assert res.gain_dbi == pytest.approx(10 * np.log10(1.6))
+    assert res.efficiency == pytest.approx(0.85)
+    assert res.axial_ratio_db == pytest.approx(1.75)
+    assert set(res.farfield["cuts"]) == {"phi=0", "phi=90"}
+
+
+def test_farfield_efficiency_uses_gain_and_directivity_at_matching_angles(
+    monkeypatch, tmp_path, design
+):
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    s11_sol = hfss.post.get_solution_data.return_value
+    theta = np.array([0.0, 90.0])
+    phi = np.array([0.0, 90.0])
+    realized = np.full((2, 2), 1.0)
+    gain = np.full((2, 2), 0.5)
+    directivity = np.full((2, 2), 1.0)
+    gain[0, 0], directivity[0, 0] = 8.0, 10.0
+    gain[1, 1], directivity[1, 1] = 4.0, 20.0
+
+    class FakeFarField:
+        intrinsics = {"Theta": theta, "Phi": phi}
+        _solutions_real = {
+            "RealizedGainTotal": realized,
+            "GainTotal": gain,
+            "DirTotal": directivity,
+        }
+
+    hfss.post.get_solution_data.side_effect = lambda **kw: (
+        FakeFarField() if kw.get("report_category") == "Far Fields" else s11_sol
+    )
+    res = solve(design, tmp_path, farfield=True)
+
+    # The independent maxima would give 8/20 = 0.4; the median pointwise ratio is 0.5.
+    assert res.efficiency == pytest.approx(0.5)
+
+
+def test_incomplete_farfield_csv_is_rejected_instead_of_filling_zero_samples(tmp_path):
+    class IncompleteCsv:
+        def export_data_to_csv(self, path):
+            Path(path).write_text(
+                "Phi,Theta,RealizedGainTotal (Real),GainTotal (Real),DirTotal (Real)\n"
+                "0,0,0.8,0.85,1.0\n"
+                "0,90,0.7,0.75,0.9\n"
+                "90,0,0.6,0.65,0.8\n",
+                encoding="utf-8",
+            )
+
+    preserved = tmp_path / "_farfield_tmp.csv"
+    preserved.write_text("user data", encoding="utf-8")
+    assert eng.HfssSolver._farfield_from_csv(IncompleteCsv(), tmp_path) is None
+    assert preserved.read_text(encoding="utf-8") == "user data"
+    assert list(tmp_path.glob("_farfield_tmp_*.csv")) == []
 
 
 def test_over_budget_design_is_refused_before_opening_aedt(monkeypatch, tmp_path, design):
@@ -261,3 +358,15 @@ def test_runner_refuses_real_hfss_under_the_test_suite(tmp_path, design):
         out.solve(design, tmp_path, farfield=False, cancel=lambda: False, log=lambda _: None)
     assert e.value.subcode == "HFSS_FORBIDDEN"
     assert eng._parse_mesh_stats(tmp_path / "none") is None
+
+
+def test_attached_session_uses_unique_project_and_closes_own_project(monkeypatch, tmp_path, design):
+    hfss, calls, _ = fake_pyaedt(monkeypatch)
+    monkeypatch.setenv("ANTENNA_AEDT_PID", "40412")
+    solve(design, tmp_path)
+    kw = calls["kwargs"]
+    assert kw["aedt_process_id"] == 40412
+    assert kw["non_graphical"] is False and kw["new_desktop"] is False
+    assert kw["project"].endswith(f"AntennaCLI_{tmp_path.name}.aedt")
+    hfss.close_project.assert_called_once_with(save=False)
+    hfss.release_desktop.assert_called_once_with(close_projects=False, close_desktop=False)

@@ -3,6 +3,33 @@
 Status: proposal, November 2026. Scope: general antenna types. The octopus antenna research in
 the parent workspace is a separate project and is out of scope here.
 
+## Current status (December 2026)
+
+Validated with real HFSS Student solves through the CLI:
+
+| Family | Result |
+|---|---|
+| patch-rect | Tuned, 2.471 GHz, -13.81 dB, 56 MHz, 4 iterations |
+| patch-shorted | Passed, 2.45 GHz, -16.13 dB, 42 MHz, 1 iteration (after fixing the inset model) |
+| patch-u-slot | Tuned, 2.45 GHz, -17.12 dB, 49 MHz, 6 iterations |
+| patch-triangular | Not accepted: unstable resonance (2.07 to 3.43 GHz across iterations) |
+| patch-e-shaped | Not accepted: starts at -13.98 dB at 2.359 GHz with a spurious mode at 1.77 GHz; scale search ran to 0.59 without finding a matched 2.45 GHz point |
+| monopole-disc-uwb-notched | Removed: no measurable notch in HFSS |
+
+Missing validation layers (the biggest gap between "it simulates" and "trust it"):
+
+1. No convergence gate: a run with `converged_delta_s = 0.065` against a 0.01 target is
+   still reported as passed.
+2. No physics sanity or type-expected-range check (gain vs realized gain, efficiency bounds,
+   expected gain range per KB type).
+3. No `antenna validate` command: the four gates in this roadmap exist only as prose.
+4. No run manifest (tool/AEDT/PyAEDT versions, IR hash, materials, seed) and no
+   simulated-vs-measured comparison (VNA `.s1p`).
+5. No tolerance/yield study.
+6. `antenna tune` never requests far-field data, so `gain_min_dbi` can never pass during
+   tuning; only an explicit `--farfield` solve fills gain and efficiency.
+7. `patch-triangular` and `patch-e-shaped` need better starting designs (or removal).
+
 Companion document: [antenna-types-reference.md](antenna-types-reference.md) holds the
 researched catalogue (principle, sizing, expected characteristics, HFSS recipe, Student
 feasibility and IEEE sources for each type).

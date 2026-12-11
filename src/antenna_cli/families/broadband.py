@@ -5,11 +5,11 @@ from __future__ import annotations
 import math
 from typing import ClassVar
 
-from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry import Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from ..geometry import from_models, rect, to_models
+from ..geometry import rect
 from ..image import clean_polygon
 from ..schemas import FAB_RULES, Design, Spec, Substrate
 from ..synth import equations as eq
@@ -90,82 +90,6 @@ class DiscMonopole(Family):
     def f0_model(self, design: Design) -> float:
         p = design.params
         return float(design.spec.freq_ghz * p["radius_nominal_mm"] / p["radius_mm"])
-
-
-class NotchedDiscMonopole(DiscMonopole):
-    """Disc monopole with a band-notch slot rejecting the 5.15-5.85 GHz WLAN band.
-
-    An arc-shaped slot near the top of the disc (opposite the feed), one half-guided-
-    wavelength long at the notch frequency, is the standard UWB band-notch technique (e.g.
-    Abbas, Hussain, Lee, Park, Kim, "Triple Rectangular Notch UWB Antenna Using EBG and
-    SRR", IEEE Access, 2021, doi:10.1109/ACCESS.2020.3047401, uses the same half-wavelength
-    sizing rule for a different slot shape). The notch is fixed at 5.5 GHz; it is only
-    meaningful when the requested band brackets that frequency.
-    """
-
-    id: ClassVar[str] = "monopole-disc-uwb-notched"
-    type_id: ClassVar[str] = "monopole-disc-uwb-notched"
-
-    NOTCH_GHZ = 5.5
-    SLOT_WIDTH_MM = 0.6
-    MAX_SWEEP_RAD = 2.5
-
-    def build(
-        self,
-        spec: Spec,
-        substrate: Substrate,
-        *,
-        outline: BaseGeometry | None = None,
-        scale: float = 1.0,
-        match: float = 1.0,
-        simplify_factor: float = 1.0,
-    ) -> Design:
-        base = super().build(
-            spec,
-            substrate,
-            outline=outline,
-            scale=scale,
-            match=match,
-            simplify_factor=simplify_factor,
-        )
-        a = base.params["radius_mm"]
-        xc = base.board_mm[0] / 2
-        y_center = base.params["ground_l_mm"] + base.params["gap_mm"] + a
-        eeff = eq.printed_eeff(substrate.er)
-        slot_len = eq.wavelength_mm(self.NOTCH_GHZ) / (2 * eeff**0.5)
-        r_notch = max(2 * self.SLOT_WIDTH_MM, min(0.6 * a, a - 2 * self.SLOT_WIDTH_MM))
-        theta = min(slot_len / r_notch, self.MAX_SWEEP_RAD)
-        n = 24
-        # Arc centred on the top of the disc (angle 0 = straight up, away from the feed at
-        # the bottom), so the slit never meets the feed-to-disc junction or the outer rim.
-        pts = [
-            (
-                xc + r_notch * math.sin(-theta / 2 + k * theta / (n - 1)),
-                y_center + r_notch * math.cos(-theta / 2 + k * theta / (n - 1)),
-            )
-            for k in range(n)
-        ]
-        slot = LineString(pts).buffer(self.SLOT_WIDTH_MM / 2, cap_style="flat")
-        top = from_models(base.layers["top"]).difference(slot)
-        return base.model_copy(
-            update={
-                "name": f"disc_uwb_notched_{spec.freq_ghz:g}GHz",
-                "family": self.id,
-                "layers": {**base.layers, "top": to_models(top)},
-                "notes": [
-                    *base.notes,
-                    f"{self.NOTCH_GHZ:g} GHz WLAN band-notch slot, "
-                    f"{slot_len:.1f} mm long, {math.degrees(theta):.0f} deg arc",
-                ],
-                "params": {
-                    **base.params,
-                    "notch_ghz": self.NOTCH_GHZ,
-                    "notch_slot_len_mm": slot_len,
-                    "notch_slot_w_mm": self.SLOT_WIDTH_MM,
-                    "notch_radius_mm": r_notch,
-                },
-            }
-        )
 
 
 def _vivaldi_arm(

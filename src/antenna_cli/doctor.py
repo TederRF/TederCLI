@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib
+import importlib.metadata
 import os
 import platform
 import socket
@@ -35,7 +36,11 @@ def _import_version(mod: str) -> tuple[bool, str]:
         m = importlib.import_module(mod)
     except Exception as exc:
         return False, f"{type(exc).__name__}: {exc}"
-    return True, str(getattr(m, "__version__", "installed"))
+    pkg = mod.split(".")[0]
+    try:
+        return True, importlib.metadata.version(pkg)
+    except importlib.metadata.PackageNotFoundError:
+        return True, str(getattr(m, "__version__", "installed"))
 
 
 def system_tool(name: str) -> str:

@@ -226,21 +226,6 @@ types:
     pros: ["Very wide impedance bandwidth (UWB 3.1-10.6 GHz class)", "Simple single-layer geometry"]
     cons: ["Pattern changes across the band", "Low gain", "Spec frequency is the lower band edge"]
     source: "Agrawal, Kumar, Ray, Wide-band planar monopole antennas, IEEE Trans. Antennas Propag. 46(2), 1998; Ray, Int. J. Antennas Propag., 2008"
-  - id: monopole-disc-uwb-notched
-    name: Printed circular-disc UWB monopole with a 5.5 GHz WLAN band-notch
-    family: monopole-disc-uwb-notched
-    image_roles: []
-    polarization: linear
-    bandwidth_class: very_wide
-    gain_class: low
-    pattern: omnidirectional
-    ground: partial
-    size_wavelengths: 0.3
-    min_substrate_h_over_lambda: 0.002
-    max_substrate_h_over_lambda: 0.08
-    pros: ["Rejects the 5.15-5.85 GHz WLAN band inside an otherwise UWB response", "No extra layer or lumped component"]
-    cons: ["Notch is fixed at 5.5 GHz", "Pattern changes across the band", "Low gain", "Spec frequency is the lower band edge"]
-    source: "Abbas, Hussain, Lee, Park, Kim, Triple Rectangular Notch UWB Antenna Using EBG and SRR, IEEE Access, 2021, doi:10.1109/ACCESS.2020.3047401 (half-wavelength notch-slot sizing rule)"
   - id: vivaldi-antipodal
     name: Antipodal Vivaldi (exponential taper)
     family: vivaldi-antipodal

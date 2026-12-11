@@ -152,6 +152,24 @@ def shorted_patch_resonant_freq_ghz(length_mm: float, er: float, w_mm: float, h_
     return float(C_MM_GHZ / (4 * (length_mm + dl) * math.sqrt(eeff)))
 
 
+def shorted_patch_inset_depth_mm(length_mm: float, r_edge: float, r_in: float = 50.0) -> float:
+    """Feed-tap inset depth from the open edge of a shorted (quarter-wave) patch.
+
+    The cavity is open at y=0 (the fed edge, voltage antinode, R = r_edge) and shorted at
+    y=L (voltage node, R = 0), so R(y) = r_edge * cos^2(pi*y / (2L)): half the angular rate
+    of the open-open half-wave patch's R(y) = r_edge * cos^2(pi*y/L) used by
+    `inset_depth_mm`. Using the half-wave formula here (an earlier version of this function
+    did) under-estimates the required inset by about 2x and the real feed point is then
+    never reached even at the tuning loop's `match` ceiling: confirmed against a real HFSS
+    Student solve, which stalled at S11 ~ -4.4 dB regardless of `match` (Balanis, *Antenna
+    Theory*, 4th ed., ch. 14, shorted-patch / PIFA limit).
+    """
+    if r_edge <= r_in:
+        return 0.0
+    ratio = math.sqrt(r_in / r_edge)
+    return float(2 * length_mm / math.pi * math.acos(ratio))
+
+
 def triangular_patch_side_mm(freq_ghz: float, er: float) -> float:
     """Equilateral triangular patch side for the dominant TM10 mode: f10 = 2c / (3 a sqrt(er)).
 

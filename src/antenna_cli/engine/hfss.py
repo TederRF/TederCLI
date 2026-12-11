@@ -357,12 +357,80 @@ class HfssSolver:
             return None
         return out.name
 
+    @staticmethod
+    def _farfield_from_csv(
+        data: Any, run_dir: Path | None = None
+    ) -> tuple[np.ndarray, np.ndarray, dict[str, np.ndarray]] | None:
+        """Read full (Phi, Theta) arrays via PyAEDT's CSV export when available."""
+        if not hasattr(data, "export_data_to_csv"):
+            return None
+        import csv
+        import tempfile
+
+        tmp_dir = run_dir or Path(tempfile.gettempdir())
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            prefix="_farfield_tmp_", suffix=".csv", dir=tmp_dir, delete=False
+        ) as handle:
+            csv_path = Path(handle.name)
+        try:
+            data.export_data_to_csv(str(csv_path))
+            if not csv_path.exists():
+                return None
+            text = csv_path.read_text(encoding="utf-8", errors="replace").splitlines()
+            if len(text) < 2:
+                return None
+            delim = ";" if ";" in text[0] else ","
+            rows = list(csv.DictReader(text, delimiter=delim))
+            if not rows:
+                return None
+            phi_col = next((c for c in rows[0] if c.startswith("Phi")), None)
+            theta_col = next((c for c in rows[0] if c.startswith("Theta")), None)
+            if not phi_col or not theta_col:
+                return None
+            phis = sorted({float(r[phi_col]) for r in rows})
+            thetas = sorted({float(r[theta_col]) for r in rows})
+            phi_idx = {v: i for i, v in enumerate(phis)}
+            theta_idx = {v: j for j, v in enumerate(thetas)}
+            grids: dict[str, np.ndarray] = {}
+            for expr in ("RealizedGainTotal", "GainTotal", "DirTotal"):
+                col = next(
+                    (c for c in rows[0] if c == expr or c.startswith(f"{expr} (Real)")),
+                    None,
+                )
+                if col is None:
+                    return None
+                arr = np.full((len(phis), len(thetas)), np.nan, dtype=float)
+                for r in rows:
+                    arr[phi_idx[float(r[phi_col])], theta_idx[float(r[theta_col])]] = float(r[col])
+                # Missing samples must not silently become fabricated zero-gain points.
+                if not np.all(np.isfinite(arr)):
+                    return None
+                grids[expr] = arr
+            return np.asarray(phis, dtype=float), np.asarray(thetas, dtype=float), grids
+        finally:
+            csv_path.unlink(missing_ok=True)
+
+    @staticmethod
+    def _farfield_grid(data: Any, expr: str, phi: np.ndarray, theta: np.ndarray) -> np.ndarray:
+        """Extract a (phi, theta) array from PyAEDT SolutionData across PyAEDT versions."""
+        sol_map = getattr(data, "_solutions_real", None)
+        if isinstance(sol_map, dict) and expr in sol_map:
+            arr = np.asarray(sol_map[expr], dtype=float).ravel()
+            if arr.size == phi.size * theta.size:
+                return arr.reshape(phi.size, theta.size)
+        if hasattr(data, "data_real"):
+            arr = np.asarray(data.data_real(expr), dtype=float).ravel()
+            if arr.size == phi.size * theta.size:
+                return arr.reshape(phi.size, theta.size)
+        raise RuntimeError(f"cannot extract 3D far-field grid for {expr}")
+
     def farfield(
-        self, hfss: Any, log: Callable[[str], None]
+        self, hfss: Any, log: Callable[[str], None], run_dir: Path | None = None
     ) -> tuple[float | None, float | None, dict[str, Any] | None]:
         try:
             data = hfss.post.get_solution_data(
-                expressions=["RealizedGainTotal", "DirTotal", "GainTotal"],
+                expressions=["RealizedGainTotal", "GainTotal", "DirTotal"],
                 setup_sweep_name=f"{SETUP} : LastAdaptive",
                 report_category="Far Fields",
                 context="Sphere",
@@ -371,24 +439,47 @@ class HfssSolver:
             )
             if not data:
                 raise RuntimeError("no far-field data")
-            rg = np.asarray(data.data_real("RealizedGainTotal"), dtype=float)
-            dirt = np.asarray(data.data_real("DirTotal"), dtype=float)
-            gt = np.asarray(data.data_real("GainTotal"), dtype=float)
-            peak_rg = float(10 * np.log10(rg.max()))
-            efficiency = float(gt.max() / dirt.max()) if dirt.size and dirt.max() > 0 else None
-            theta = np.arange(0, 181, 5, dtype=float)
-            phi = np.arange(0, 361, 10, dtype=float)
-            grid = None
-            if rg.size == theta.size * phi.size:
-                g = 10 * np.log10(np.maximum(rg.reshape(phi.size, theta.size), 1e-12))
-                grid = {
-                    "theta_deg": theta.tolist(),
-                    "phi_deg": phi.tolist(),
-                    "gain_dbi": g.tolist(),
-                }
+            csv_res = self._farfield_from_csv(data, run_dir=run_dir)
+            if csv_res is not None:
+                phi, theta, grids = csv_res
+                rg, gt, dirt = grids["RealizedGainTotal"], grids["GainTotal"], grids["DirTotal"]
+            else:
+                intrinsics = getattr(data, "intrinsics", None) or {}
+                theta = np.asarray(intrinsics.get("Theta", np.arange(0, 181, 5)), dtype=float)
+                phi = np.asarray(intrinsics.get("Phi", np.arange(0, 361, 10)), dtype=float)
+                rg = self._farfield_grid(data, "RealizedGainTotal", phi, theta)
+                dirt = self._farfield_grid(data, "DirTotal", phi, theta)
+                gt = self._farfield_grid(data, "GainTotal", phi, theta)
+            rg = np.asarray(rg, dtype=float)
+            gt = np.asarray(gt, dtype=float)
+            dirt = np.asarray(dirt, dtype=float)
+            if rg.shape != gt.shape or gt.shape != dirt.shape or not rg.size:
+                raise RuntimeError("far-field gain arrays are empty or have inconsistent shapes")
+            finite_rg = rg[np.isfinite(rg) & (rg > 0)]
+            if not finite_rg.size:
+                raise RuntimeError("far-field realized gain has no positive finite samples")
+            peak_rg = float(10 * np.log10(finite_rg.max()))
+            # Gain and directivity must be compared at the same angular samples. Dividing
+            # their independent maxima can bias efficiency when their peaks do not align.
+            floor = dirt[np.isfinite(dirt) & (dirt > 0)].max(initial=0.0) * 1e-8
+            valid = np.isfinite(gt) & np.isfinite(dirt) & (gt >= 0) & (dirt > floor)
+            efficiency = None
+            if np.any(valid):
+                ratios = gt[valid] / dirt[valid]
+                candidate_efficiency = float(np.median(ratios[np.isfinite(ratios)]))
+                if 0 < candidate_efficiency <= 1.05:
+                    efficiency = min(candidate_efficiency, 1.0)
+            g = 10 * np.log10(np.maximum(rg, 1e-12))
+            grid = {
+                "theta_deg": theta.tolist(),
+                "phi_deg": phi.tolist(),
+                "gain_dbi": g.tolist(),
+            }
             cuts = {}
-            if grid:
-                for label, idx in (("phi=0", 0), ("phi=90", 9)):
+            for label, target_phi in (("phi=0", 0.0), ("phi=90", 90.0)):
+                matches = np.where(np.isclose(phi, target_phi))[0]
+                if matches.size:
+                    idx = int(matches[0])
                     cuts[label] = {"theta_deg": theta.tolist(), "gain_dbi": grid["gain_dbi"][idx]}
             return (
                 peak_rg,
@@ -415,7 +506,13 @@ class HfssSolver:
                 primary_sweep_variable="Theta",
                 variations={"Theta": ["0deg"], "Phi": ["0deg"]},
             )
-            vals = [float(v) for v in data.data_real("dB(AxialRatioValue)")] if data else []
+            if not data:
+                return None
+            if hasattr(data, "get_expression_data"):
+                _, raw = data.get_expression_data(expression="dB(AxialRatioValue)", formula="real")
+                vals = [float(v) for v in raw]
+            else:
+                vals = [float(v) for v in data.data_real("dB(AxialRatioValue)")]
             return vals[0] if vals else None
         except Exception as exc:
             log(f"axial ratio unavailable: {type(exc).__name__}: {exc}")
@@ -456,7 +553,8 @@ class HfssSolver:
         removed = remove_run_locks(run_dir)
         if removed:
             log(f"removed stale locks in run dir: {removed}")
-        project = run_dir / "hfss" / f"{DESIGN_NAME}.aedt"
+        safe_run = "".join(c if c.isalnum() or c == "_" else "_" for c in run_dir.name)
+        project = run_dir / "hfss" / f"{DESIGN_NAME}_{safe_run}.aedt"
         project.parent.mkdir(parents=True, exist_ok=True)
         hfss = self.open(project, run_dir)
         attached = bool(os.environ.get("ANTENNA_AEDT_PID"))
@@ -480,6 +578,14 @@ class HfssSolver:
                     sess.classify(text),
                     messages=text[-2000:],
                 )
+            native_errors = [*messages.get("error", []), *messages.get("fatal", [])]
+            if native_errors:
+                text = _error_text(hfss, messages)
+                raise _hfss_error(
+                    "HFSS reported solver errors after analysis; see messages.json",
+                    sess.classify(text, "AEDT_ENGINE_TERMINATED"),
+                    messages=text[-2000:],
+                )
             hfss.save_project(str(project), overwrite=True)
             freq, s11 = self.s11(hfss)
             native = self.export_native_touchstone(hfss, run_dir, log)
@@ -488,7 +594,7 @@ class HfssSolver:
                 log(f"warning: reported mesh {mesh} exceeds the profile cap")
             gain = eff = ff = ar = None
             if farfield:
-                gain, eff, ff = self.farfield(hfss, log)
+                gain, eff, ff = self.farfield(hfss, log, run_dir=run_dir)
                 ar = self.axial_ratio(hfss, log)
             notes = [f"native touchstone: {native}"] if native else []
             log(f"solved: {freq.size} points, mesh={mesh}, deltaS={delta}")
@@ -505,6 +611,13 @@ class HfssSolver:
             )
         finally:
             try:
+                if attached:
+                    try:
+                        hfss.close_project(save=False)
+                    except Exception as exc:
+                        log(
+                            f"could not close attached project cleanly: {type(exc).__name__}: {exc}"
+                        )
                 hfss.release_desktop(close_projects=not attached, close_desktop=not attached)
             except Exception as exc:  # pragma: no cover - best effort
                 log(f"release_desktop failed: {exc}")
