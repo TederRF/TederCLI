@@ -59,6 +59,13 @@ really stop a hung AEDT call. Only the AEDT session a job launched is ever stopp
 `antenna hfss sessions` lists running sessions and which run owns them. See
 [docs/hfss-student.md](docs/hfss-student.md).
 
+## Documentation
+- [Roadmap and real-HFSS status](docs/roadmap.md)
+- [Antenna types reference](docs/antenna-types-reference.md)
+- [Industry-standard CLI plan](docs/industry-cli-plan.md)
+- [Enterprise architecture (draft, under review)](docs/enterprise-architecture.md)
+- [Exit codes](docs/exit-codes.md)
+
 ## Development
 
 ```powershell
