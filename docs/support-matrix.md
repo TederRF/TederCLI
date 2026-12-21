@@ -3,8 +3,8 @@
 | Component | Supported |
 |---|---|
 | OS | Windows 10/11 for HFSS; CLI/fake engine on Windows, Linux, macOS |
-| Python | 3.12, 3.13 |
-| Ansys | Electronics Desktop 2024 R1 (`ansys`), Student 2025 R2 (`student`) |
+| Python | 3.12 (verified locally); 3.13 and 3.14 in CI |
+| Ansys | Electronics Desktop 2024 R1 or later (`ansys`, newest install auto-detected, `ANTENNA_AEDT_VERSION` to pick), Student 2025 R2 (`student`). See [Ansys compatibility](ansys-compatibility.md) |
 | PyAEDT | 1.9.x |
 | Solver mode | One job at a time, one AEDT desktop per tune session |
 | GUI | Tkinter desktop app; standalone Windows build |

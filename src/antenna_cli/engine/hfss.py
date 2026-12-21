@@ -182,7 +182,9 @@ class HfssSolver:
 
     def open(self, project: Path, run_dir: Path) -> Any:
         flags = solver_flags(self.profile)
-        os.environ["PYAEDT_USE_PRE_GRPC_ARGS"] = "True"
+        # Insecure local gRPC with the plain `-grpcsrv <port>` argument: the only form AEDT
+        # 2024 R1 accepts. Set PYAEDT_USE_PRE_GRPC_ARGS=False to use PyAEDT's newer form.
+        os.environ.setdefault("PYAEDT_USE_PRE_GRPC_ARGS", "True")
         try:
             from ansys.aedt.core import Hfss, settings
         except ImportError as exc:

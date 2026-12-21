@@ -22,6 +22,7 @@ nav:
   - Support:
       - Troubleshooting: troubleshooting.md
       - Support matrix: support-matrix.md
+      - Ansys compatibility: ansys-compatibility.md
       - Upgrade guide: upgrade.md
       - Release checklist: release-checklist.md
   - Architecture:

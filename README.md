@@ -21,9 +21,10 @@ simulation.
 
 - **Desktop GUI and CLI.** `antenna-gui` / `antenna gui` for interactive design, projects,
   run history, validation and reports; `antenna` for scripting and CI.
-- **Real HFSS and a safe test double.** Full Ansys Electronics Desktop and HFSS Student are
-  auto-detected. The fake engine is deterministic, clearly labelled and never reported as
-  simulated.
+- **Real HFSS and a safe test double.** Full Ansys Electronics Desktop 2024 R1 or later
+  and HFSS Student are auto-detected; `ANTENNA_AEDT_VERSION` picks a release (see
+  [Ansys compatibility](docs/ansys-compatibility.md)). The fake engine is deterministic,
+  clearly labelled and never reported as simulated.
 - **Evidence, not just a pass/fail.** Input, pre-solve, solve-quality, result and robustness
   gates; physics sanity checks; JSON Schema-versioned reports; SHA-256 artifact hashes.
 - **Fast iteration.** One AEDT desktop per tune session and a content-addressed solve cache.

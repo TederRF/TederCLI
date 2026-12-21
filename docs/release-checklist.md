@@ -46,10 +46,14 @@ The release workflow builds and tests on Windows, creates the standalone zip, ge
 SBOM, attests provenance, publishes to PyPI and attaches the artifacts to a GitHub release.
 Before the first release:
 
-- Add a PyPI trusted publisher for this repository and workflow (or configure an API token).
+- Create a `pypi` environment in the repository settings (optionally with required
+  reviewers), then add a PyPI trusted publisher for this repository, workflow
+  `release.yml`, environment `pypi`.
 - Enable GitHub Pages for the `gh-pages` branch used by the docs workflow.
-- Add a self-hosted runner labelled `[self-hosted, Windows, hfss]` and enable the scheduled
-  golden lane when it is ready.
+- Add a self-hosted runner labelled `[self-hosted, Windows, hfss]` with a licensed AEDT
+  install, then run the `hfss` workflow by hand (optionally with `aedt_version`). Enable its
+  schedule when it is green.
+- The tag must equal `v` + the `version` in `pyproject.toml`; the release workflow checks it.
 - Confirm `CODEOWNERS`, security contact and support channels.
 
 ## Not in 0.1.0

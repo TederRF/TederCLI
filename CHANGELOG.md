@@ -5,6 +5,36 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Full AEDT 2024 R1 or later is detected from the installer's `ANSYSEM_ROOT<vvv>` variables;
+  the newest install wins. `ANTENNA_AEDT_VERSION=2025.2` picks one. Releases older than
+  2024 R1 are refused (`AEDT_TOO_OLD`). `antenna doctor` lists every full install found.
+- `docs/ansys-compatibility.md`: version matrix, the 2024 R1 gRPC launch note, and a study
+  of the Ansys antenna toolkit and related Ansys repositories.
+- `examples/ansys-toolkit/run_toolkit_model.py`: runs an Ansys Antenna Toolkit model on
+  AEDT 2024 R1 with PyAEDT 1.9 (verified with `RectangularPatchProbe` and `PlanarInvertedF`).
+- `scripts/smoke_install.py`: offline smoke test of a base install with no extras.
+- CI: workflow security audit (zizmor), base-install smoke test on Windows, Linux and macOS,
+  Python 3.14, docs build on pull requests, and a smoke test of the built wheel.
+- `nightly` workflow: tests at the lowest allowed dependency versions and at the newest
+  ones, including the newest PyAEDT 1.x.
+
+### Changed
+- Workflows start from `permissions: {}`, grant per-job least privilege, pin every action
+  to a commit SHA, check out without persisted credentials, and set timeouts.
+- Release: PyPI publishing runs in its own job in the `pypi` environment with only
+  `id-token: write`. The tag must match the package version.
+- `hfss-golden.yml` is now `hfss.yml`: it takes `aedt_version` and `profile` inputs, runs
+  only from `main`, and runs one licensed solve at a time.
+- Dependabot groups updates and waits 7 days before proposing a new release.
+- `PYAEDT_USE_PRE_GRPC_ARGS` is set only when the user has not set it.
+
+### Fixed
+- Dependency floors raised to the first releases with Python 3.12 wheels:
+  `shapely>=2.0.2`, `pyyaml>=6.0.1`, `psutil>=5.9.4`. The test suite passes at these floors.
+- `psutil` is in the `dev` extra. Two process-safety tests failed without it on CI, which
+  does not install the `hfss` extra.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

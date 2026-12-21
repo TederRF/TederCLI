@@ -2,26 +2,45 @@ name: release
 on:
   push:
     tags: ["v*"]
-permissions:
-  contents: write
-  id-token: write      # PyPI trusted publishing and artifact attestations
-  attestations: write
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUTF8: "1"
 
 jobs:
   build:
+    name: Test and build
     runs-on: windows-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -e .[dev,fab,plot,mcp,optimize]
+      - name: Tag matches the package version
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:TAG) { throw "tag $env:TAG does not match pyproject version $version" }
+      - run: pip install -e ".[dev,fab,plot,mcp,optimize]"
       - run: pytest --cov --cov-fail-under=85
       - run: python -m pip install build twine pyinstaller cyclonedx-bom
       - name: Build and check Python distributions
         run: |
           python -m build --outdir dist
-          twine check dist/*
+          twine check --strict dist/*
       - name: Standalone Windows build
         shell: pwsh
         run: .\scripts\build-standalone.ps1 -Python python
@@ -33,25 +52,64 @@ jobs:
             -DestinationPath release\tedercli-windows-x64.zip
       - name: SBOM
         run: cyclonedx-py environment --output-format JSON --output-file release\sbom.json
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dist
+          path: dist/
+          retention-days: 30
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: release/
+          retention-days: 30
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # One-time setup: create the `pypi` environment in the repository settings and add a
+    # PyPI trusted publisher for this repository, workflow `release.yml`, environment `pypi`.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/antenna-cli/
+    permissions:
+      id-token: write # PyPI trusted publishing
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
+          attestations: true
+
+  github-release:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # create the release
+      id-token: write # sign provenance attestations
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release/
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/*.whl
             dist/*.tar.gz
-            release/*
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: |
-            dist/*
-            release/*
-      # One-time PyPI setup: add a trusted publisher for this repository/workflow.
-      - uses: pypa/gh-action-pypi-publish@release/v1
-        with:
-          packages-dir: dist/
-          attestations: true
-      - uses: softprops/action-gh-release@v2
+            release/*.zip
+      - uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: |
             dist/*.whl

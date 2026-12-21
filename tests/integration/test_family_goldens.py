@@ -1,7 +1,7 @@
 """Per-family real-HFSS golden suite. Opt in with `pytest --run-hfss`.
 
 Run a single family with ANTENNA_GOLDEN_FAMILY=patch-rect. On a self-hosted Windows runner
-the same command runs from `.github/workflows/hfss-golden.yml`.
+the same command runs from `.github/workflows/hfss.yml`.
 """
 
 from __future__ import annotations

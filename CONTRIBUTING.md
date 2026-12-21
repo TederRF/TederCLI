@@ -45,6 +45,21 @@ pytest --cov --cov-fail-under=85
 
 - The GUI is a thin adapter over `service`. Test form/state logic headlessly; manually check
   `antenna gui` before changing the window.
+- A base install (no extras) must keep working: `pip install .` then
+  `python scripts/smoke_install.py`.
+
+### Workflows
+
+| Workflow | When | What |
+|---|---|---|
+| `ci.yml` | Every push to `main` and every pull request | Lint, mypy, tests on Windows/Linux (Python 3.12–3.14) and macOS, base-install smoke, docs build, wheel build and smoke, workflow security audit (zizmor) |
+| `nightly.yml` | Daily | Tests at the lowest and the newest allowed dependency versions |
+| `hfss.yml` | By hand, on the self-hosted `[self-hosted, Windows, hfss]` runner | Real-HFSS test and family goldens, with `aedt_version` and `profile` inputs. Never runs on pull requests |
+| `docs.yml` | Docs changes on `main` | Publishes the mkdocs site |
+| `release.yml` | `v*` tags | Tests, builds, SBOM, PyPI (trusted publishing), attestations and GitHub release |
+
+Workflows start from `permissions: {}` and pin actions to commit SHAs. Keep both rules
+when you add a step; `zizmor .github` checks them locally.
 
 ## Pull request checklist
 

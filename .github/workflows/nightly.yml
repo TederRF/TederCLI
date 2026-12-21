@@ -1,0 +1,71 @@
+name: nightly
+# Dependency compatibility: the oldest versions pyproject.toml allows, and the newest ones.
+# A red run here means a floor in pyproject.toml is wrong or an upstream release broke us.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHONUTF8: "1"
+
+jobs:
+  lowest:
+    name: Lowest allowed dependencies (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.12"
+          activate-environment: true
+          enable-cache: false
+      # lowest-direct: each direct dependency at its floor. The floors were checked to have
+      # Python 3.12 wheels (shapely 2.0.2, PyYAML 6.0.1, psutil 5.9.4 are the first that do).
+      - run: uv pip install --resolution lowest-direct -e ".[dev,fab,plot]"
+      - run: uv pip list
+      - run: pytest -q
+
+  latest:
+    name: Latest dependencies, PyAEDT 1.x (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          activate-environment: true
+          enable-cache: false
+      # The hfss extra pulls the newest PyAEDT below 2.0, so the PyAEDT-importing unit tests
+      # run against it (no AEDT is launched).
+      - run: uv pip install --resolution highest -e ".[dev,fab,plot,mcp,optimize,hfss]"
+      - run: uv pip list
+      - run: python -c "import ansys.aedt.core as c; print('pyaedt', c.__version__)"
+      - run: pytest -q
+      - name: Base install smoke
+        run: python scripts/smoke_install.py

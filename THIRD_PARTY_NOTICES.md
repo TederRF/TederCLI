@@ -2,9 +2,17 @@
 
 ## Ansys HFSS and PyAEDT
 Ansys Electronics Desktop (HFSS) is commercial software owned by Ansys, Inc. It is **not**
-distributed with this project and requires its own license (this project targets the
-Student edition, 2025 R2). PyAEDT is an optional dependency (`pip install antenna-cli[hfss]`)
-under its own license. This project is not affiliated with or endorsed by Ansys.
+distributed with this project and requires its own license (this project supports full
+AEDT 2024 R1 or later and the Student edition 2025 R2). PyAEDT is an optional dependency
+(`pip install antenna-cli[hfss]`) under its own license. This project is not affiliated
+with or endorsed by Ansys.
+
+## Ansys Antenna Toolkit (referenced, not included)
+`examples/ansys-toolkit/run_toolkit_model.py` imports the
+[Ansys Antenna Toolkit](https://github.com/ansys/pyaedt-toolkits-antenna) (MIT, Copyright
+(C) Synopsys, Inc. and ANSYS, Inc.) from a separate checkout or install supplied by the
+user. No toolkit code is copied into this repository. `docs/ansys-compatibility.md`
+describes its architecture and how its models run on AEDT 2024 R1.
 
 ## PyAEDT-MCP (adapted code)
 Parts of `src/antenna_cli/engine/aedt_session.py` are adapted from

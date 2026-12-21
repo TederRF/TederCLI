@@ -4,9 +4,36 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
+      day: saturday
     open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      runtime:
+        applies-to: version-updates
+        patterns: ["click", "numpy", "pydantic", "pillow", "shapely", "pyyaml", "contourpy"]
+      optional:
+        applies-to: version-updates
+        patterns: ["pyaedt", "psutil", "gerbonara", "ezdxf", "matplotlib", "mcp", "optuna"]
+      dev:
+        applies-to: version-updates
+        patterns: ["pytest*", "ruff", "mypy", "types-*", "mkdocs*"]
+      security:
+        applies-to: security-updates
+        patterns: ["*"]
+    # Wait a week before proposing a new release, so a compromised or broken upload has
+    # time to be yanked. Security updates are not delayed.
+    cooldown:
+      default-days: 7
+
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
       interval: weekly
+      day: saturday
     open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      actions:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7

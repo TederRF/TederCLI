@@ -1,0 +1,60 @@
+name: hfss
+# Real HFSS solves. They need a licensed Ansys install, so they run only on a self-hosted
+# Windows runner labelled `hfss`, and never on pull requests (a fork could otherwise run
+# code on the licensed machine). Start it by hand, or uncomment the schedule once the
+# runner is set up.
+on:
+  workflow_dispatch:
+    inputs:
+      aedt_version:
+        description: "Full AEDT release to use, e.g. 2024.1 or 2025.2 (empty = newest installed)"
+        required: false
+        default: ""
+      profile:
+        description: "Solver profile"
+        type: choice
+        options: [ansys, student]
+        default: ansys
+      family:
+        description: "Golden family to run (empty = all supported goldens)"
+        required: false
+        default: ""
+  # schedule:
+  #   - cron: "0 3 * * 1"
+
+permissions: {}
+
+concurrency:
+  group: hfss-licensed-runner # one solve at a time on the licensed machine
+  cancel-in-progress: false
+
+jobs:
+  hfss:
+    name: Real HFSS (${{ inputs.profile }} ${{ inputs.aedt_version || 'newest' }})
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Windows, hfss]
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ANTENNA_PROFILE: ${{ inputs.profile }}
+      ANTENNA_AEDT_VERSION: ${{ inputs.aedt_version }}
+      ANTENNA_GOLDEN_FAMILY: ${{ inputs.family }}
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m venv .venv-hfss
+      - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss]"
+      - name: Doctor (which AEDT will be used)
+        run: .\.venv-hfss\Scripts\antenna.exe --json doctor
+      - name: Real-HFSS integration test
+        timeout-minutes: 20
+        run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_hfss_real.py --run-hfss -v
+      - name: Family goldens
+        timeout-minutes: 90
+        run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_family_goldens.py --run-hfss -v
