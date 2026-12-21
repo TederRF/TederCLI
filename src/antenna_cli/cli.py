@@ -367,6 +367,16 @@ def kb_show(ctx: click.Context, kind: str, item_id: str) -> None:
     emit(ctx, service.kb_show(kind, item_id))
 
 
+@main.command()
+@click.argument("type_id")
+@click.option("--freq", type=float, help="also size a starting design at this frequency (GHz)")
+@click.option("--substrate", help="substrate id for the starting design (default fr4)")
+@click.pass_context
+def explain(ctx: click.Context, type_id: str, freq: float | None, substrate: str | None) -> None:
+    """Principle, sizing, expected performance, HFSS recipe and evidence for an antenna type."""
+    emit(ctx, service.explain(type_id, freq_ghz=freq, substrate=substrate))
+
+
 # -- recommend, image, synth -----------------------------------------------------------------------------
 IMAGE = click.Path(exists=True, dir_okay=False, path_type=Path)
 
@@ -736,9 +746,20 @@ def analyze_plot(ctx: click.Context, run_id: str, kind: str, fmt: str, out: Path
 @ENGINE
 @click.option("--max-iter", type=int, default=8, show_default=True)
 @click.option("--wall-time", type=float, default=3600.0, show_default=True, help="seconds")
+@click.option(
+    "--farfield",
+    is_flag=True,
+    help="compute gain/efficiency in the final verification solve "
+    "(automatic when the spec sets a gain minimum or circular polarization)",
+)
 @click.pass_context
 def tune(
-    ctx: click.Context, design_path: Path, engine: str, max_iter: int, wall_time: float
+    ctx: click.Context,
+    design_path: Path,
+    engine: str,
+    max_iter: int,
+    wall_time: float,
+    farfield: bool,
 ) -> None:
     """Tune a design toward its spec. Exit 7 if the spec is not met."""
     res = service.tune_design(
@@ -747,6 +768,7 @@ def tune(
         engine=engine,
         max_iter=max_iter,
         wall_time_s=wall_time,
+        farfield=farfield,
         progress=_progress(ctx),
     )
     emit(ctx, {"result": res}, fake=engine == "fake")
@@ -896,6 +918,59 @@ def optimize_cmd(
         ),
         fake=engine == "fake",
     )
+
+
+@main.command("yield")
+@click.argument(
+    "design_path", required=False, type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+@click.option("--run", "run_id", help="study a completed run and attach the result to it")
+@ENGINE
+@click.option("--samples", type=click.IntRange(1, 500), default=20, show_default=True)
+@click.option("--er-tol", type=float, default=3.0, show_default=True, help="+/- % permittivity")
+@click.option("--h-tol", type=float, default=5.0, show_default=True, help="+/- % thickness")
+@click.option("--tand-tol", type=float, default=20.0, show_default=True, help="+/- % loss tangent")
+@click.option("--etch", type=float, default=0.025, show_default=True, help="+/- mm edge etch")
+@click.option("--min-yield", type=float, default=0.9, show_default=True, help="0-1")
+@click.option("--seed", type=int, default=0, show_default=True)
+@click.option("--wall-time", type=float, default=7200.0, show_default=True, help="seconds")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="write JSON here")
+@click.pass_context
+def yield_cmd(
+    ctx: click.Context,
+    design_path: Path | None,
+    run_id: str | None,
+    engine: str,
+    samples: int,
+    er_tol: float,
+    h_tol: float,
+    tand_tol: float,
+    etch: float,
+    min_yield: float,
+    seed: int,
+    wall_time: float,
+    out: Path | None,
+) -> None:
+    """Tolerance/yield study: solve manufacturing variants. Exit 7 below --min-yield."""
+    res = service.yield_study(
+        _store(ctx),
+        design_path=design_path,
+        run_id=run_id,
+        engine=engine,
+        samples=samples,
+        er_pct=er_tol,
+        h_pct=h_tol,
+        tand_pct=tand_tol,
+        etch_mm=etch,
+        min_yield=min_yield,
+        seed=seed,
+        wall_time_s=wall_time,
+        out=out,
+        progress=_progress(ctx),
+    )
+    emit(ctx, {"result": res}, fake=engine == "fake")
+    if not res["meets_min_yield"]:
+        ctx.exit(int(ExitCode.SPEC_NOT_MET))
 
 
 @main.command("gui")

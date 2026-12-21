@@ -319,7 +319,53 @@ def result_gate(verdict: Verdict) -> ValidationGate:
     return _gate("result", checks)
 
 
-def robustness_gate(*, simulated: bool, fine: bool, measured: bool = False) -> ValidationGate:
+def tolerance_check(tolerance: dict[str, Any] | None) -> GateCheck:
+    """Gate-4 tolerance/yield check from a `tolerance_yield.json` summary (or not run)."""
+    if not tolerance:
+        return _check(
+            "tolerance_yield",
+            "not_run",
+            message="no tolerance/yield study: run `antenna yield --run <run>`",
+        )
+    value = tolerance.get("yield")
+    min_yield = float(tolerance.get("min_yield", 0.9))
+    expected = f">= {min_yield:.0%} of samples meet the spec"
+    if value is None:
+        return _check(
+            "tolerance_yield",
+            "not_run",
+            "no completed samples",
+            expected,
+            source="tolerance_yield.json",
+            message="every tolerance sample failed to solve",
+        )
+    simulated = bool(tolerance.get("simulated"))
+    status: ValidationStatus = "pass" if simulated and value >= min_yield else "warn"
+    f0 = tolerance.get("f0_ghz") or {}
+    message = (
+        f"yield {value:.0%} over {tolerance.get('samples_completed')} samples; "
+        f"f0 P5-P95 {f0.get('p5')}-{f0.get('p95')} GHz"
+    )
+    if not simulated:
+        message += " (test-double engine: not evidence)"
+    return _check(
+        "tolerance_yield",
+        status,
+        round(float(value), 4),
+        expected,
+        source="tolerance_yield.json",
+        evidence=["tolerance_yield.json"],
+        message=message,
+    )
+
+
+def robustness_gate(
+    *,
+    simulated: bool,
+    fine: bool,
+    measured: bool = False,
+    tolerance: dict[str, Any] | None = None,
+) -> ValidationGate:
     checks = [
         _check(
             "fine_mesh_repeat",
@@ -328,11 +374,7 @@ def robustness_gate(*, simulated: bool, fine: bool, measured: bool = False) -> V
             "fine-mesh verification",
             source="options.json",
         ),
-        _check(
-            "tolerance_yield",
-            "not_run",
-            message="tolerance/yield study is optional and not enabled",
-        ),
+        tolerance_check(tolerance),
         _check(
             "measured_comparison",
             "pass" if measured else "not_run",
@@ -356,6 +398,7 @@ def build_report(
     fine: bool = False,
     farfield: bool = False,
     measured: bool = False,
+    tolerance: dict[str, Any] | None = None,
 ) -> ValidationReport:
     gates = [
         input_gate(design),
@@ -369,27 +412,48 @@ def build_report(
             s11=s11,
         ),
         result_gate(verdict),
-        robustness_gate(simulated=verdict.simulated, fine=fine, measured=measured),
+        robustness_gate(
+            simulated=verdict.simulated, fine=fine, measured=measured, tolerance=tolerance
+        ),
     ]
-    by_id = {g.id: g for g in gates}
-    required = [by_id[g] for g in REQUIRED_GATES if g in by_id]
-    overall: ValidationStatus
-    if any(g.status == "fail" for g in required):
-        overall = "fail"
-    elif any(g.status == "not_run" for g in required):
-        overall = "not_run"
-    elif any(g.status == "warn" for g in gates):
-        overall = "warn"
-    else:
-        overall = "pass"
-    warnings = [c.message for g in gates for c in g.checks if c.status == "warn" and c.message]
     return ValidationReport(
         run_id=run_id,
-        overall=overall,
+        overall=_overall(gates),
         gates=gates,
-        warnings=warnings,
+        warnings=_warnings(gates),
         engine=metrics.engine,
         simulated=verdict.simulated,
+    )
+
+
+def _overall(gates: list[ValidationGate]) -> ValidationStatus:
+    by_id = {g.id: g for g in gates}
+    required = [by_id[g] for g in REQUIRED_GATES if g in by_id]
+    if any(g.status == "fail" for g in required):
+        return "fail"
+    if any(g.status == "not_run" for g in required):
+        return "not_run"
+    if any(g.status == "warn" for g in gates):
+        return "warn"
+    return "pass"
+
+
+def _warnings(gates: list[ValidationGate]) -> list[str]:
+    return [c.message for g in gates for c in g.checks if c.status == "warn" and c.message]
+
+
+def apply_tolerance(report: ValidationReport, tolerance: dict[str, Any]) -> ValidationReport:
+    """The same report with its tolerance_yield check replaced by a study result."""
+    gates = []
+    for g in report.gates:
+        if g.id == "robustness":
+            checks = [
+                tolerance_check(tolerance) if c.id == "tolerance_yield" else c for c in g.checks
+            ]
+            g = _gate("robustness", checks)
+        gates.append(g)
+    return report.model_copy(
+        update={"gates": gates, "overall": _overall(gates), "warnings": _warnings(gates)}
     )
 
 

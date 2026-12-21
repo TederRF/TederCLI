@@ -79,6 +79,12 @@ class TypeEntry(BaseModel):
     pros: list[str]
     cons: list[str]
     source: str = Field(min_length=10)
+    #: How the antenna radiates, in one or two sentences.
+    principle: str = ""
+    #: Closed-form starting dimensions and the main tuning knob.
+    sizing: str = ""
+    #: Strongest evidence this tool has for the type (golden run, tests only, none).
+    evidence: str = "geometry and fake-engine tests only; no published real-HFSS golden"
 
 
 class TechniqueEntry(BaseModel):

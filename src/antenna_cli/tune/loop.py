@@ -159,11 +159,25 @@ class _DesktopReuse:
             self.say(f"  stopped AEDT desktop pid {self.pid} started for this tune")
 
 
-def _spec_checks_pass(verdict: Verdict | None) -> bool:
-    """True when every acceptance check except the convergence gate passes."""
+#: Checks that need far-field data. Tune iterations solve S11 only (fast); these checks are
+#: decided by the final verification solve, which requests the far field.
+FARFIELD_CHECKS = frozenset({"gain", "axial_ratio"})
+
+
+def needs_farfield(spec: Any) -> bool:
+    """True when the spec has an acceptance check that only a far-field solve can decide."""
+    return spec.gain_min_dbi is not None or spec.polarization == "circular"
+
+
+def _spec_checks_pass(verdict: Verdict | None, *, defer_farfield: bool = False) -> bool:
+    """True when every acceptance check except the convergence gate passes.
+
+    With `defer_farfield`, gain and axial-ratio checks are left to the final far-field solve.
+    """
     if verdict is None:
         return False
-    return all(c.passed for c in verdict.checks if c.name != "converged")
+    skip = {"converged", *(FARFIELD_CHECKS if defer_farfield else ())}
+    return all(c.passed for c in verdict.checks if c.name not in skip)
 
 
 def tune(
@@ -188,6 +202,8 @@ def tune(
     target = design.spec.freq_ghz
     best: tuple[float, Step, Design] | None = None
     current = design
+    defer_ff = needs_farfield(design.spec)
+    farfield = farfield or defer_ff
     reuse = _DesktopReuse(engine, say)
     reuse.start()
     try:
@@ -241,13 +257,16 @@ def tune(
                 f"  f0={metrics.f0_ghz:.4f} GHz, S11={metrics.s11_at_f0_db:.2f} dB, "
                 f"passed={verdict.passed}"
             )
-            if verdict.passed or _spec_checks_pass(verdict):
+            if verdict.passed or _spec_checks_pass(verdict, defer_farfield=defer_ff):
                 result.passed = verdict.passed
-                result.reason = (
-                    "specification met"
-                    if verdict.passed
-                    else "spec met; fine-mesh verification required"
-                )
+                if verdict.passed:
+                    result.reason = "specification met"
+                elif defer_ff and engine != "hfss":
+                    result.reason = (
+                        "S11 spec met; gain/axial ratio need a far-field solve on the hfss engine"
+                    )
+                else:
+                    result.reason = "spec met; fine-mesh and far-field verification required"
                 break
             scale, match = next_knobs(result.steps, target)
         else:
@@ -255,7 +274,7 @@ def tune(
         if not result.reason:
             result.reason = "stopped"
         if (
-            (result.passed or _spec_checks_pass(result.verdict))
+            (result.passed or _spec_checks_pass(result.verdict, defer_farfield=defer_ff))
             and final_fine
             and engine == "hfss"
             and result.best_design is not None
@@ -296,11 +315,13 @@ def _final_fine_check(
     result.passed = verdict.passed and (
         metrics.converged_delta_s is None or metrics.converged_delta_s <= 0.01
     )
-    result.reason = (
-        "specification met after fine-mesh verification"
-        if result.passed
-        else ("failed fine-mesh verification")
-    )
+    if result.passed:
+        result.reason = "specification met after fine-mesh verification"
+    else:
+        failed = [c.name for c in verdict.checks if not c.passed]
+        result.reason = "failed fine-mesh verification" + (
+            f": {', '.join(failed)}" if failed else ""
+        )
     return result
 
 

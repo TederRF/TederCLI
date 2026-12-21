@@ -94,6 +94,12 @@ def build_server(home: Path) -> Any:
         """Show one cited knowledge-base entry (kind: substrates, feeds, types)."""
         return service.kb_show(kind, item_id)
 
+    def explain(
+        type_id: str, freq_ghz: float | None = None, substrate: str | None = None
+    ) -> dict[str, Any]:
+        """Principle, sizing, expected performance, HFSS recipe and evidence for an antenna type; with freq_ghz, also a sized starting design."""
+        return service.explain(type_id, freq_ghz=freq_ghz, substrate=substrate)
+
     def recommend(
         freq_ghz: float,
         bandwidth_mhz: float | None = None,
@@ -260,6 +266,24 @@ def build_server(home: Path) -> Any:
             store.home, ["tune", design_path, "--engine", engine, "--max-iter", str(max_iter)], out
         )
 
+    def yield_start(
+        run_id: str, engine: str = "hfss", samples: int = 20, min_yield: float = 0.9
+    ) -> dict[str, Any]:
+        """Start a tolerance/yield study of a completed run in the background (er, h, tan d, etch). Poll task_status."""
+        out = tasks_root / f"yield-{new_id()}"
+        args = [
+            "yield",
+            "--run",
+            run_id,
+            "--engine",
+            engine,
+            "--samples",
+            str(samples),
+            "--min-yield",
+            str(min_yield),
+        ]
+        return _launch(store.home, args, out)
+
     def task_status(task: str) -> dict[str, Any]:
         """Status of a background create/tune task: running, or its final JSON result."""
         folder = Path(task)
@@ -310,6 +334,7 @@ def build_server(home: Path) -> Any:
         families_list,
         kb_list,
         kb_show,
+        explain,
         recommend,
         image_trace,
         synth,
@@ -328,6 +353,7 @@ def build_server(home: Path) -> Any:
         analyze_plot,
         create_start,
         tune_start,
+        yield_start,
         task_status,
         export_fab,
         hfss_sessions,

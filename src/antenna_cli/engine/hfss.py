@@ -37,6 +37,7 @@ from typing import Any
 import numpy as np
 
 from .._proc import python_cmd
+from ..analysis.metrics import read_touchstone
 from ..errors import AntennaError, ExitCode
 from ..geometry import from_models
 from ..mesh import estimate_mesh
@@ -362,6 +363,25 @@ class HfssSolver:
         order = np.argsort(freq)
         return freq[order], s11[order].astype(np.complex128)
 
+    def s11_or_touchstone(
+        self, hfss: Any, run_dir: Path, native: str | None, log: Callable[[str], None]
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """S11 from the report API, else from HFSS's own Touchstone export.
+
+        PyAEDT 1.9's report API evaluates every design variable through `GetObjType`, which
+        AEDT 2024 R1 rejects over gRPC for some parametric designs. The Touchstone export
+        does not go through that path.
+        """
+        try:
+            return self.s11(hfss)
+        except Exception as exc:
+            if native is None:
+                raise
+            log(f"report API failed ({type(exc).__name__}: {exc}); reading S11 from {native}")
+            freq, s11 = read_touchstone(run_dir / native)
+            order = np.argsort(freq)
+            return freq[order], s11[order]
+
     def export_native_touchstone(
         self, hfss: Any, run_dir: Path, log: Callable[[str], None]
     ) -> str | None:
@@ -614,8 +634,8 @@ class HfssSolver:
                 )
             hfss.save_project(str(project), overwrite=True)
             t_saved = time.perf_counter()
-            freq, s11 = self.s11(hfss)
             native = self.export_native_touchstone(hfss, run_dir, log)
+            freq, s11 = self.s11_or_touchstone(hfss, run_dir, native, log)
             t_s11 = time.perf_counter()
             mesh, delta = self.stats(hfss, run_dir, log)
             t_stats = time.perf_counter()

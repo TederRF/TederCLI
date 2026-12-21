@@ -401,3 +401,29 @@ def test_keep_desktop_leaves_it_running_for_the_next_iteration(monkeypatch, tmp_
     solve(design, tmp_path)
     hfss.release_desktop.assert_called_once_with(close_projects=True, close_desktop=False)
     hfss.close_project.assert_not_called()
+
+
+def test_s11_falls_back_to_native_touchstone_when_report_api_fails(monkeypatch, tmp_path, design):
+    """AEDT 2024 R1 + PyAEDT 1.9: the report API can fail; HFSS's own export still works."""
+    from antenna_cli.analysis.metrics import write_touchstone
+
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    hfss.post.get_solution_data.return_value = False
+    f = np.linspace(1.5, 3.4, 50)
+    s = 0.3 * np.exp(1j * f)
+
+    def export(setup, sweep, output_file):
+        write_touchstone(Path(output_file), f, s)
+        return output_file
+
+    hfss.export_touchstone.side_effect = export
+    res = solve(design, tmp_path)
+    assert np.allclose(res.freq_ghz, f) and np.allclose(res.s11, s)
+
+
+def test_s11_failure_without_native_touchstone_still_raises(monkeypatch, tmp_path, design):
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    hfss.post.get_solution_data.return_value = False
+    with pytest.raises(AntennaError) as e:
+        solve(design, tmp_path)
+    assert e.value.subcode == "NO_RESULTS"
