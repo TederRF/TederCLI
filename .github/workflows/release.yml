@@ -34,7 +34,7 @@ jobs:
       - name: SBOM
         run: cyclonedx-py environment --output-format JSON --output-file release\sbom.json
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             dist/*.whl
