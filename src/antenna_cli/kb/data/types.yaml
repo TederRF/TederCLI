@@ -62,6 +62,8 @@ types:
     cons: ["Slot dimensions are a literature-typical starting point, not an exact synthesis", "More sensitive to fabrication tolerance"]
     source: "Huynh and Lee, Single-layer single-patch wideband microstrip antenna, Electron. Lett. 31(16), 1995"
   - id: patch-e-shaped
+    supported: false
+    support_note: "Unvalidated: no stable 2.45 GHz match in 8 real HFSS iterations."
     name: E-shaped rectangular patch (wideband)
     family: patch-e-shaped
     image_roles: []
@@ -77,6 +79,8 @@ types:
     cons: ["Slot dimensions are a literature-typical starting point, not an exact synthesis", "Lower gain than a solid patch of the same footprint"]
     source: "Yang, Zhang, Ye, Rahmat-Samii, A novel E-shaped patch for wideband applications, IEEE TAP 49(7), 2001, doi:10.1109/8.933489"
   - id: patch-triangular
+    supported: false
+    support_note: "Unvalidated: resonance was unstable (2.07 to 3.43 GHz) in real HFSS."
     name: Equilateral triangular microstrip patch
     family: patch-triangular
     image_roles: []

@@ -66,8 +66,11 @@ def test_doctor_schema():
     r = doctor.run_doctor()
     assert set(r) == {"ok", "version", "checks", "hfss"}
     assert all({"name", "status", "detail"} <= set(c) for c in r["checks"])
-    assert r["hfss"]["limits"]["max_volume_elements"] == 64_000
-    assert r["hfss"]["limits"]["flags"]["student_version"] is True
+    active = doctor.resolve_profile()
+    assert r["hfss"]["profile"] == active.name
+    assert r["hfss"]["limits"]["max_volume_elements"] == active.max_volume_elements
+    assert r["hfss"]["limits"]["flags"]["student_version"] is active.student_version
+    assert {p["name"] for p in r["hfss"]["profiles"]} == {"student", "ansys"}
 
 
 def test_doctor_never_starts_or_stops_processes(monkeypatch):

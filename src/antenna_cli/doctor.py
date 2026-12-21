@@ -13,7 +13,8 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
-from .profile import STUDENT, SolverProfile
+from ._proc import ENV_PYTHON, is_frozen, runtime_python
+from .profile import SolverProfile, profile_statuses, resolve_profile
 
 REQUIRED = ["numpy", "pydantic", "shapely", "PIL", "yaml", "click", "contourpy"]
 OPTIONAL = {
@@ -29,6 +30,24 @@ AEDT_NAME_HINTS = ("ansys", "aedt", "hfsscomengine")
 
 def _check(name: str, status: str, detail: str, **extra: Any) -> dict[str, Any]:
     return {"name": name, "status": status, "detail": detail, **extra}
+
+
+def _probe_pyaedt(python: list[str]) -> tuple[bool, str]:
+    """PyAEDT version in an external runtime (used by a frozen app or ANTENNA_PYTHON)."""
+    try:
+        out = subprocess.run(  # noqa: S603 - caller-selected Python, fixed argv
+            [*python, "-c", "import importlib.metadata as m; print(m.version('pyaedt'))"],
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+    if out.returncode == 0 and out.stdout.strip():
+        return True, f"PyAEDT {out.stdout.strip()} in {python[0]}"
+    lines = (out.stderr or out.stdout).strip().splitlines()
+    return False, lines[-1] if lines else f"exited {out.returncode}"
 
 
 def _import_version(mod: str) -> tuple[bool, str]:
@@ -116,7 +135,8 @@ def _installed_versions() -> dict[str, str]:
         return {}
 
 
-def run_doctor(profile: SolverProfile = STUDENT, *, cwd: Path | None = None) -> dict[str, Any]:
+def run_doctor(profile: SolverProfile | None = None, *, cwd: Path | None = None) -> dict[str, Any]:
+    profile = profile or resolve_profile()
     checks: list[dict[str, Any]] = []
     py_ok = sys.version_info >= (3, 12)
     checks.append(
@@ -125,7 +145,10 @@ def run_doctor(profile: SolverProfile = STUDENT, *, cwd: Path | None = None) -> 
     for mod in REQUIRED:
         ok, detail = _import_version(mod)
         checks.append(_check(f"package:{mod}", "pass" if ok else "fail", detail))
+    external_runtime = bool(os.environ.get(ENV_PYTHON)) or is_frozen()
     for mod, purpose in OPTIONAL.items():
+        if mod == "ansys.aedt.core" and external_runtime:
+            continue  # reported as hfss:python_runtime below
         ok, detail = _import_version(mod)
         checks.append(
             _check(
@@ -161,11 +184,11 @@ def run_doctor(profile: SolverProfile = STUDENT, *, cwd: Path | None = None) -> 
         procs = aedt_processes()
         checks.append(
             _check(
-                "hfss:stale_processes",
+                f"hfss:stale_processes:{profile.name}",
                 "pass" if not procs else "warn",
                 "none running"
                 if not procs
-                else f"{len(procs)} AEDT session(s) running; HFSS Student allows one. "
+                else f"{len(procs)} AEDT session(s) running; the tool uses one. "
                 "The tool never stops sessions it did not start (see `antenna hfss cleanup`)",
                 processes=procs,
             )
@@ -188,22 +211,45 @@ def run_doctor(profile: SolverProfile = STUDENT, *, cwd: Path | None = None) -> 
                 files=locks,
             )
         )
-        pyaedt_ok = any(
-            c["name"] == "package:ansys.aedt.core" and c["status"] == "pass" for c in checks
-        )
+        if external_runtime:
+            py = runtime_python()
+            if py is None:
+                external_ok, detail = (
+                    False,
+                    (
+                        f"no Python with PyAEDT in this frozen build; set {ENV_PYTHON} to a "
+                        "Python 3.12 with `pip install antenna-cli[hfss]`"
+                    ),
+                )
+            else:
+                external_ok, detail = _probe_pyaedt(py)
+                hfss["runtime_python"] = py[0]
+            checks.append(
+                _check(
+                    "hfss:python_runtime",
+                    "pass" if external_ok else "warn",
+                    detail,
+                )
+            )
+            pyaedt_ok = external_ok
+        else:
+            pyaedt_ok = any(
+                c["name"] == "package:ansys.aedt.core" and c["status"] == "pass" for c in checks
+            )
         hfss["ready"] = exe_ok and pyaedt_ok
         hfss["sessions"] = procs
-        if pyaedt_ok:
+        if pyaedt_ok and not external_runtime:
             hfss["installed_versions"] = _installed_versions()
     else:
         checks.append(
             _check(
                 "hfss:platform",
                 "warn",
-                "HFSS Student runs on Windows; use the fake engine or control a Windows host over SSH",
+                f"{profile.label} runs on Windows; use the fake engine or control a Windows host over SSH",
             )
         )
         hfss["ready"] = False
+    hfss["profiles"] = profile_statuses()
     hfss["limits"] = {
         "max_volume_elements": profile.max_volume_elements,
         "max_surface_elements": profile.max_surface_elements,

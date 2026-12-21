@@ -16,13 +16,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
-import sys
 from collections.abc import Callable
 from functools import wraps
 from pathlib import Path
 from typing import Any
 
 from . import __version__, service
+from ._proc import cli_cmd
 from .errors import AntennaError, invalid
 from .store import Store, new_id
 
@@ -48,7 +48,7 @@ def _launch(home: Path, args: list[str], out: Path) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
     log = (out / "task.log").open("ab")
     result = out / "task_result.json"
-    cmd = [sys.executable, "-m", "antenna_cli", "--json", "--home", str(home), *args]
+    cmd = [*cli_cmd(), "--json", "--home", str(home), *args]
     flags = 0
     if os.name == "nt":
         flags = subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined,unused-ignore]

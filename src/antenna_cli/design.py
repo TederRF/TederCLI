@@ -14,7 +14,7 @@ from .drc import require_valid
 from .errors import invalid
 from .families import get_family
 from .mesh import MeshEstimate, fit_to_budget
-from .profile import STUDENT, SolverProfile
+from .profile import STUDENT, SolverProfile, resolve_profile
 from .recommend import recommend
 from .schemas import Design, Spec
 from .store import Store
@@ -65,6 +65,12 @@ def create_design(
     work_spec = spec
     if family_id is not None:
         fam = get_family(family_id)
+        if not fam.supported:
+            raise invalid(
+                f"{family_id} is not in the supported catalogue (real-HFSS validation failed)",
+                "UNSUPPORTED_FAMILY",
+                family=family_id,
+            )
         work_spec = spec.model_copy(update={"type": fam.type_id})
     cands = recommend(work_spec, outline=outline, limit=0)
     best = next((c for c in cands if c.accepted), None)
@@ -123,11 +129,26 @@ def submit(
     farfield: bool = False,
     fine: bool = False,
     session: str | None = None,
+    request_id: str | None = None,
 ) -> str:
-    """Queue a design. Checks rules and the mesh budget first; returns the job id."""
+    """Queue a design. Checks rules and the mesh budget first; returns the job id.
+
+    With `request_id`, an existing job is returned unchanged, so a retry never duplicates a
+    solve or overwrites its inputs.
+    """
+    if request_id:
+        existing = store.find_job_by_request(request_id)
+        if existing is not None:
+            return str(existing["id"])
     require_valid(design)
-    fitted, _, _ = fit_to_budget(design)
-    job_id = store.create_job(name=fitted.name, engine=engine, farfield=farfield, session=session)
+    fitted, _, _ = fit_to_budget(design, resolve_profile())
+    job_id = store.create_job(
+        name=fitted.name,
+        engine=engine,
+        farfield=farfield,
+        session=session,
+        request_id=request_id,
+    )
     run_dir = store.run_dir_for(job_id)
     save_design(fitted, run_dir / "design.json")
     (run_dir / "options.json").write_text(json.dumps({"fine": fine}), encoding="utf-8")

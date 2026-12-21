@@ -1,7 +1,17 @@
 ## What and why
 
+Describe the change and the engineering reason for it.
+
+## Evidence
+
+- [ ] Unit/contract tests added or updated
+- [ ] Fake-engine tests pass without Ansys
+- [ ] Real-HFSS evidence attached for solver, family or validation changes
+- [ ] Documentation/CHANGELOG updated for public behaviour
+
 ## Checklist
-- [ ] Tests added or updated (fake engine; `hfss` marker for real solves)
-- [ ] `ruff`, `mypy` and `pytest` pass locally
-- [ ] Public JSON/exit-code/MCP changes documented in CHANGELOG.md
-- [ ] No proprietary files (PDF, XLSX, DOCX, AEDT) included
+
+- [ ] `ruff check .`, `ruff format --check .`, `mypy` and `pytest --cov --cov-fail-under=85` pass
+- [ ] No proprietary files (PDF, XLSX, DOCX, AEDT) or credentials are included
+- [ ] Public JSON/exit-code/MCP changes include a `schema_version` and migration note
+- [ ] GUI changes were checked with `antenna gui`

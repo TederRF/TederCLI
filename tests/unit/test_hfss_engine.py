@@ -61,7 +61,7 @@ def design():
 
 def solve(design, tmp_path, **kw):
     # In-process: PyAEDT is mocked via sys.modules, which a child process would not see.
-    return eng.HfssEngine(isolate=False).solve(
+    return eng.HfssEngine(STUDENT, isolate=False).solve(
         design,
         tmp_path,
         farfield=kw.pop("farfield", False),
@@ -103,13 +103,20 @@ def test_fine_mesh_uses_strict_delta_s(monkeypatch, tmp_path, design):
     assert setup.props["MaxDeltaS"] == 0.01
 
 
-def test_refuses_profile_without_flags(tmp_path, design):
-    bad = SolverProfile(name="bad", student_version=False)
+def test_refuses_profile_without_required_flags(tmp_path, design):
+    bad = SolverProfile(name="bad", student_version=False, remove_lock=False)
     with pytest.raises(AntennaError) as e:
         eng.HfssEngine(bad, isolate=False).solve(
             design, tmp_path, farfield=False, cancel=lambda: False, log=print
         )
     assert e.value.subcode == "PROFILE_FLAGS_MISSING"
+
+
+def test_full_ansys_flags_are_not_student(tmp_path, design):
+    from antenna_cli.profile import ANS_YS
+
+    flags = eng.solver_flags(ANS_YS)
+    assert flags == {"version": "2024.1", "student_version": False, "remove_lock": True}
 
 
 def test_never_kills_a_running_session(monkeypatch, tmp_path, design):
@@ -363,10 +370,34 @@ def test_runner_refuses_real_hfss_under_the_test_suite(tmp_path, design):
 def test_attached_session_uses_unique_project_and_closes_own_project(monkeypatch, tmp_path, design):
     hfss, calls, _ = fake_pyaedt(monkeypatch)
     monkeypatch.setenv("ANTENNA_AEDT_PID", "40412")
+    monkeypatch.setattr(
+        eng.sess,
+        "discover_sessions",
+        lambda: [
+            {
+                "pid": 40412,
+                "name": "ansysedt.exe",
+                "port": 58370,
+                "student_version": False,
+                "version": "2024.1",
+                "non_graphical": False,
+                "mode": "grpc",
+            }
+        ],
+    )
     solve(design, tmp_path)
     kw = calls["kwargs"]
     assert kw["aedt_process_id"] == 40412
+    # the session's own graphical mode is passed through, or PyAEDT filters it out
     assert kw["non_graphical"] is False and kw["new_desktop"] is False
     assert kw["project"].endswith(f"AntennaCLI_{tmp_path.name}.aedt")
     hfss.close_project.assert_called_once_with(save=False)
     hfss.release_desktop.assert_called_once_with(close_projects=False, close_desktop=False)
+
+
+def test_keep_desktop_leaves_it_running_for_the_next_iteration(monkeypatch, tmp_path, design):
+    hfss, _, _ = fake_pyaedt(monkeypatch)
+    monkeypatch.setenv("ANTENNA_KEEP_DESKTOP", "1")
+    solve(design, tmp_path)
+    hfss.release_desktop.assert_called_once_with(close_projects=True, close_desktop=False)
+    hfss.close_project.assert_not_called()

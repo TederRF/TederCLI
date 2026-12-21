@@ -7,16 +7,26 @@ import csv
 import json
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 from typing import Any
 
-from ..analysis.metrics import compute_metrics, evaluate, s11_db, write_touchstone
+from .._proc import cli_cmd
+from ..analysis.metrics import (
+    MAX_DELTA_S_COARSE,
+    MAX_DELTA_S_FINE,
+    compute_metrics,
+    evaluate,
+    s11_db,
+    write_touchstone,
+)
 from ..engine import Cancelled, get_engine
 from ..errors import AntennaError, ExitCode
+from ..manifest import write_input_manifest, write_manifest
+from ..profile import resolve_profile
 from ..schemas import Design, JobState
 from ..store import Store
+from ..validation import build_report, write_report
 
 IDLE_TIMEOUT_S = 10.0
 POLL_S = 0.2
@@ -111,6 +121,12 @@ def write_run_files(
     (run_dir / "verdict.json").write_text(verdict.model_dump_json(indent=2), encoding="utf-8")
 
 
+def estimate_mesh_value(design: Design, profile: Any) -> int:
+    from ..mesh import estimate_mesh
+
+    return estimate_mesh(design, profile).volume_elements
+
+
 def _read_options(run_dir: Path) -> dict[str, Any]:
     path = run_dir / "options.json"
     if not path.exists():
@@ -130,16 +146,35 @@ def process_job(store: Store, job: dict[str, Any]) -> JobState:
     def cancel() -> bool:
         return store.cancel_requested(job_id)
 
+    started = time.time()
     try:
         design = Design.model_validate_json((run_dir / "design.json").read_text(encoding="utf-8"))
         engine = get_engine(job["engine"])
-        log(f"start: {design.name} on engine {engine.name}")
+        profile = getattr(engine, "profile", None) or resolve_profile()
         options = _read_options(run_dir)
+        fine = bool(options.get("fine", False))
+        request = {
+            "command": "sim",
+            "job_id": job_id,
+            "engine": job["engine"],
+            "farfield": bool(job["farfield"]),
+            "fine": fine,
+            "session": job.get("session"),
+        }
+        log(f"start: {design.name} on engine {engine.name}")
+        write_input_manifest(
+            run_dir,
+            run_id=job_id,
+            design=design,
+            request=request,
+            profile=profile,
+            engine=engine.name,
+        )
         result = engine.solve(
             design,
             run_dir,
             farfield=job["farfield"],
-            fine=bool(options.get("fine", False)),
+            fine=fine,
             cancel=cancel,
             log=log,
         )
@@ -155,11 +190,44 @@ def process_job(store: Store, job: dict[str, Any]) -> JobState:
             axial_ratio_db=result.axial_ratio_db,
         )
         verdict = evaluate(
-            design.spec, metrics, result.freq_ghz, result.s11, simulated=engine.simulated
+            design.spec,
+            metrics,
+            result.freq_ghz,
+            result.s11,
+            simulated=engine.simulated,
+            max_delta_s=MAX_DELTA_S_FINE if fine else MAX_DELTA_S_COARSE,
         )
         write_run_files(run_dir, design, result.freq_ghz, result.s11, metrics, verdict)
         if result.farfield:
             (run_dir / "farfield.json").write_text(json.dumps(result.farfield), encoding="utf-8")
+        report = build_report(
+            run_id=job_id,
+            design=design,
+            metrics=metrics,
+            verdict=verdict,
+            freq_ghz=result.freq_ghz,
+            s11=result.s11,
+            profile=profile,
+            fine=fine,
+            farfield=bool(job["farfield"]),
+        )
+        write_report(run_dir, report)
+        write_manifest(
+            run_dir,
+            run_id=job_id,
+            design=design,
+            request=request,
+            profile=profile,
+            engine=engine.name,
+            mesh={
+                "estimated": estimate_mesh_value(design, profile),
+                "actual": metrics.mesh_elements,
+                "delta_s": metrics.converged_delta_s,
+                "delta_s_target": MAX_DELTA_S_FINE if fine else MAX_DELTA_S_COARSE,
+            },
+            timing={"solve_s": round(time.time() - started, 3)},
+            validation=report,
+        )
         store.insert_run(
             {
                 "id": job_id,
@@ -178,10 +246,12 @@ def process_job(store: Store, job: dict[str, Any]) -> JobState:
                 "session": job.get("session"),
                 "params_json": json.dumps(design.params, default=str),
                 "metrics_json": metrics.model_dump_json(),
+                "validation_json": report.model_dump_json(),
             }
         )
         log(
-            f"done: f0={metrics.f0_ghz:.4f} GHz, S11={metrics.s11_at_f0_db:.2f} dB, passed={verdict.passed}"
+            f"done: f0={metrics.f0_ghz:.4f} GHz, S11={metrics.s11_at_f0_db:.2f} dB, "
+            f"passed={verdict.passed}, validation={report.overall}"
         )
         store.finish_job(job_id, JobState.DONE)
         return JobState.DONE
@@ -240,7 +310,7 @@ def spawn_worker(store: Store) -> int | None:
     """Start a detached worker process if none is running. Returns its pid or None."""
     if worker_active(store):
         return None
-    cmd = [sys.executable, "-m", "antenna_cli", "--home", str(store.home), "worker"]
+    cmd = [*cli_cmd(), "--home", str(store.home), "worker"]
     flags = 0
     if os.name == "nt":
         flags = (

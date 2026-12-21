@@ -36,6 +36,8 @@ class Family(ABC):
     type_id: ClassVar[str]
     feed_id: ClassVar[str]
     needs_outline: ClassVar[bool] = False
+    # A family is in the supported catalogue only when its real-HFSS evidence passes.
+    supported: ClassVar[bool] = True
 
     @abstractmethod
     def build(
@@ -53,6 +55,34 @@ class Family(ABC):
     @abstractmethod
     def f0_model(self, design: Design) -> float:
         """Analytic estimate of the primary resonance in GHz (used by the fake engine)."""
+
+    def param_bounds(self, design: Design) -> dict[str, tuple[float, float]]:
+        """Tunable parameters and bounds for the optimizer. Families may add their own."""
+        return {"scale": (0.7, 1.3), "match": (0.5, 2.0)}
+
+    def rebuild_params(self, design: Design, params: dict[str, float]) -> Design:
+        """Rebuild with optimizer-chosen parameters (default: scale and match)."""
+        allowed = set(self.param_bounds(design))
+        unknown = set(params) - allowed
+        if unknown:
+            raise invalid(
+                f"{self.id} does not tune {sorted(unknown)}; tunable: {sorted(allowed)}",
+                "PARAM_NOT_TUNABLE",
+            )
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=params.get("scale", float(design.params.get("scale", 1.0))),
+            match=params.get("match", float(design.params.get("match", 1.0))),
+            simplify_factor=float(design.params.get("simplify_factor", 1.0)),
+        )
+
+    @staticmethod
+    def _outline(design: Design) -> BaseGeometry | None:
+        if "outline" not in design.params:
+            return None
+        return from_models([PolygonModel(**p) for p in design.params["outline"]])
 
     def match_error(self, design: Design) -> float:
         """Dimensionless mismatch (0 = ideal) used only by the fake engine."""

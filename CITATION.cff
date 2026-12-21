@@ -1,9 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
-title: "antenna-cli"
+title: "TederCLI"
 type: software
 license: Apache-2.0
-version: 0.1.0.dev0
+version: 0.1.0
 authors:
-  - name: "antenna-cli contributors"
-abstract: "Image-to-antenna design, tuning and simulation CLI and MCP server for Ansys HFSS Student."
+  - name: "TederRF contributors"
+abstract: "Evidence-first antenna design, tuning and validation for Ansys HFSS, with a CLI and desktop studio."
+repository-code: "https://github.com/TederRF/TederCLI"
+url: "https://github.com/TederRF/TederCLI"

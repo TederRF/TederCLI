@@ -1,0 +1,39 @@
+site_name: antenna-cli
+repo_url: https://github.com/TederRF/TederCLI
+nav:
+  - Home: index.md
+  - Tutorials:
+      - 2.45 GHz patch from zero: tutorials/patch.md
+      - Image to antenna: tutorials/image.md
+  - How-to:
+      - Desktop GUI: gui.md
+      - Attach to AEDT: how-to/aedt.md
+      - Compare measured data: how-to/measured.md
+      - Fix mesh limit: how-to/mesh-limit.md
+      - Write a family plugin: plugin-sdk.md
+  - Reference:
+      - CLI: reference/cli.md
+      - Validation gates: reference/validation.md
+      - Antenna types: antenna-types-reference.md
+      - HFSS Student: hfss-student.md
+      - Roadmap: roadmap.md
+      - Exit codes: exit-codes.md
+      - Performance: performance.md
+  - Support:
+      - Troubleshooting: troubleshooting.md
+      - Support matrix: support-matrix.md
+      - Upgrade guide: upgrade.md
+      - Release checklist: release-checklist.md
+  - Architecture:
+      - Industry plan: industry-cli-plan.md
+      - Enterprise architecture: enterprise-architecture.md
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true

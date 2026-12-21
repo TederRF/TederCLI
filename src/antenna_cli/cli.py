@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,7 +15,10 @@ from pydantic import ValidationError
 
 from . import __version__, service
 from .errors import AntennaError, ExitCode, invalid
-from .store import Store, default_home
+from .profile import ENV_PROFILE
+from .project import PROJECT_FILE
+from .schemas import Spec
+from .store import Store, default_home, new_id
 
 FAKE_BANNER = "NOTE: engine 'fake' is a test double; these are NOT simulation results."
 
@@ -52,7 +57,15 @@ def _fail(ctx: click.Context, exc: AntennaError) -> None:
 
 def emit(ctx: click.Context, data: dict[str, Any], *, fake: bool = False) -> None:
     obj = ctx.obj or {}
-    out = {"ok": True, **data}
+    out = {
+        **data,
+        "ok": True,
+        "schema_version": "2",
+        "request_id": obj.get("request_id"),
+        "duration_ms": round((time.monotonic() - obj.get("started", time.monotonic())) * 1000, 1),
+    }
+    if fake:
+        out["warnings"] = [*out.get("warnings", []), FAKE_BANNER]
     if obj.get("json"):
         click.echo(json.dumps(out, default=str))
     else:
@@ -63,6 +76,13 @@ def emit(ctx: click.Context, data: dict[str, Any], *, fake: bool = False) -> Non
 
 def _store(ctx: click.Context) -> Store:
     return Store(Path(ctx.obj["home"]))
+
+
+def _progress(ctx: click.Context) -> Callable[[str], None] | None:
+    """Human-readable progress on stderr; stdout stays a clean JSON envelope."""
+    if ctx.obj.get("json") or ctx.obj.get("quiet"):
+        return None
+    return lambda message: click.echo(message, err=True)
 
 
 def _size(
@@ -93,7 +113,7 @@ def spec_options(f: Callable[..., Any]) -> Callable[..., Any]:
         click.option("--substrate", help="substrate id from `kb list substrates`"),
         click.option("--type", "atype", help="antenna type id, or auto"),
         click.option("--role", type=click.Choice(["radiator", "slot", "ground-cut"])),
-        click.option("--fab-class", type=click.Choice(["standard", "advanced", "hobby"])),
+        click.option("--fab-class", type=click.Choice(["standard", "advanced", "hobby", "lab"])),
         click.option("--s11-max", type=float, help="S11 threshold in dB (negative)"),
         click.option("--f0-tol", type=float, help="allowed f0 error in percent"),
         click.option("--gain-min", type=float, help="minimum gain in dBi"),
@@ -139,17 +159,59 @@ def build_spec(**kw: Any) -> dict[str, Any]:
     default=None,
     help="state folder (default: $ANTENNA_HOME or ./.antenna)",
 )
+@click.option(
+    "--profile",
+    type=click.Choice(["student", "ansys"], case_sensitive=False),
+    default=None,
+    help="HFSS installation (default: $ANTENNA_PROFILE, else auto-detect; full Ansys first)",
+)
+@click.option(
+    "--no-cache",
+    is_flag=True,
+    help="force a fresh HFSS solve even if an identical design was solved before",
+)
+@click.option("--quiet", is_flag=True, help="suppress progress and non-essential messages")
+@click.option("--verbose", is_flag=True, help="keep detailed progress on stderr")
+@click.option("--no-color", is_flag=True, help="disable colored output (NO_COLOR)")
+@click.option("--yes", is_flag=True, help="answer yes to confirmation prompts")
 @click.version_option(__version__, prog_name="antenna")
 @click.pass_context
-def main(ctx: click.Context, as_json: bool, home: str | None) -> None:
-    """Image-to-antenna design, tuning and simulation for HFSS Student."""
-    ctx.obj = {"json": as_json, "home": home or str(default_home())}
+def main(
+    ctx: click.Context,
+    as_json: bool,
+    home: str | None,
+    profile: str | None,
+    no_cache: bool,
+    quiet: bool,
+    verbose: bool,
+    no_color: bool,
+    yes: bool,
+) -> None:
+    """Image-to-antenna design, tuning and simulation with Ansys HFSS."""
+    if profile:
+        # The solve worker and the HFSS child process inherit this.
+        os.environ[ENV_PROFILE] = profile.lower()
+    if no_cache:
+        os.environ["ANTENNA_NO_CACHE"] = "1"
+    if no_color:
+        os.environ["NO_COLOR"] = "1"
+    if verbose:
+        os.environ["ANTENNA_VERBOSE"] = "1"
+    ctx.obj = {
+        "json": as_json,
+        "home": home or str(default_home()),
+        "quiet": quiet,
+        "verbose": verbose,
+        "yes": yes,
+        "request_id": new_id(),
+        "started": time.monotonic(),
+    }
 
 
 @main.command()
 @click.pass_context
 def doctor(ctx: click.Context) -> None:
-    """Check Python, packages, HFSS Student and the environment (read-only)."""
+    """Check Python, packages, the active HFSS install and the environment (read-only)."""
     report = service.doctor()
     emit(ctx, report)
     if not report["ok"]:
@@ -163,6 +225,96 @@ def schema_cmd(ctx: click.Context) -> None:
     emit(ctx, service.schema_dump())
 
 
+@main.command()
+@spec_options
+@click.option("--name", default="antenna", help="project name")
+@click.option("--family", default="auto", help="family id, or auto")
+@click.option(
+    "--out",
+    type=click.Path(dir_okay=False, path_type=Path),
+    default=str(PROJECT_FILE),
+    show_default=True,
+)
+@click.option("--force", is_flag=True, help="overwrite an existing project file")
+@click.pass_context
+def init(ctx: click.Context, /, name: str, family: str, out: Path, force: bool, **kw: Any) -> None:
+    """Write a validated antenna.yaml project file."""
+    emit(
+        ctx,
+        service.project_init(
+            out,
+            Spec.model_validate(build_spec(**kw)),
+            name=name,
+            family=family,
+            substrate=kw.get("substrate"),
+            force=force,
+        ),
+    )
+
+
+@main.command()
+@click.option(
+    "--config",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=str(PROJECT_FILE),
+    show_default=True,
+)
+@click.option("--engine", type=click.Choice(["hfss", "fake"]), default=None)
+@click.option(
+    "--farfield/--no-farfield", default=None, help="override the project far-field setting"
+)
+@click.option("--max-evaluations", type=int, default=None)
+@click.option("--wall-time", type=float, default=None, help="seconds")
+@click.option("--dry-run", is_flag=True, help="design, DRC and mesh estimate only; no AEDT launch")
+@click.pass_context
+def run(
+    ctx: click.Context,
+    config: Path,
+    engine: str | None,
+    farfield: bool | None,
+    max_evaluations: int | None,
+    wall_time: float | None,
+    dry_run: bool,
+) -> None:
+    """Run the project pipeline: design -> tune -> validate -> report."""
+    result = service.project_run(
+        _store(ctx),
+        config,
+        engine=engine,
+        farfield=farfield,
+        max_evaluations=max_evaluations,
+        wall_time_s=wall_time,
+        progress=_progress(ctx),
+        dry_run=dry_run,
+    )
+    emit(ctx, result)
+    if not dry_run and not result["tune"]["passed"]:
+        ctx.exit(int(ExitCode.SPEC_NOT_MET))
+
+
+@main.command()
+@click.option(
+    "--config",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=str(PROJECT_FILE),
+    show_default=True,
+)
+@click.option("--interval", type=float, default=1.0, show_default=True, help="seconds")
+@click.option("--solve", is_flag=True, help="also run one solve on each change (off by default)")
+@click.pass_context
+def watch(ctx: click.Context, config: Path, interval: float, solve: bool) -> None:
+    """Re-run DRC, mesh estimate and preview when the project file changes."""
+    try:
+        service.watch_project(
+            config,
+            interval_s=interval,
+            solve=solve,
+            callback=lambda payload: emit(ctx, payload),
+        )
+    except KeyboardInterrupt:
+        return
+
+
 # -- families and knowledge base -----------------------------------------------------------------------
 @main.group()
 def families() -> None:
@@ -173,6 +325,19 @@ def families() -> None:
 @click.pass_context
 def families_list(ctx: click.Context) -> None:
     emit(ctx, service.families_list())
+
+
+@families.command("test")
+@click.argument("family_id")
+@click.option("--freq", type=float, default=2.45, show_default=True)
+@click.option("--substrate", default="fr4", show_default=True)
+@click.pass_context
+def families_test(ctx: click.Context, family_id: str, freq: float, substrate: str) -> None:
+    """Run the six type-pack self-checks for a family."""
+    result = service.family_test(family_id, freq_ghz=freq, substrate=substrate)
+    emit(ctx, result)
+    if not result["ok"]:
+        ctx.exit(int(ExitCode.SPEC_NOT_MET))
 
 
 @families.command("schema")
@@ -224,7 +389,7 @@ def image() -> None:
 @click.argument("path", type=IMAGE)
 @click.option("--role", type=click.Choice(["radiator", "slot", "ground-cut"]), default="radiator")
 @click.option(
-    "--fab-class", type=click.Choice(["standard", "advanced", "hobby"]), default="standard"
+    "--fab-class", type=click.Choice(["standard", "advanced", "hobby", "lab"]), default="standard"
 )
 @click.option("--keep", type=click.Choice(["largest", "all"]), default="largest")
 @click.option(
@@ -276,7 +441,7 @@ def design_new(
 @click.argument("path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.pass_context
 def design_validate(ctx: click.Context, path: Path) -> None:
-    """Run fabrication rules and the Student mesh estimate. Exit 3 on a violation."""
+    """Run fabrication rules and the active HFSS profile mesh estimate. Exit 3 on a violation."""
     emit(ctx, service.design_validate(path))
 
 
@@ -285,6 +450,69 @@ def design_validate(ctx: click.Context, path: Path) -> None:
 @click.pass_context
 def design_show(ctx: click.Context, path: Path) -> None:
     emit(ctx, service.design_show(path))
+
+
+@main.command()
+@click.argument(
+    "path", required=False, type=click.Path(exists=True, dir_okay=False, path_type=Path)
+)
+@click.option("--run", "run_id", help="validate a completed run instead of a design file")
+@click.pass_context
+def validate(ctx: click.Context, path: Path | None, run_id: str | None) -> None:
+    """Run the evidence gates on a design or a completed run (no AEDT launch)."""
+    if bool(path) == bool(run_id):
+        raise click.UsageError("give a design file, or --run RUN_ID")
+    if run_id:
+        emit(ctx, service.validate_run(_store(ctx), run_id))
+        return
+    assert path is not None
+    emit(ctx, service.validate_design(path))
+
+
+@main.command("manifest")
+@click.argument("run_id")
+@click.pass_context
+def manifest_cmd(ctx: click.Context, run_id: str) -> None:
+    """Show a run manifest and verify its artifact hashes."""
+    emit(ctx, service.manifest_for_run(_store(ctx), run_id))
+
+
+@main.command()
+@click.option("--run-a", help="first run for a run-vs-run comparison")
+@click.option("--run-b", help="second run for a run-vs-run comparison")
+@click.option("--run", "run_id", help="run for a simulated-vs-measured comparison")
+@click.option(
+    "--measured",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    help="measured .s1p Touchstone file",
+)
+@click.pass_context
+def compare(
+    ctx: click.Context,
+    run_a: str | None,
+    run_b: str | None,
+    run_id: str | None,
+    measured: Path | None,
+) -> None:
+    """Compare two runs, or a run against measured S-parameters."""
+    if run_a and run_b and not measured:
+        emit(ctx, service.runs_compare(_store(ctx), run_a, run_b))
+        return
+    if run_id and measured and not (run_a or run_b):
+        emit(ctx, service.compare_measured(_store(ctx), run_id, measured))
+        return
+    raise click.UsageError("use --run-a A --run-b B, or --run RUN --measured FILE.s1p")
+
+
+@main.command("report")
+@click.argument("run_id")
+@click.option(
+    "--out", type=click.Path(dir_okay=False, path_type=Path), required=True, help="Markdown file"
+)
+@click.pass_context
+def report_cmd(ctx: click.Context, run_id: str, out: Path) -> None:
+    """Write a standalone evidence report for a run."""
+    emit(ctx, service.report_for_run(_store(ctx), run_id, out))
 
 
 # -- simulation --------------------------------------------------------------------------------------------------------
@@ -304,14 +532,27 @@ def sim() -> None:
 @click.option("--farfield", is_flag=True, help="also compute gain and patterns (slower)")
 @click.option("--wait", is_flag=True, help="block until the job finishes")
 @click.option("--timeout", type=float, default=3600.0)
+@click.option("--request-id", help="idempotency key: the same id returns the existing job")
 @click.pass_context
 def sim_submit(
-    ctx: click.Context, design_path: Path, engine: str, farfield: bool, wait: bool, timeout: float
+    ctx: click.Context,
+    design_path: Path,
+    engine: str,
+    farfield: bool,
+    wait: bool,
+    timeout: float,
+    request_id: str | None,
 ) -> None:
     emit(
         ctx,
         service.sim_submit(
-            _store(ctx), design_path, engine=engine, farfield=farfield, wait=wait, timeout=timeout
+            _store(ctx),
+            design_path,
+            engine=engine,
+            farfield=farfield,
+            wait=wait,
+            timeout=timeout,
+            request_id=request_id,
         ),
         fake=engine == "fake",
     )
@@ -327,9 +568,24 @@ def sim_status(ctx: click.Context, job_id: str) -> None:
 @sim.command("logs")
 @click.argument("job_id")
 @click.option("--tail", type=int, default=200)
+@click.option("--follow", is_flag=True, help="stream new log lines until the job finishes")
+@click.option("--interval", type=float, default=0.5, show_default=True)
 @click.pass_context
-def sim_logs(ctx: click.Context, job_id: str, tail: int) -> None:
-    emit(ctx, service.sim_logs(_store(ctx), job_id, tail))
+def sim_logs(ctx: click.Context, job_id: str, tail: int, follow: bool, interval: float) -> None:
+    store = _store(ctx)
+    if not follow:
+        emit(ctx, service.sim_logs(store, job_id, tail))
+        return
+    seen = 0
+    while True:
+        lines = store.read_log(job_id, 10000)
+        for line in lines[seen:]:
+            click.echo(line)
+        seen = len(lines)
+        job = store.get_job(job_id)
+        if job["state"] not in ("queued", "running"):
+            break
+        time.sleep(max(0.1, interval))
 
 
 @sim.command("cancel")
@@ -415,6 +671,41 @@ def runs_best(ctx: click.Context, /, **kw: Any) -> None:
     emit(ctx, service.runs_best(_store(ctx), **kw))
 
 
+@runs.command("export")
+@click.argument("run_id")
+@click.option(
+    "--out", type=click.Path(file_okay=False, path_type=Path), required=True, help="output folder"
+)
+@click.pass_context
+def runs_export(ctx: click.Context, run_id: str, out: Path) -> None:
+    """Copy a run's evidence and artifacts to a portable folder."""
+    emit(ctx, service.runs_export(_store(ctx), run_id, out))
+
+
+@runs.command("replay")
+@click.argument("run_id")
+@click.option("--engine", type=click.Choice(["hfss", "fake"]), default=None)
+@click.option("--wait", is_flag=True)
+@click.pass_context
+def runs_replay(ctx: click.Context, run_id: str, engine: str | None, wait: bool) -> None:
+    """Re-run a stored design as a new run; the original is never overwritten."""
+    emit(ctx, service.runs_replay(_store(ctx), run_id, engine=engine, wait=wait))
+
+
+@runs.command("cleanup")
+@click.option("--older-than", type=float, default=30.0, help="days; 0 means every run")
+@click.option("--yes", is_flag=True, help="actually delete; without it only lists")
+@click.pass_context
+def runs_cleanup(ctx: click.Context, older_than: float, yes: bool) -> None:
+    """List or delete old run directories. Dry run unless --yes is given."""
+    emit(
+        ctx,
+        service.runs_cleanup(
+            _store(ctx), older_than_days=older_than, yes=yes or bool(ctx.obj.get("yes"))
+        ),
+    )
+
+
 @main.group()
 def analyze() -> None:
     """Analysis and plots from stored results."""
@@ -451,7 +742,12 @@ def tune(
 ) -> None:
     """Tune a design toward its spec. Exit 7 if the spec is not met."""
     res = service.tune_design(
-        _store(ctx), design_path, engine=engine, max_iter=max_iter, wall_time_s=wall_time
+        _store(ctx),
+        design_path,
+        engine=engine,
+        max_iter=max_iter,
+        wall_time_s=wall_time,
+        progress=_progress(ctx),
     )
     emit(ctx, {"result": res}, fake=engine == "fake")
     if not res["passed"]:
@@ -496,6 +792,7 @@ def create(
         wall_time_s=wall_time,
         export=export_fab,
         allow_unsimulated=allow_unsimulated,
+        progress=_progress(ctx),
     )
     emit(ctx, res, fake=engine == "fake")
     if not res["tune"]["passed"]:
@@ -531,7 +828,7 @@ def export_fab(
 
 @main.group()
 def hfss() -> None:
-    """HFSS Student session helpers."""
+    """HFSS session helpers."""
 
 
 @hfss.command("cleanup")
@@ -548,15 +845,65 @@ def hfss() -> None:
 )
 @click.pass_context
 def hfss_cleanup(ctx: click.Context, yes: bool, all_sessions: bool) -> None:
-    """List AEDT sessions (pid, port, Student, owner). Never runs automatically."""
+    """List AEDT sessions (pid, port, licence, owner). Never runs automatically."""
     emit(ctx, service.hfss_cleanup(_store(ctx), yes=yes, all_sessions=all_sessions))
 
 
 @hfss.command("sessions")
 @click.pass_context
 def hfss_sessions(ctx: click.Context) -> None:
-    """Running AEDT sessions with pid, gRPC port, Student flag, version and owning run."""
+    """Running AEDT sessions with pid, gRPC port, licence flag, version and owning run."""
     emit(ctx, service.hfss_sessions(_store(ctx)))
+
+
+@main.command()
+@click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@ENGINE
+@click.option(
+    "--optimizer",
+    type=click.Choice(["auto", "nelder-mead", "optuna"]),
+    default="auto",
+    show_default=True,
+)
+@click.option("--max-evaluations", type=int, default=25, show_default=True)
+@click.option("--wall-time", type=float, default=3600.0, show_default=True, help="seconds")
+@click.option("--farfield", is_flag=True, help="include gain/efficiency in the objective")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="best design.json")
+@click.pass_context
+def optimize_cmd(
+    ctx: click.Context,
+    design_path: Path,
+    engine: str,
+    optimizer: str,
+    max_evaluations: int,
+    wall_time: float,
+    farfield: bool,
+    out: Path | None,
+) -> None:
+    """Optimize every tunable parameter of a family within a solve budget."""
+    emit(
+        ctx,
+        service.optimize_design(
+            _store(ctx),
+            design_path,
+            engine=engine,
+            optimizer=optimizer,
+            max_evaluations=max_evaluations,
+            wall_time_s=wall_time,
+            farfield=farfield,
+            out=out,
+            progress=_progress(ctx),
+        ),
+        fake=engine == "fake",
+    )
+
+
+@main.command("gui")
+def gui_cmd() -> None:
+    """Open Antenna Studio, the desktop graphical interface."""
+    from .gui import main as gui_main
+
+    gui_main()
 
 
 @main.command("mcp")

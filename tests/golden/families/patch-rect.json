@@ -1,0 +1,87 @@
+{
+  "family": "patch-rect",
+  "spec": {
+    "freq_ghz": 2.45,
+    "substrate": "fr4",
+    "size_mm": [
+      50,
+      50
+    ],
+    "bandwidth_mhz": 0.0
+  },
+  "solver": {
+    "name": "hfss",
+    "aedt_version": "2024.1",
+    "pyaedt_version": "1.9.0",
+    "profile": "ansys",
+    "cores": 16,
+    "flags": {
+      "version": "2024.1",
+      "student_version": false,
+      "remove_lock": true,
+      "grpc_secure_mode": false
+    }
+  },
+  "design_hash": "sha256:44221289ba76642294794fb45992fd6ff5e2bc57f45d99187eebe7f0514744d8",
+  "mesh": {
+    "estimated": 25754,
+    "actual": 7101,
+    "delta_s": 0.0080234,
+    "delta_s_target": 0.01
+  },
+  "metrics": {
+    "schema_version": "1",
+    "engine": "hfss",
+    "f0_ghz": 2.471,
+    "s11_at_f0_db": -30.197714492351118,
+    "s11_min_db": -30.197714492351118,
+    "bands_below_threshold": [
+      {
+        "f_low_ghz": 2.443,
+        "f_high_ghz": 2.506
+      }
+    ],
+    "bandwidth_mhz": 62.99999999999972,
+    "gain_dbi": null,
+    "efficiency": null,
+    "spurious_resonances": [],
+    "mesh_elements": 7101,
+    "converged_delta_s": 0.0080234,
+    "lower_edge_ghz": 2.443,
+    "axial_ratio_db": null
+  },
+  "verdict": {
+    "schema_version": "1",
+    "passed": true,
+    "engine": "hfss",
+    "checks": [
+      {
+        "name": "converged",
+        "passed": true,
+        "achieved": "final delta-S 0.0080",
+        "required": "<= 0.01"
+      },
+      {
+        "name": "f0_within_tolerance",
+        "passed": true,
+        "achieved": "2.4710 GHz (0.86 % off)",
+        "required": "within 1.0 % of 2.45 GHz"
+      },
+      {
+        "name": "s11_at_target",
+        "passed": true,
+        "achieved": "-13.49 dB at 2.45 GHz",
+        "required": "<= -10.0 dB"
+      }
+    ],
+    "simulated": true,
+    "suggestions": []
+  },
+  "tolerances": {
+    "f0_pct": 3.0,
+    "s11_db": 3.0,
+    "bandwidth_pct": 35.0,
+    "mesh_pct": 40.0
+  },
+  "source": "measured by scripts/run_family_goldens.py on this machine"
+}

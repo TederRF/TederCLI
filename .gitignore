@@ -41,3 +41,6 @@ site/
 .agents/
 .kiro/
 .tools/
+
+# Standalone app build output
+dist-standalone/

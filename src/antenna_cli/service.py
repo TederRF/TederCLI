@@ -7,14 +7,20 @@ produce identical output.
 from __future__ import annotations
 
 import json
+import shutil
 import time
+from collections.abc import Callable
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from shapely.geometry.base import BaseGeometry
 
 from . import design as design_mod
 from . import kb
+from . import manifest as manifest_mod
+from . import validation as validation_mod
 from .analysis import preview
 from .analysis.history import best_runs, compare_runs
 from .analysis.metrics import read_touchstone, s11_db
@@ -26,8 +32,26 @@ from .geometry import from_models, to_models
 from .image import clean_polygon, fit_to_extent, trace
 from .jobs import spawn_worker, wait_for_job
 from .mesh import estimate_mesh, fit_to_budget
+from .optimize import optimize_design as optimize_design_impl
+from .profile import resolve_profile
+from .project import (
+    artifacts_dir,
+    effective_spec,
+    load_project,
+    project_from_spec,
+    save_project,
+)
 from .recommend import recommend
-from .schemas import Design, FabClass, Metrics, PolygonModel, Spec, Verdict
+from .schemas import (
+    Design,
+    FabClass,
+    Metrics,
+    PolygonModel,
+    RunManifest,
+    Spec,
+    ValidationReport,
+    Verdict,
+)
 from .store import Store
 from .synth import equations as eq
 from .tune import tune as tune_loop
@@ -83,9 +107,10 @@ def families_list() -> dict[str, Any]:
                 "type": fam.type_id,
                 "feed": fam.feed_id,
                 "needs_outline": fam.needs_outline,
+                "supported": fam.supported,
             }
         )
-    planned = sorted(t.id for t in kb.types().values() if t.family is None)
+    planned = sorted(t.id for t in kb.types().values() if t.family is None or not t.supported)
     return {"families": out, "planned_not_generated": planned}
 
 
@@ -110,6 +135,8 @@ def schema_dump() -> dict[str, Any]:
         "Design": Design.model_json_schema(),
         "Metrics": Metrics.model_json_schema(),
         "Verdict": Verdict.model_json_schema(),
+        "ValidationReport": ValidationReport.model_json_schema(),
+        "RunManifest": RunManifest.model_json_schema(),
     }
 
 
@@ -198,7 +225,9 @@ def design_new(
 ) -> dict[str, Any]:
     s = _spec(spec)
     outline = load_outline(image) if image else None
-    bundle = design_mod.create_design(s, outline=outline, family_id=family)
+    bundle = design_mod.create_design(
+        s, outline=outline, family_id=family, profile=resolve_profile()
+    )
     if out is not None:
         design_mod.save_design(bundle.design, out)
         preview.render_design(bundle.design, out.with_suffix(".preview.png"))
@@ -212,9 +241,333 @@ def design_new(
 
 def design_validate(path: Path) -> dict[str, Any]:
     d = design_mod.load_design(path)
+    profile = resolve_profile()
     drc = require_valid(d)
-    _, est, changes = fit_to_budget(d)
-    return {"design": d.name, "drc": drc, "mesh": est.to_dict(), "mesh_changes": changes}
+    _, est, changes = fit_to_budget(d, profile)
+    report = validation_mod.design_report(d, profile)
+    return {
+        "design": d.name,
+        "drc": drc,
+        "mesh": est.to_dict(),
+        "mesh_changes": changes,
+        "validation": report.model_dump(mode="json"),
+    }
+
+
+def project_init(
+    path: Path,
+    spec: Spec,
+    *,
+    name: str = "antenna",
+    family: str = "auto",
+    substrate: str | None = None,
+    force: bool = False,
+) -> dict[str, Any]:
+    """Write a validated `antenna.yaml`; refuses to overwrite without `force`."""
+    if path.exists() and not force:
+        raise invalid(f"{path.name} already exists; use --force", "PROJECT_EXISTS")
+    project = project_from_spec(spec, name=name, family=family, substrate=substrate)
+    save_project(project, path)
+    return {"path": str(path), "project": project.model_dump(mode="json")}
+
+
+def project_run(
+    store: Store,
+    path: Path,
+    *,
+    engine: str | None = None,
+    profile: str | None = None,
+    farfield: bool | None = None,
+    max_evaluations: int | None = None,
+    wall_time_s: float | None = None,
+    progress: Callable[[str], None] | None = None,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Execute the project pipeline: spec -> design -> tune -> validate -> report/export."""
+    project = load_project(path)
+    profile_name = profile or (None if project.solver.profile == "auto" else project.solver.profile)
+    profile_obj = resolve_profile(profile_name)
+    spec = effective_spec(project)
+    family = project.selection.family
+    if family == "auto" and project.selection.type != "auto":
+        family = project.selection.type
+    bundle = design_mod.create_design(
+        spec, family_id=None if family == "auto" else family, profile=profile_obj
+    )
+    if dry_run:
+        return {
+            "project": project.project,
+            "dry_run": True,
+            "design": bundle.summary(),
+            "recommendation": bundle.recommendation,
+            "validation": validation_mod.design_report(bundle.design, profile_obj).model_dump(
+                mode="json"
+            ),
+        }
+    engine_name = engine or project.solver.engine
+    if project.optimization.enabled:
+        max_iter = max_evaluations or project.optimization.max_evaluations
+    else:
+        max_iter = 1
+    wall = wall_time_s or project.optimization.wall_time_s
+    result = tune_loop(
+        store,
+        bundle.design,
+        engine=engine_name,
+        max_iter=max_iter,
+        wall_time_s=wall,
+        farfield=project.solver.farfield if farfield is None else farfield,
+        profile=profile_obj,
+        progress=progress,
+    )
+    summary: dict[str, Any] = {
+        "project": project.project,
+        "design": bundle.summary(),
+        "recommendation": bundle.recommendation,
+        "tune": result.to_dict(),
+    }
+    out_dir: Path | None = None
+    if result.best_job_id:
+        out_dir = artifacts_dir(path, project) / result.best_job_id
+        runs_export(store, result.best_job_id, out_dir)
+        summary["run_id"] = result.best_job_id
+        summary["out"] = str(out_dir)
+        summary["validation"] = validate_run(store, result.best_job_id)["validation"]
+        summary["report"] = report_for_run(store, result.best_job_id, out_dir / "REPORT.md")
+        manifest = manifest_mod.read_manifest(store.run_dir_for(result.best_job_id))
+        if manifest is not None:
+            (path.parent / "antenna.lock.json").write_text(
+                json.dumps(
+                    {
+                        "project": project.project,
+                        "run_id": result.best_job_id,
+                        "design_hash": manifest.design_hash,
+                        "spec_hash": manifest.spec_hash,
+                        "engine": manifest.engine,
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+        if (
+            project.fabrication.export_on_pass
+            and result.passed
+            and result.best_design is not None
+            and result.verdict is not None
+        ):
+            from .fab import export_fab
+
+            summary["fab"] = export_fab(
+                result.best_design,
+                result.verdict,
+                result.best_job_id,
+                out_dir / "fab",
+                allow_unsimulated=False,
+                allow_failing=False,
+            )
+    return summary
+
+
+def watch_project(
+    path: Path,
+    *,
+    interval_s: float = 1.0,
+    solve: bool = False,
+    max_iterations: int | None = None,
+    callback: Callable[[dict[str, Any]], None],
+) -> dict[str, Any]:
+    """Re-run validation/preview on project-file changes. Solves only when `solve=True`."""
+    project = load_project(path)
+    seen = path.stat().st_mtime
+    iterations = 0
+
+    def run_once() -> dict[str, Any]:
+        if solve:
+            return project_run(
+                Store(None),
+                path,
+                max_evaluations=1,
+                wall_time_s=project.optimization.wall_time_s,
+            )
+        design = design_mod.create_design(
+            effective_spec(project),
+            family_id=None if project.selection.family == "auto" else project.selection.family,
+            profile=resolve_profile(),
+        ).design
+        preview_path = path.parent / f"{design.name}.preview.png"
+        preview.render_design(design, preview_path)
+        result = design_validate_preview(design)
+        result["preview"] = str(preview_path)
+        return result
+
+    callback(run_once())
+    iterations += 1
+    while max_iterations is None or iterations < max_iterations:
+        time.sleep(interval_s)
+        mtime = path.stat().st_mtime
+        if mtime == seen:
+            continue
+        seen = mtime
+        project = load_project(path)
+        callback(run_once())
+        iterations += 1
+    return {"iterations": iterations, "project": project.project, "file": str(path)}
+
+
+def design_validate_preview(design: Design) -> dict[str, Any]:
+    profile = resolve_profile()
+    return {
+        "design": design.name,
+        "drc": require_valid(design),
+        "mesh": estimate_mesh(design, profile).to_dict(),
+        "validation": validation_mod.design_report(design, profile).model_dump(mode="json"),
+    }
+
+
+def family_test(
+    family_id: str, *, freq_ghz: float = 2.45, substrate: str = "fr4"
+) -> dict[str, Any]:
+    """Run the six type-pack self-checks for a family (SDK, geometry, DRC, mesh)."""
+    from shapely.geometry import Point
+
+    from . import sdk
+
+    fam = get_family(family_id)
+    sub = kb.get_substrate(substrate).to_substrate()
+    spec = Spec(freq_ghz=freq_ghz, substrate=substrate)
+    checks: list[dict[str, Any]] = []
+    try:
+        entry = kb.get_type(fam.type_id)
+        checks.append(
+            {
+                "id": "knowledge",
+                "passed": True,
+                "source": entry.source,
+                "family_mapping": entry.family,
+            }
+        )
+    except AntennaError:
+        checks.append({"id": "knowledge", "passed": False, "message": "no knowledge-base entry"})
+    try:
+        outline = Point(0, 0).buffer(10.0) if fam.needs_outline else None
+        data = sdk.build_and_check(fam, spec, sub, outline=outline)
+        design = data["design"]
+        checks.append({"id": "synthesis", "passed": True, "board_mm": list(design.board_mm)})
+        checks.append({"id": "geometry", "passed": bool(data["drc"]["ok"])})
+        checks.append({"id": "simulation", "passed": bool(data["mesh"]["within_budget"])})
+        f0_model = float(data["f0_model_ghz"])
+        checks.append(
+            {
+                "id": "validation",
+                "passed": f0_model > 0 and abs(f0_model - freq_ghz) / freq_ghz < 0.5,
+                "f0_model_ghz": f0_model,
+            }
+        )
+        checks.append({"id": "fabrication", "passed": bool(data["drc"]["ok"])})
+    except AntennaError as exc:
+        checks.append({"id": "synthesis", "passed": False, "message": exc.message})
+    ok = fam.supported and all(c["passed"] for c in checks)
+    return {
+        "family": family_id,
+        "supported": fam.supported,
+        "api_version": sdk.API_VERSION,
+        "checks": checks,
+        "ok": ok,
+    }
+
+
+def validate_design(path: Path) -> dict[str, Any]:
+    """Full pre-solve evidence report for a design file (no AEDT launch)."""
+    d = design_mod.load_design(path)
+    report = validation_mod.design_report(d, resolve_profile())
+    return {"design": d.name, "validation": report.model_dump(mode="json")}
+
+
+def validate_run(store: Store, run_id: str) -> dict[str, Any]:
+    """Validation report for a completed run; recompute it if an older run lacks it."""
+    run_dir = store.run_dir_for(run_id)
+    report = validation_mod.read_report(run_dir)
+    if report is None:
+        design = design_mod.load_design(run_dir / "design.json")
+        metrics = Metrics.model_validate_json(
+            (run_dir / "metrics.json").read_text(encoding="utf-8")
+        )
+        verdict = Verdict.model_validate_json(
+            (run_dir / "verdict.json").read_text(encoding="utf-8")
+        )
+        freq, s11 = read_touchstone(run_dir / "results.s1p")
+        options = json.loads((run_dir / "options.json").read_text(encoding="utf-8"))
+        run = store.get_run(run_id)
+        report = validation_mod.build_report(
+            run_id=run_id,
+            design=design,
+            metrics=metrics,
+            verdict=verdict,
+            freq_ghz=freq,
+            s11=s11,
+            profile=resolve_profile(),
+            fine=bool(options.get("fine")),
+            farfield=bool(run["farfield"]),
+        )
+        validation_mod.write_report(run_dir, report)
+    return {
+        "run_id": run_id,
+        "validation": report.model_dump(mode="json"),
+        "manifest": manifest_mod.verify_manifest(run_dir),
+    }
+
+
+def optimize_design(
+    store: Store,
+    design_path: Path,
+    *,
+    engine: str = "hfss",
+    optimizer: str = "auto",
+    max_evaluations: int = 25,
+    wall_time_s: float = 3600.0,
+    farfield: bool = False,
+    out: Path | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """N-parameter optimization over real or fake solves."""
+    return optimize_design_impl(
+        store,
+        design_path,
+        engine=engine,
+        optimizer=optimizer,
+        max_evaluations=max_evaluations,
+        wall_time_s=wall_time_s,
+        farfield=farfield,
+        out=out,
+        progress=progress,
+    )
+
+
+def report_for_run(store: Store, run_id: str, out: Path) -> dict[str, Any]:
+    """Render a Markdown evidence report for a stored run."""
+    from .report import write_run_report
+
+    run_dir = store.run_dir_for(run_id)
+    validation = validation_mod.read_report(run_dir)
+    if validation is None:
+        validation_data = validate_run(store, run_id)["validation"]
+        validation = ValidationReport.model_validate(validation_data)
+    manifest = manifest_mod.read_manifest(run_dir)
+    verified = manifest_mod.verify_manifest(run_dir)
+    write_run_report(out, run_dir, validation, manifest, verified)
+    return {"run_id": run_id, "out": str(out), "overall": validation.overall}
+
+
+def manifest_for_run(store: Store, run_id: str) -> dict[str, Any]:
+    run_dir = store.run_dir_for(run_id)
+    manifest = manifest_mod.read_manifest(run_dir)
+    if manifest is None:
+        raise not_found(f"run {run_id!r} has no manifest", "MANIFEST_NOT_FOUND")
+    return {
+        "run_id": run_id,
+        "manifest": manifest.model_dump(mode="json"),
+        "verify": manifest_mod.verify_manifest(run_dir),
+    }
 
 
 def design_show(path: Path) -> dict[str, Any]:
@@ -226,7 +579,7 @@ def design_show(path: Path) -> dict[str, Any]:
         "board_mm": list(d.board_mm),
         "port": d.port.model_dump(mode="json"),
         "params": {k: v for k, v in d.params.items() if k != "outline"},
-        "mesh": estimate_mesh(d).to_dict(),
+        "mesh": estimate_mesh(d, resolve_profile()).to_dict(),
         "notes": d.notes,
     }
 
@@ -240,9 +593,10 @@ def sim_submit(
     farfield: bool = False,
     wait: bool = False,
     timeout: float = 3600.0,
+    request_id: str | None = None,
 ) -> dict[str, Any]:
     d = design_mod.load_design(design_path)
-    job_id = design_mod.submit(store, d, engine=engine, farfield=farfield)
+    job_id = design_mod.submit(store, d, engine=engine, farfield=farfield, request_id=request_id)
     if wait:
         job = wait_for_job(store, job_id, timeout)
         return {"job": _job_view(job), "waited": True}
@@ -344,6 +698,98 @@ def runs_best(store: Store, target_ghz: float, **kw: Any) -> dict[str, Any]:
     return {"target_ghz": target_ghz, "best": best_runs(store, target_ghz=target_ghz, **kw)}
 
 
+def runs_export(store: Store, run_id: str, out: Path) -> dict[str, Any]:
+    """Copy a run's evidence and artifacts to a portable directory."""
+    run_dir = store.run_dir_for(run_id)
+    if not run_dir.is_dir():
+        raise not_found(f"no run {run_id!r}", "RUN_NOT_FOUND")
+    out.mkdir(parents=True, exist_ok=True)
+    names = set(manifest_mod.ARTIFACT_NAMES) | {"manifest.json", "manifest.input.json", "REPORT.md"}
+    copied = []
+    for name in sorted(names):
+        src = run_dir / name
+        if src.is_file():
+            shutil.copy2(src, out / name)
+            copied.append(name)
+    return {"run_id": run_id, "out": str(out), "files": copied}
+
+
+def runs_replay(
+    store: Store, run_id: str, *, engine: str | None = None, wait: bool = False
+) -> dict[str, Any]:
+    """Submit a new run from a stored run's design and manifest; never overwrite the original."""
+    run_dir = store.run_dir_for(run_id)
+    design = design_mod.load_design(run_dir / "design.json")
+    manifest = manifest_mod.read_manifest(run_dir)
+    request = manifest.request if manifest else {}
+    engine = engine or (manifest.engine.get("name") if manifest else None) or "hfss"
+    job_id = design_mod.submit(
+        store,
+        design,
+        engine=engine,
+        farfield=bool(request.get("farfield", False)),
+        fine=bool(request.get("fine", False)),
+        session=request.get("session"),
+    )
+    if wait:
+        job = wait_for_job(store, job_id)
+        return {"replay_of": run_id, "job": _job_view(job), "waited": True}
+    pid = spawn_worker(store)
+    return {
+        "replay_of": run_id,
+        "job": _job_view(store.get_job(job_id)),
+        "worker_started": pid is not None,
+        "waited": False,
+    }
+
+
+def runs_cleanup(
+    store: Store, *, older_than_days: float | None = 30.0, yes: bool = False
+) -> dict[str, Any]:
+    """List or delete old runs. Deletion only happens with `yes=True`."""
+    cutoff = (
+        datetime.now(UTC).timestamp() - older_than_days * 86400
+        if older_than_days is not None
+        else None
+    )
+    candidates = [
+        r for r in store.list_runs(limit=10000) if cutoff is None or r["created"] < cutoff
+    ]
+    if not yes:
+        return {
+            "dry_run": True,
+            "count": len(candidates),
+            "runs": [
+                {"id": r["id"], "name": r["name"], "created": r["created"]} for r in candidates
+            ],
+        }
+    deleted = [store.delete_run(r["id"]) for r in candidates]
+    return {"dry_run": False, "count": len(deleted), "deleted": deleted}
+
+
+def compare_measured(store: Store, run_id: str, measured_path: Path) -> dict[str, Any]:
+    """Simulated vs measured S11: resonance/bandwidth deltas and RMS error on a common grid."""
+    run_dir = store.run_dir_for(run_id)
+    f_sim, s_sim = read_touchstone(run_dir / "results.s1p")
+    f_meas, s_meas = read_touchstone(measured_path)
+    order = np.argsort(f_meas)
+    f_meas, s_meas = f_meas[order], s_meas[order]
+    s_meas_i = np.interp(f_sim, f_meas, s_meas.real) + 1j * np.interp(f_sim, f_meas, s_meas.imag)
+    db_sim = s11_db(s_sim)
+    db_meas = s11_db(s_meas_i)
+    i_sim, i_meas = int(np.argmin(db_sim)), int(np.argmin(db_meas))
+    return {
+        "run_id": run_id,
+        "measured": str(measured_path),
+        "f0_sim_ghz": float(f_sim[i_sim]),
+        "f0_measured_ghz": float(f_sim[i_meas]),
+        "delta_f0_mhz": float((f_sim[i_sim] - f_sim[i_meas]) * 1000),
+        "rms_s11_error_db": float(np.sqrt(np.mean((db_sim - db_meas) ** 2))),
+        "points": int(f_sim.size),
+        "note": "measured data is interpolated onto the simulated frequency grid",
+    }
+
+
 def analyze_metrics(store: Store, run_id: str) -> dict[str, Any]:
     run = store.get_run(run_id)
     run_dir = store.run_dir_for(run_id)
@@ -387,10 +833,24 @@ def analyze_plot(
 
 # -- tuning and the one-shot pipeline ---------------------------------------------------------------------
 def tune_design(
-    store: Store, design_path: Path, *, engine: str, max_iter: int = 8, wall_time_s: float = 3600.0
+    store: Store,
+    design_path: Path,
+    *,
+    engine: str,
+    max_iter: int = 8,
+    wall_time_s: float = 3600.0,
+    progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     d = design_mod.load_design(design_path)
-    result = tune_loop(store, d, engine=engine, max_iter=max_iter, wall_time_s=wall_time_s)
+    result = tune_loop(
+        store,
+        d,
+        engine=engine,
+        max_iter=max_iter,
+        wall_time_s=wall_time_s,
+        profile=resolve_profile(),
+        progress=progress,
+    )
     return result.to_dict()
 
 
@@ -406,17 +866,26 @@ def create(
     wall_time_s: float = 3600.0,
     export: bool = False,
     allow_unsimulated: bool = False,
+    progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Image (optional) + spec -> design -> tune -> report (-> fabrication files)."""
     started = time.time()
     s = _spec(spec)
     outline = load_outline(image) if image else None
-    bundle = design_mod.create_design(s, outline=outline, family_id=family)
+    bundle = design_mod.create_design(
+        s, outline=outline, family_id=family, profile=resolve_profile()
+    )
     out.mkdir(parents=True, exist_ok=True)
     design_mod.save_design(bundle.design, out / "design_initial.json")
     preview.render_design(bundle.design, out / "design_initial.png")
     result = tune_loop(
-        store, bundle.design, engine=engine, max_iter=max_iter, wall_time_s=wall_time_s
+        store,
+        bundle.design,
+        engine=engine,
+        max_iter=max_iter,
+        wall_time_s=wall_time_s,
+        profile=resolve_profile(),
+        progress=progress,
     )
     summary: dict[str, Any] = {
         "design": bundle.summary(),

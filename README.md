@@ -1,80 +1,208 @@
-# antenna-cli
+# TederCLI
 
-Image-to-antenna design, tuning and simulation from the command line, built for
-**Ansys HFSS Student**. It is driven by a JSON CLI (`antenna`) and an MCP server
-(`antenna mcp`, stdio).
+**Evidence-first antenna design for Ansys HFSS, with a CLI and a desktop studio.**
 
-Give it a clean silhouette or logo (PNG, JPG, SVG) and a target spec. It traces the
-image into a manufacturable outline, picks an antenna type, feed and substrate from a
-cited knowledge base, synthesizes a starting design, checks fabrication rules and the
-HFSS Student mesh limits, then simulates and tunes it. Every run ends in an honest
-**pass or fail** with the achieved numbers. A design that did not converge is never
-reported as working.
+[![CI](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml)
+[![Release](https://github.com/TederRF/TederCLI/actions/workflows/release.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/release.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](pyproject.toml)
 
-> Status: alpha (`0.1.0.dev0`). HFSS and PyAEDT are separate, user-licensed products and
-> are not distributed with this project. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+TederCLI turns a requirement into a manufacturable planar antenna, runs it through HFSS,
+tunes it, and tells you exactly what the evidence supports. Every result carries an evidence
+level, a five-gate validation report and a tamper-evident run manifest. A design that did
+not converge is never reported as working, and fake-engine output is never labelled as a
+simulation.
 
-## Quick start (Windows, HFSS Student 2025 R2)
+> **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS and PyAEDT are separate,
+> user-licensed products and are not distributed with this project. See
+> [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Highlights
+
+- **Desktop GUI and CLI.** `antenna-gui` / `antenna gui` for interactive design, projects,
+  run history, validation and reports; `antenna` for scripting and CI.
+- **Real HFSS and a safe test double.** Full Ansys Electronics Desktop and HFSS Student are
+  auto-detected. The fake engine is deterministic, clearly labelled and never reported as
+  simulated.
+- **Evidence, not just a pass/fail.** Input, pre-solve, solve-quality, result and robustness
+  gates; physics sanity checks; JSON Schema-versioned reports; SHA-256 artifact hashes.
+- **Fast iteration.** One AEDT desktop per tune session and a content-addressed solve cache.
+  Repeating an identical solve returns in about a second instead of re-running HFSS.
+- **Optimisation.** Two-knob `tune`, plus N-parameter `optimize` with a built-in
+  Nelder-Mead backend and optional Optuna TPE.
+- **Fabrication handoff.** Gerber, drill, DXF, BOM and fabrication notes, gated on a real
+  passing verdict.
+- **Extensible.** Knowledge base with citations, family plugins through a stable
+  `antenna_cli.sdk`, and an MCP server for agents.
+
+## Quick start
+
+### Install from source
 
 ```powershell
-pip install -e .[fab,plot,mcp,hfss]
-antenna doctor --json                 # checks Python, packages, HFSS Student, ports, locks
-antenna kb show substrates fr4        # cited material data
-antenna recommend --freq 2.45 --size 40x40 --json
-antenna image trace logo.png --role radiator --out outline.json
-antenna create --image logo.png --freq 2.45 --engine fake --out runs/demo
+git clone https://github.com/TederRF/TederCLI.git
+cd TederCLI
+python -m pip install -e ".[hfss,fab,plot,mcp,optimize]"
+antenna doctor --json
 ```
 
-`--engine fake` uses a synthetic response for testing and demos. Its results are
-labelled `engine: fake` everywhere and are **not** simulation results. Use
-`--engine hfss` for real solves.
+### Desktop app
 
-## What it does
+Download `tedercli-windows-x64.zip` from the latest release, extract it and run
+`antenna-gui/antenna-gui.exe`. No Python is needed for design, projects, the fake engine,
+reports, cached solves or the MCP server. For real HFSS solves, set `ANTENNA_PYTHON` to a
+Python 3.12 that has `antenna-cli[hfss]` and Ansys installed.
 
-| Stage | Command |
+Build it yourself:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-standalone.ps1
+```
+
+### First design
+
+```powershell
+mkdir patch-demo; cd patch-demo
+antenna init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
+antenna run --dry-run
+antenna run --engine fake        # fast workflow check, not a simulation
+antenna run --engine hfss        # real HFSS on this machine
+antenna validate --run <run-id>
+antenna report <run-id> --out report.md
+```
+
+## GUI
+
+`antenna-gui` has four tabs:
+
+| Tab | What it does |
 |---|---|
-| Environment check | `antenna doctor` |
-| Knowledge base | `antenna kb list\|show` |
-| Recommendation | `antenna recommend` |
-| Image tracing | `antenna image trace` |
-| Analytic synthesis | `antenna synth` |
-| Design and DRC | `antenna design new\|validate\|show` |
-| Job queue | `antenna sim submit\|status\|logs\|cancel\|results`, `antenna jobs list` |
-| History and analysis | `antenna runs list\|show\|compare\|best`, `antenna analyze metrics\|plot` |
-| Tuning | `antenna tune`, `antenna create` |
-| Fabrication | `antenna export fab`, `antenna report` |
-| Agents | `antenna mcp` |
+| **Design & Tune** | Frequency, bandwidth, board size, substrate, family, engine, tolerance and far-field; recommend, preview and run/tune with live progress and cancel |
+| **Project** | Create or open `antenna.yaml`, then run the full design-to-report pipeline |
+| **Runs & Evidence** | Run history, five-gate validation, manifest integrity, Markdown reports, evidence export |
+| **Log** | Timestamped progress, cache hits, desktop reuse and errors |
 
-All commands accept `--json` and return stable exit codes (see `docs/exit-codes.md`).
+The GUI calls the same service layer as the CLI and never launches AEDT on the UI thread.
+See [docs/gui.md](docs/gui.md).
 
-## HFSS Student limits
+## Project file
 
-The default solver profile is `student`: 64,000 volume and 8,000 surface mesh elements,
-four cores, one task, one writer per project, and the mandatory PyAEDT flags. A mesh
-budget estimator runs before every solve and either simplifies the design or stops with
-`STUDENT_MESH_LIMIT`.
+`antenna init` writes the only file you need to commit:
 
-Each solve runs in its own child process, so `antenna sim cancel` and the solve timeout
-really stop a hung AEDT call. Only the AEDT session a job launched is ever stopped.
-`antenna hfss sessions` lists running sessions and which run owns them. See
-[docs/hfss-student.md](docs/hfss-student.md).
+```yaml
+schema_version: "2"
+project: wifi_2450
+spec:
+  freq_ghz: 2.45
+  bandwidth_mhz: 100
+  size_mm: [50, 50]
+  substrate: fr4
+  s11_max_db: -10
+  f0_tol_pct: 1.0
+selection:
+  type: patch-rect
+  family: patch-rect
+solver:
+  engine: hfss
+  profile: auto
+  farfield: false
+optimization:
+  enabled: true
+  max_evaluations: 8
+validation:
+  convergence:
+    max_delta_s: 0.01
+artifacts:
+  directory: runs
+```
 
-## Documentation
-- [Roadmap and real-HFSS status](docs/roadmap.md)
-- [Antenna types reference](docs/antenna-types-reference.md)
-- [Industry-standard CLI plan](docs/industry-cli-plan.md)
-- [Enterprise architecture (draft, under review)](docs/enterprise-architecture.md)
-- [Exit codes](docs/exit-codes.md)
+`antenna run` executes design -> tune -> validate -> report. `--dry-run` stops after design,
+DRC and mesh estimation. `antenna watch` re-runs DRC and the preview when the file changes
+and never solves unless `--solve` is given.
+
+## Validation and reproducibility
+
+Every run writes:
+
+- `manifest.input.json` before the solve and `manifest.json` after it, with tool, solver,
+  profile, material, design hash, mesh, timing and artifact hashes.
+- `validation.json` with the five gates and an explicit evidence level.
+- `metrics.json`, `verdict.json`, `s11.csv`, `results.s1p`, `hfss_native.s1p` and solver
+  diagnostics.
+
+```powershell
+antenna validate --run <run-id>      # gates and evidence level
+antenna manifest <run-id>            # recompute artifact hashes
+antenna compare --run-a A --run-b B
+antenna compare --run A --measured board.s1p
+```
+
+`--json` output is versioned (`schema_version: "2"`) and includes `request_id` and
+`duration_ms`. Exit codes are stable; see [docs/exit-codes.md](docs/exit-codes.md).
+
+## Validated and experimental families
+
+The catalogue is explicit about evidence:
+
+| Status | Families |
+|---|---|
+| Real-HFSS goldens on full Ansys 2024 R1 | `patch-rect`, `patch-shorted`, `patch-u-slot` |
+| Experimental: geometry and fake-engine tests, no published real-HFSS golden | `patch-circular`, `patch-cp-truncated`, `monopole-printed`, `monopole-meander`, `monopole-disc-uwb`, `slot`, `dipole-printed`, `bowtie`, `vivaldi-antipodal`, `fractal-sierpinski`, `ifa-printed`, image families |
+| Not in the supported catalogue | `patch-triangular`, `patch-e-shaped` (failed real-HFSS validation) |
+
+Goldens are in [tests/golden/families](tests/golden/families) and can be regenerated on a
+licensed Windows host:
+
+```powershell
+python scripts/run_family_goldens.py --only patch-rect
+pytest tests/integration/test_family_goldens.py --run-hfss
+```
+
+## Commands
+
+| Area | Commands |
+|---|---|
+| Project | `init`, `run`, `watch` |
+| Design | `recommend`, `synth`, `design new\|validate\|show` |
+| Simulation | `sim submit\|status\|logs\|cancel\|results`, `tune`, `optimize`, `create` |
+| Evidence | `validate`, `manifest`, `compare`, `report`, `runs ...`, `analyze ...` |
+| Fabrication | `export fab` |
+| Extensibility | `families list\|schema\|test`, `kb list\|show` |
+| Interfaces | `gui`, `mcp`, `schema`, `doctor`, `hfss sessions\|cleanup` |
+
+Full reference: [docs/reference/cli.md](docs/reference/cli.md).
 
 ## Development
 
 ```powershell
-. .\antenna-cli\scripts\dev-env.ps1     # from the workspace root
-& $ANTENNA_PY -m pytest antenna-cli\tests
+python -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
+ruff check .
+ruff format --check .
+mypy
+pytest --cov --cov-fail-under=85
 ```
 
-Real-solver tests carry the `hfss` marker and are skipped unless `--run-hfss` is given.
+Real-HFSS tests carry the `hfss` marker and are skipped unless `--run-hfss` is passed. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and [docs/support-matrix.md](docs/support-matrix.md).
+
+## Documentation
+
+- [Tutorials](docs/tutorials/patch.md)
+- [Desktop GUI](docs/gui.md)
+- [Validation gates](docs/reference/validation.md)
+- [Family plugin SDK](docs/plugin-sdk.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Performance](docs/performance.md)
+- [Support matrix](docs/support-matrix.md)
+- [Release checklist](docs/release-checklist.md)
+
+## Contributing
+
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our
+[Code of Conduct](CODE_OF_CONDUCT.md). For security issues, follow
+[SECURITY.md](SECURITY.md) and do not open a public issue.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Simulation evidence supports
+engineering review; it is not certification.

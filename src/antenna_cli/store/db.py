@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import secrets
+import shutil
 import sqlite3
 import time
 from collections.abc import Iterator
@@ -15,7 +16,7 @@ from typing import Any
 from ..errors import invalid, not_found
 from ..schemas import JobState
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 _MIGRATIONS = [
     """
     CREATE TABLE jobs (
@@ -53,7 +54,12 @@ _MIGRATIONS = [
       metrics_json TEXT NOT NULL
     );
     CREATE INDEX runs_family ON runs(family, freq_ghz);
+    """,
     """
+    ALTER TABLE jobs ADD COLUMN request_id TEXT;
+    CREATE UNIQUE INDEX jobs_request_id ON jobs(request_id) WHERE request_id IS NOT NULL;
+    ALTER TABLE runs ADD COLUMN validation_json TEXT NOT NULL DEFAULT '{}';
+    """,
 ]
 
 
@@ -102,15 +108,26 @@ class Store:
 
     # -- jobs ---------------------------------------------------------------------------
     def create_job(
-        self, *, name: str, engine: str, farfield: bool, session: str | None = None
+        self,
+        *,
+        name: str,
+        engine: str,
+        farfield: bool,
+        session: str | None = None,
+        request_id: str | None = None,
     ) -> str:
+        """Create a queued job. The same `request_id` returns the existing job (idempotent)."""
+        if request_id:
+            existing = self.find_job_by_request(request_id)
+            if existing is not None:
+                return str(existing["id"])
         job_id = new_id()
         run_dir = self.run_dir_for(job_id)
         run_dir.mkdir(parents=True, exist_ok=False)
         with self._conn() as con:
             con.execute(
-                "INSERT INTO jobs(id,state,name,engine,farfield,run_dir,created,session) "
-                "VALUES(?,?,?,?,?,?,?,?)",
+                "INSERT INTO jobs(id,state,name,engine,farfield,run_dir,created,session,request_id) "
+                "VALUES(?,?,?,?,?,?,?,?,?)",
                 (
                     job_id,
                     JobState.QUEUED.value,
@@ -120,9 +137,26 @@ class Store:
                     str(run_dir),
                     time.time(),
                     session,
+                    request_id,
                 ),
             )
         return job_id
+
+    def find_job_by_request(self, request_id: str) -> dict[str, Any] | None:
+        with self._conn() as con:
+            row = con.execute("SELECT * FROM jobs WHERE request_id=?", (request_id,)).fetchone()
+        return _job(row) if row is not None else None
+
+    def delete_run(self, run_id: str) -> dict[str, Any]:
+        """Delete a run's database rows and directory. Caller confirms first."""
+        run = self.get_run(run_id)
+        run_dir = self.run_dir_for(run_id)
+        with self._conn() as con:
+            con.execute("DELETE FROM runs WHERE id=?", (run_id,))
+            con.execute("DELETE FROM jobs WHERE id=?", (run_id,))
+        if run_dir.is_dir():
+            shutil.rmtree(run_dir)
+        return {"deleted": run_id, "name": run["name"]}
 
     def get_job(self, job_id: str) -> dict[str, Any]:
         with self._conn() as con:
@@ -225,11 +259,12 @@ class Store:
             "session",
             "params_json",
             "metrics_json",
+            "validation_json",
         ]
         with self._conn() as con:
             con.execute(
                 f"INSERT OR REPLACE INTO runs({','.join(cols)}) VALUES({','.join('?' * len(cols))})",
-                [row[c] for c in cols],
+                [row.get(c, "{}" if c == "validation_json" else None) for c in cols],
             )
 
     def get_run(self, run_id: str) -> dict[str, Any]:
@@ -289,4 +324,6 @@ def _run(row: sqlite3.Row) -> dict[str, Any]:
     d["passed"] = bool(d["passed"])
     d["params"] = json.loads(d.pop("params_json"))
     d["metrics"] = json.loads(d.pop("metrics_json"))
+    if "validation_json" in d:
+        d["validation"] = json.loads(d.pop("validation_json") or "{}")
     return d

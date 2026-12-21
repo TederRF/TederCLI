@@ -17,6 +17,9 @@ AREA_TOLERANCE_MM2 = 0.02
 MIN_DRILL_MM = 0.3
 ANNULAR_RING_MM = 0.15
 EDGE_TOLERANCE_MM = 1e-6
+# A feature exactly at the minimum is legal. The morphological test uses a width this much
+# smaller so floating-point noise cannot flag a feature that is exactly min_width / min_gap.
+FEATURE_EPS_MM = 1e-4
 
 
 def _components(g: BaseGeometry) -> int:
@@ -26,6 +29,7 @@ def _components(g: BaseGeometry) -> int:
 
 
 def _thin_area(g: BaseGeometry, min_width: float) -> float:
+    min_width -= FEATURE_EPS_MM
     opened = g.buffer(-min_width / 2, join_style="mitre", mitre_limit=2.0).buffer(
         min_width / 2, join_style="mitre", mitre_limit=2.0
     )
@@ -33,6 +37,7 @@ def _thin_area(g: BaseGeometry, min_width: float) -> float:
 
 
 def _gap_area(g: BaseGeometry, min_gap: float) -> float:
+    min_gap -= FEATURE_EPS_MM
     closed = g.buffer(min_gap / 2, join_style="mitre", mitre_limit=2.0).buffer(
         -min_gap / 2, join_style="mitre", mitre_limit=2.0
     )

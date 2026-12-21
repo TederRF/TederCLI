@@ -17,18 +17,22 @@ from typing import ClassVar
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from antenna_cli.families.base import (
+from antenna_cli.sdk import (
     FEED_MIN_LENGTH_MM,
+    Design,
     Family,
+    Spec,
+    Substrate,
     board_or_error,
     feed_width_mm,
     full_ground,
     inset_margin_mm,
     make_design,
+    rect,
 )
-from antenna_cli.geometry import rect
-from antenna_cli.schemas import Design, Spec, Substrate
-from antenna_cli.synth import equations as eq
+from antenna_cli.sdk import (
+    equations as eq,
+)
 
 
 class SquareLoop(Family):

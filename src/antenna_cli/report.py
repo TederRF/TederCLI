@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .schemas import Design, Metrics, Verdict
+from .schemas import Design, Metrics, RunManifest, ValidationReport, Verdict
 
 
 def write_report(
@@ -79,6 +79,71 @@ def write_report(
         "## Limits of this report",
         "- Fabrication tolerance (er, thickness, etching) is not analyzed.",
         "- The connector is not modelled; expect some resonance shift on a real board.",
+        "",
+    ]
+    path.write_text("\n".join(lines), encoding="utf-8")
+
+
+def write_run_report(
+    path: Path,
+    run_dir: Path,
+    validation: ValidationReport | None,
+    manifest: RunManifest | None,
+    verified: dict[str, Any] | None = None,
+) -> None:
+    """Standalone Markdown report for one run, including evidence level and artifact hashes."""
+    lines = ["# Antenna run report", ""]
+    if manifest:
+        lines += [
+            f"- Run: `{manifest.run_id}`  ",
+            f"- Created: {manifest.created_utc}  ",
+            f"- Tool: {manifest.tool.get('name')} {manifest.tool.get('version')}  ",
+            f"- Engine: {manifest.engine.get('name')} "
+            f"{manifest.engine.get('aedt_version') or ''} "
+            f"(profile {manifest.engine.get('profile')})  ",
+            f"- Design hash: `{manifest.design_hash}`",
+            "",
+        ]
+    if validation is None:
+        lines += ["## Validation", "", "No validation report was recorded for this run.", ""]
+    else:
+        evidence = "simulated" if validation.simulated else "analytic/fake (not simulated)"
+        lines += [
+            "## Validation",
+            "",
+            f"**Overall: {validation.overall.upper()}** — evidence: {evidence} "
+            f"(`{validation.engine}`).",
+            "",
+            "| gate | status | check | measured | expected |",
+            "|---|---|---|---|---|",
+        ]
+        for gate in validation.gates:
+            lines.append(f"| {gate.id} | **{gate.status}** | | | |")
+            for check in gate.checks:
+                measured = check.measured if check.measured is not None else check.message or ""
+                lines.append(
+                    f"| | {check.status} | {check.id} | {measured} | {check.expected or ''} |"
+                )
+        if validation.warnings:
+            lines += ["", "## Warnings"] + [f"- {w}" for w in validation.warnings]
+        lines += [""]
+    if verified is not None:
+        lines += [
+            "## Artifact integrity",
+            "",
+            f"{'PASS' if verified.get('ok') else 'FAIL'}: {len(manifest.artifacts) if manifest else 0} "
+            f"artifacts checked.",
+            "",
+        ]
+        for bad in verified.get("mismatches", []):
+            lines.append(f"- {bad['path']}: {bad['problem']}")
+    lines += [
+        "## Files",
+        "",
+        "`design.json`, `s11.csv`, `results.s1p`, `metrics.json`, `verdict.json`, "
+        "`validation.json`, `manifest.json` (where present).",
+        "",
+        "Simulation evidence supports engineering review; it is not certification.",
         "",
     ]
     path.write_text("\n".join(lines), encoding="utf-8")

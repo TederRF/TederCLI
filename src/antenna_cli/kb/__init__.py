@@ -65,6 +65,8 @@ class TypeEntry(BaseModel):
     id: str
     name: str
     family: str | None
+    supported: bool = True
+    support_note: str = ""
     image_roles: list[str]
     polarization: str
     bandwidth_class: str

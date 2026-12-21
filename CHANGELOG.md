@@ -4,6 +4,36 @@ All notable changes are documented here. Format: [Keep a Changelog](https://keep
 versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-21
+
+### Added
+- Full Ansys Electronics Desktop support: an `ansys` solver profile auto-detected alongside
+  Student. `antenna --profile student|ansys` and `ANTENNA_PROFILE` select one explicitly. The
+  launcher passes `student_version=False` to a full install and uses up to 16 cores bounded by
+  the machine.
+- One AEDT desktop per tune session: `antenna tune` and `create` start it once, then attach
+  each iteration, saving roughly 18 to 22 s per iteration. The desktop is stopped when the
+  session ends, including on failure; a user session set through `ANTENNA_AEDT_PID` is reused
+  but never stopped.
+- Content-addressed solve cache under `runs/.solve_cache/`: identical designs return the
+  stored result without starting HFSS. `--no-cache` / `ANTENNA_NO_CACHE=1` forces a fresh
+  solve.
+- `antenna tune` and `antenna create` print iteration, cache and desktop-reuse progress to
+  stderr (stdout stays clean under `--json`).
+- `lab` fabrication class: 1.0 mm minimum trace and gap for home/college etching and for the
+  1 mm minimum-slot rule.
+- Verdicts now include a `converged` check: a simulated run whose adaptive final delta-S is
+  above 0.03 (0.01 for a fine run) fails. A solver that reports no delta-S is flagged as
+  unverified in suggestions instead of failing.
+- `ANTENNA_PYTHON` selects the Python (with PyAEDT) used for HFSS child processes, and a
+  frozen `antenna.exe` built with `scripts/build-standalone.ps1`. A frozen build without that
+  Python stops with `PYTHON_RUNTIME_MISSING` instead of an obscure error.
+
+### Changed
+- The solver profile used by doctor, design, mesh checks, tuning and the solve worker is
+  resolved once from `ANTENNA_PROFILE`, then auto-detected (full Ansys first).
+- Phase timings (launch, build, solve, export) are written to the run log.
 ### Added
 - Three printed patch families on the existing planar/lumped-port HFSS pipeline (no engine
   changes needed): `patch-shorted` (quarter-wave shorted patch, grounded through a via wall),
@@ -36,6 +66,17 @@ versioning: [SemVer](https://semver.org/).
   `AEDT_CONNECTION_BROKEN`, `ONEDRIVE_LOCK`, ...), native Touchstone export, and
   `antenna hfss sessions|cleanup` (MCP: `hfss_sessions`, `hfss_cleanup`).
 
+### Changed
+- Verdicts now include a `converged` check for simulated runs: a solve whose final adaptive
+  delta-S exceeds 0.03 (0.01 for a fine run) fails, so an unconverged mesh can no longer be
+  reported as a working antenna. A solver that reports no delta-S is flagged as unverified in the
+  suggestions instead of failing.
+- New `lab` fabrication class (`--fab-class lab`): 1.0 mm minimum trace and gap, for home or
+  college-lab etching and for designs with a 1 mm minimum slot rule.
+- `ANTENNA_PYTHON` selects the Python (with PyAEDT) that runs the HFSS child process. A frozen
+  build without it stops with `PYTHON_RUNTIME_MISSING` instead of failing obscurely.
 ### Fixed
+- The design-rule check flagged a trace or gap that was exactly the class minimum (a 1.000 mm slot
+  failed a 1.0 mm rule) because of a floating-point boundary; exact-minimum features now pass.
 - Mesh statistics now read the total element count, not the largest solid.
 - AEDT's `batch.log` is written to the job's run directory, not the caller's folder.

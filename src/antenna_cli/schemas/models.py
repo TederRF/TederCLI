@@ -16,6 +16,7 @@ class FabClass(StrEnum):
     STANDARD = "standard"  # 6/6 mil
     ADVANCED = "advanced"  # 4/4 mil
     HOBBY = "hobby"  # 10/10 mil
+    LAB = "lab"  # 1.0/1.0 mm: home or college-lab etching, 1 mm minimum slot
 
 
 # (minimum trace width, minimum gap) in mm
@@ -23,6 +24,7 @@ FAB_RULES: dict[FabClass, tuple[float, float]] = {
     FabClass.STANDARD: (0.1524, 0.1524),
     FabClass.ADVANCED: (0.1016, 0.1016),
     FabClass.HOBBY: (0.254, 0.254),
+    FabClass.LAB: (1.0, 1.0),
 }
 
 Role = Literal["radiator", "slot", "ground-cut"]
@@ -164,3 +166,63 @@ class JobState(StrEnum):
     DONE = "done"
     FAILED = "failed"
     CANCELLED = "cancelled"
+
+
+ValidationStatus = Literal["pass", "fail", "warn", "not_run", "skipped"]
+
+
+class GateCheck(_Strict):
+    """One measurable validation check: what was measured, what was required, and its evidence."""
+
+    id: str
+    status: ValidationStatus
+    measured: Any = None
+    expected: str | None = None
+    units: str | None = None
+    source: str | None = None
+    evidence: list[str] = Field(default_factory=list)
+    message: str | None = None
+
+
+class ValidationGate(_Strict):
+    id: str
+    status: ValidationStatus
+    checks: list[GateCheck] = Field(default_factory=list)
+
+
+class ValidationReport(_Strict):
+    """The five evidence gates from the plan, plus the run's evidence level."""
+
+    schema_version: str = "2"
+    run_id: str
+    overall: ValidationStatus
+    gates: list[ValidationGate] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    engine: str
+    simulated: bool
+
+
+class ArtifactHash(_Strict):
+    path: str
+    sha256: str
+    bytes: int
+
+
+class RunManifest(_Strict):
+    """Reproducibility record for one run; artifact hashes make tampering visible."""
+
+    schema_version: str = "2"
+    run_id: str
+    tool: dict[str, Any]
+    created_utc: str
+    request: dict[str, Any] = Field(default_factory=dict)
+    spec_hash: str
+    design_hash: str
+    family: str
+    engine: dict[str, Any]
+    materials: list[dict[str, Any]] = Field(default_factory=list)
+    mesh: dict[str, Any] = Field(default_factory=dict)
+    artifacts: list[ArtifactHash] = Field(default_factory=list)
+    timing: dict[str, float] = Field(default_factory=dict)
+    validation: dict[str, Any] = Field(default_factory=dict)
+    status: str = "done"

@@ -1,43 +1,90 @@
-# Contributing
+# Contributing to TederCLI
 
-Thanks for helping. Please read this before opening a pull request.
+Thanks for helping. TederCLI is an evidence-first engineering tool: a claim is only as good
+as its test, golden run, citation or documented limitation.
 
 ## Ground rules
-- Be kind. See [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
-- Discuss large changes in an issue first.
-- Keep changes focused. One topic per pull request.
 
-## Setup
+- Be kind and follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+- Discuss large changes in an issue before writing code.
+- Keep one topic per pull request. Do not mix refactors with behaviour changes.
+- Never commit Ansys projects (`*.aedt`, `*.aedtresults`), PDFs, spreadsheets, Word files,
+  logs, credentials or anything you do not have the right to redistribute. A hygiene test
+  enforces this.
+
+## Development setup
+
+Windows with Python 3.12+:
+
 ```powershell
-pip install -e .[dev,fab,plot,mcp]
+git clone https://github.com/TederRF/TederCLI.git
+cd TederCLI
+python -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
 pre-commit install
 ```
 
+For a workspace with a vendored PyAEDT, set `PYTHONPATH` to the vendored directory and the
+`src` folder instead of installing PyAEDT globally.
+
 ## Checks (CI runs the same)
+
 ```powershell
-ruff check . ; ruff format --check .
+ruff check .
+ruff format --check .
 mypy
-pytest --cov
+pytest --cov --cov-fail-under=85
 ```
 
-Tests that need HFSS use `@pytest.mark.hfss` and run only on a machine with HFSS Student
-(`pytest --run-hfss`). Public CI uses the fake engine and recorded fixtures.
+- Unit and contract tests must run without Ansys.
+- Real-solver tests use `@pytest.mark.hfss` and run only on a licensed Windows machine:
 
-## Commits and versions
-Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Releases follow
-SemVer. The JSON output of every command and every MCP tool is a public contract, so
-schema changes need a `schema_version` bump and an entry in `CHANGELOG.md`.
+  ```powershell
+  pytest --run-hfss
+  pytest tests/integration/test_family_goldens.py --run-hfss
+  ```
+
+- The GUI is a thin adapter over `service`. Test form/state logic headlessly; manually check
+  `antenna gui` before changing the window.
+
+## Pull request checklist
+
+- [ ] Tests added or updated. New validation/optimizer code should keep coverage at or above
+  85%.
+- [ ] `ruff`, `mypy` and `pytest` pass locally.
+- [ ] Public CLI, JSON, MCP or plugin changes are documented in `CHANGELOG.md`.
+- [ ] Evidence claims have an artifact: test, golden run, cited source or stated limitation.
+- [ ] No proprietary files or solver output directories are included.
+- [ ] The PR description explains the engineering reason, not only the code change.
+
+## Commits and releases
+
+Use Conventional Commits (`feat:`, `fix:`, `docs:`, `test:`, `chore:`). Releases follow
+[SemVer](https://semver.org/). Public contracts — CLI JSON, exit codes, MCP tool schemas and
+the family plugin API — require a version bump and a migration note.
+
+Maintainers cut releases with `v*` tags. The release workflow builds and tests the wheel,
+sdist and Windows standalone app, publishes to PyPI through trusted publishing, signs
+artifacts and creates the GitHub release.
 
 ## Adding an antenna family
-Implement `antenna_cli.families.base.Family`, register it under the
-`antenna_cli.families` entry-point group, and make it pass `tests/unit/test_family_contract.py`.
-See `examples/plugin/`.
+
+1. Implement `Family` using `antenna_cli.sdk`, not internal modules.
+2. Register it under the `antenna_cli.families` entry-point group in your package.
+3. Provide the six parts: knowledge, synthesis, geometry, simulation recipe, validation and
+   fabrication rules.
+4. Run `antenna families test <id>`.
+5. Add unit/fake tests. A family is only **validated** after a real-HFSS golden passes.
+
+See [docs/plugin-sdk.md](docs/plugin-sdk.md) and `examples/plugin/`.
 
 ## Adding knowledge-base data
-Every substrate, feed and antenna type needs a `source` (URL), and substrates need the
-test frequency and retrieval date. Values you cannot verify against a manufacturer
-datasheet must be marked `verified: false`; they are excluded from recommendations.
 
-## Never commit
-Ansys projects (`*.aedt`, `*.aedtresults`), PDFs, spreadsheets, Word files, logs, or
-anything you do not have the right to redistribute. A test enforces this.
+Every substrate, feed and antenna type needs a `source` and, where applicable, test
+frequency and retrieval date. Values you cannot verify against a manufacturer datasheet
+must be marked `verified: false`; they are excluded from recommendations.
+
+## Reporting issues
+
+Use the issue templates. Include the command, `--json` output, `antenna doctor --json`,
+OS, Python, Ansys and PyAEDT versions, and the run's `validation.json` when relevant.
+Redact paths, credentials and proprietary designs.

@@ -73,7 +73,9 @@ class Candidate:
 def _eligible_types(spec: Spec, has_image: bool) -> list[kb.TypeEntry]:
     out = []
     for t in kb.types().values():
-        if t.family is None:
+        if t.family is None or not t.supported:
+            continue
+        if not get_family(t.family).supported:
             continue
         uses_image = bool(t.image_roles)
         if has_image != uses_image:

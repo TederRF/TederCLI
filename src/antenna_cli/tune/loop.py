@@ -11,6 +11,7 @@ It always returns the best design seen and an honest verdict.
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -21,6 +22,7 @@ import numpy as np
 
 from .. import design as design_mod
 from ..analysis.metrics import read_touchstone, tracked_frequency
+from ..engine.aedt_session import read_owned_session, stop_owned_session
 from ..errors import AntennaError
 from ..jobs import wait_for_job
 from ..profile import STUDENT, SolverProfile
@@ -118,6 +120,52 @@ def next_knobs(history: list[Step], target_ghz: float) -> tuple[float, float]:
     return scale, _clip(match, MATCH_LIMITS)
 
 
+class _DesktopReuse:
+    """Keep one AEDT desktop alive across a tune session, then stop it.
+
+    A cold AEDT launch costs about 20 s on a full 2024 R1 install. The first solve of a tune
+    session starts a desktop and leaves it running; every later solve attaches to it. The
+    desktop is stopped in `close()`, including on cancellation or error. If the caller already
+    set ANTENNA_AEDT_PID, the user's session is used and never stopped by us.
+    """
+
+    def __init__(self, engine: str, say: Callable[[str], None]) -> None:
+        self.enabled = engine == "hfss" and not os.environ.get("ANTENNA_AEDT_PID")
+        self.say = say
+        self.pid: int | None = None
+        self.owner_run: Path | None = None
+
+    def start(self) -> None:
+        if self.enabled:
+            os.environ["ANTENNA_KEEP_DESKTOP"] = "1"
+
+    def after_job(self, run_dir: Path) -> None:
+        if not self.enabled or self.pid is not None:
+            return
+        rec = read_owned_session(run_dir)
+        if rec and rec.get("aedt_pid"):
+            self.pid = int(rec["aedt_pid"])
+            self.owner_run = run_dir
+            os.environ["ANTENNA_AEDT_PID"] = str(self.pid)
+            self.say(f"  reusing AEDT desktop pid {self.pid} for the next iteration")
+
+    def close(self) -> None:
+        if not self.enabled:
+            return
+        os.environ.pop("ANTENNA_KEEP_DESKTOP", None)
+        os.environ.pop("ANTENNA_AEDT_PID", None)
+        if self.owner_run is not None:
+            stop_owned_session(self.owner_run)
+            self.say(f"  stopped AEDT desktop pid {self.pid} started for this tune")
+
+
+def _spec_checks_pass(verdict: Verdict | None) -> bool:
+    """True when every acceptance check except the convergence gate passes."""
+    if verdict is None:
+        return False
+    return all(c.passed for c in verdict.checks if c.name != "converged")
+
+
 def tune(
     store: Store,
     design: Design,
@@ -140,64 +188,82 @@ def tune(
     target = design.spec.freq_ghz
     best: tuple[float, Step, Design] | None = None
     current = design
-
-    for i in range(1, max_iter + 1):
-        if time.time() > deadline:
-            result.reason = "wall-time budget exhausted"
-            break
-        try:
-            bundle = design_mod.rebuild_checked(current, scale=scale, match=match, profile=profile)
-        except AntennaError as exc:
-            result.reason = f"{exc.subcode}: {exc.message}"
-            break
-        result.mesh_changes = bundle.changes or result.mesh_changes
-        current = bundle.design
-        job_id = design_mod.submit(store, current, engine=engine, farfield=False, session=session)
-        say(f"iteration {i}: scale={scale:.4f} match={match:.4f} -> job {job_id}")
-        job = wait_for_job(store, job_id, timeout=max(1.0, deadline - time.time()))
-        if job["state"] != "done":
-            err = job.get("error") or {}
-            result.reason = f"job {job_id} {job['state']}: {err.get('message', 'no detail')}"
-            break
-        run = store.get_run(job_id)
-        metrics = Metrics(**run["metrics"])
-        verdict = Verdict.model_validate_json(
-            (Path(job["run_dir"]) / "verdict.json").read_text(encoding="utf-8")
-        )
-        step = Step(
-            iteration=i,
-            job_id=job_id,
-            scale=scale,
-            match=match,
-            f0_ghz=metrics.f0_ghz,
-            s11_at_f0_db=metrics.s11_at_f0_db,
-            gamma_re=_gamma_at(Path(job["run_dir"]), metrics.f0_ghz),
-            passed=verdict.passed,
-            mesh_elements=metrics.mesh_elements,
-            tracked_ghz=tracked_frequency(current.spec, metrics),
-        )
-        result.steps.append(step)
-        cost = _cost(step, target)
-        if best is None or cost < best[0] or verdict.passed:
-            best = (cost, step, current)
-            result.best_job_id, result.best_design = job_id, current
-            result.metrics, result.verdict = metrics, verdict
-        say(
-            f"  f0={metrics.f0_ghz:.4f} GHz, S11={metrics.s11_at_f0_db:.2f} dB, passed={verdict.passed}"
-        )
-        if verdict.passed:
-            result.passed = True
-            result.reason = "specification met"
-            break
-        scale, match = next_knobs(result.steps, target)
-    else:
-        result.reason = f"iteration budget ({max_iter}) exhausted without meeting the spec"
-
-    if not result.reason:
-        result.reason = "stopped"
-    if result.passed and final_fine and engine == "hfss" and result.best_design is not None:
-        result = _final_fine_check(store, result, engine, session, farfield, say)
-    return result
+    reuse = _DesktopReuse(engine, say)
+    reuse.start()
+    try:
+        for i in range(1, max_iter + 1):
+            if time.time() > deadline:
+                result.reason = "wall-time budget exhausted"
+                break
+            try:
+                bundle = design_mod.rebuild_checked(
+                    current, scale=scale, match=match, profile=profile
+                )
+            except AntennaError as exc:
+                result.reason = f"{exc.subcode}: {exc.message}"
+                break
+            result.mesh_changes = bundle.changes or result.mesh_changes
+            current = bundle.design
+            job_id = design_mod.submit(
+                store, current, engine=engine, farfield=False, session=session
+            )
+            say(f"iteration {i}: scale={scale:.4f} match={match:.4f} -> job {job_id}")
+            job = wait_for_job(store, job_id, timeout=max(1.0, deadline - time.time()))
+            if job["state"] != "done":
+                err = job.get("error") or {}
+                result.reason = f"job {job_id} {job['state']}: {err.get('message', 'no detail')}"
+                break
+            reuse.after_job(Path(job["run_dir"]))
+            run = store.get_run(job_id)
+            metrics = Metrics(**run["metrics"])
+            verdict = Verdict.model_validate_json(
+                (Path(job["run_dir"]) / "verdict.json").read_text(encoding="utf-8")
+            )
+            step = Step(
+                iteration=i,
+                job_id=job_id,
+                scale=scale,
+                match=match,
+                f0_ghz=metrics.f0_ghz,
+                s11_at_f0_db=metrics.s11_at_f0_db,
+                gamma_re=_gamma_at(Path(job["run_dir"]), metrics.f0_ghz),
+                passed=verdict.passed,
+                mesh_elements=metrics.mesh_elements,
+                tracked_ghz=tracked_frequency(current.spec, metrics),
+            )
+            result.steps.append(step)
+            cost = _cost(step, target)
+            if best is None or cost < best[0] or verdict.passed:
+                best = (cost, step, current)
+                result.best_job_id, result.best_design = job_id, current
+                result.metrics, result.verdict = metrics, verdict
+            say(
+                f"  f0={metrics.f0_ghz:.4f} GHz, S11={metrics.s11_at_f0_db:.2f} dB, "
+                f"passed={verdict.passed}"
+            )
+            if verdict.passed or _spec_checks_pass(verdict):
+                result.passed = verdict.passed
+                result.reason = (
+                    "specification met"
+                    if verdict.passed
+                    else "spec met; fine-mesh verification required"
+                )
+                break
+            scale, match = next_knobs(result.steps, target)
+        else:
+            result.reason = f"iteration budget ({max_iter}) exhausted without meeting the spec"
+        if not result.reason:
+            result.reason = "stopped"
+        if (
+            (result.passed or _spec_checks_pass(result.verdict))
+            and final_fine
+            and engine == "hfss"
+            and result.best_design is not None
+        ):
+            result = _final_fine_check(store, result, engine, session, farfield, say)
+        return result
+    finally:
+        reuse.close()
 
 
 def _final_fine_check(

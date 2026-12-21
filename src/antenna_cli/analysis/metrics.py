@@ -110,12 +110,42 @@ def tracked_frequency(spec: Spec, metrics: Metrics) -> float:
     return metrics.f0_ghz
 
 
+#: Largest final adaptive delta-S accepted as converged. This is the solver's own coarse target
+#: (`engine.hfss.COARSE["MaxDeltaS"]`); a fine verification solve uses 0.01.
+MAX_DELTA_S_COARSE = 0.03
+MAX_DELTA_S_FINE = 0.01
+
+
 def evaluate(
-    spec: Spec, metrics: Metrics, freq_ghz: FloatArr, s11: ComplexArr, *, simulated: bool
+    spec: Spec,
+    metrics: Metrics,
+    freq_ghz: FloatArr,
+    s11: ComplexArr,
+    *,
+    simulated: bool,
+    max_delta_s: float = MAX_DELTA_S_COARSE,
 ) -> Verdict:
-    """Compare achieved numbers with the spec. Never hides a failure."""
+    """Compare achieved numbers with the spec. Never hides a failure.
+
+    A simulated result whose adaptive mesh did not converge (final delta-S above `max_delta_s`)
+    fails the `converged` check: the S11 curve of an unconverged mesh is not trustworthy.
+    """
     db = s11_db(s11)
     checks: list[Check] = []
+    convergence_note: str | None = None
+    if simulated:
+        ds = metrics.converged_delta_s
+        if ds is None:
+            convergence_note = "solver did not report delta-S: convergence is unverified"
+        else:
+            checks.append(
+                Check(
+                    name="converged",
+                    passed=ds <= max_delta_s,
+                    achieved=f"final delta-S {ds:.4f}",
+                    required=f"<= {max_delta_s}",
+                )
+            )
     if spec.match_mode == "lower_edge":
         edge = metrics.lower_edge_ghz
         if edge is None:
@@ -208,6 +238,13 @@ def evaluate(
                 )
             )
     suggestions: list[str] = []
+    if convergence_note:
+        suggestions.append(convergence_note)
+    if any(c.name == "converged" and not c.passed for c in checks):
+        suggestions.append(
+            "the adaptive mesh did not converge: re-run with a fine solve or add adaptive passes "
+            "before trusting this S11 curve"
+        )
     if metrics.spurious_resonances:
         suggestions.append(
             "secondary resonances below the S11 threshold at "

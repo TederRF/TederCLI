@@ -24,11 +24,11 @@ Rules enforced (from this project's HFSS Student experience and PyAEDT-MCP pract
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
 import subprocess
-import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -36,10 +36,11 @@ from typing import Any
 
 import numpy as np
 
+from .._proc import python_cmd
 from ..errors import AntennaError, ExitCode
 from ..geometry import from_models
 from ..mesh import estimate_mesh
-from ..profile import STUDENT, SolverProfile
+from ..profile import SolverProfile, resolve_profile
 from ..schemas import Design
 from . import aedt_session as sess
 from .base import Cancelled, Engine, SolveResult
@@ -62,20 +63,28 @@ def _hfss_error(message: str, subcode: str = "HFSS_ERROR", **details: Any) -> An
     return AntennaError(message, code=ExitCode.SOLVER_ERROR, subcode=subcode, details=details)
 
 
-def require_student_flags(profile: SolverProfile) -> dict[str, Any]:
-    """Return the mandatory `Hfss(...)` keyword arguments, or refuse."""
-    if not (
-        profile.student_version
-        and profile.remove_lock
-        and not profile.grpc_secure_mode
-        and profile.version
-    ):
+def solver_flags(profile: SolverProfile) -> dict[str, Any]:
+    """The `Hfss(...)` keyword arguments for this profile, or refuse an unsafe one.
+
+    Student needs `student_version=True` (otherwise the FlexNet `hfss_gui` feature error).
+    A full Ansys install must pass `student_version=False`. Both use the requested version
+    and `remove_lock=True` so a stale lock cannot hang a run.
+    """
+    if not (profile.remove_lock and not profile.grpc_secure_mode and profile.version):
         raise _hfss_error(
-            "solver profile lacks the mandatory HFSS Student flags "
-            "(version, student_version=True, remove_lock=True, grpc_secure_mode=False)",
+            f"solver profile {profile.name!r} lacks a required launch setting "
+            "(version, remove_lock=True, grpc_secure_mode=False)",
             "PROFILE_FLAGS_MISSING",
         )
-    return {"version": profile.version, "student_version": True, "remove_lock": True}
+    return {
+        "version": profile.version,
+        "student_version": profile.student_version,
+        "remove_lock": True,
+    }
+
+
+# Backwards-compatible name used by older callers and tests.
+require_student_flags = solver_flags
 
 
 def remove_run_locks(run_dir: Path) -> list[str]:
@@ -168,11 +177,11 @@ def _error_text(app: Any, messages: dict[str, list[str]]) -> str:
 class HfssSolver:
     """Builds, validates, solves and extracts one design. Runs inside the runner process."""
 
-    def __init__(self, profile: SolverProfile = STUDENT) -> None:
-        self.profile = profile
+    def __init__(self, profile: SolverProfile | None = None) -> None:
+        self.profile = profile or resolve_profile()
 
     def open(self, project: Path, run_dir: Path) -> Any:
-        flags = require_student_flags(self.profile)
+        flags = solver_flags(self.profile)
         os.environ["PYAEDT_USE_PRE_GRPC_ARGS"] = "True"
         try:
             from ansys.aedt.core import Hfss, settings
@@ -183,11 +192,19 @@ class HfssSolver:
         settings.grpc_secure_mode = self.profile.grpc_secure_mode
         sess.configure_pyaedt()
         attach_pid = os.environ.get("ANTENNA_AEDT_PID")
+        attach_ng: bool | None = None
+        if attach_pid:
+            # PyAEDT filters candidate sessions by version and graphical mode. Pass the target
+            # session's own mode, otherwise a non-graphical AEDT we started is not found.
+            for s in sess.discover_sessions():
+                if s["pid"] == int(attach_pid):
+                    attach_ng = bool(s["non_graphical"])
+                    break
         if not attach_pid:
             running = sess.discover_sessions()
             if running:
                 raise _hfss_error(
-                    f"{len(running)} AEDT session(s) already running. HFSS Student allows one; close it, "
+                    f"{len(running)} AEDT session(s) already running. This tool starts one; close it, "
                     "attach with ANTENNA_AEDT_PID=<pid>, or stop sessions this tool started with "
                     "`antenna hfss cleanup --yes`",
                     "AEDT_RUNNING",
@@ -198,7 +215,7 @@ class HfssSolver:
                 project=str(project),
                 design=DESIGN_NAME,
                 solution_type="Modal",
-                non_graphical=not attach_pid,
+                non_graphical=attach_ng if attach_pid else True,
                 new_desktop=not attach_pid,
                 aedt_process_id=int(attach_pid) if attach_pid else None,
                 close_on_exit=False,
@@ -207,7 +224,8 @@ class HfssSolver:
         except Exception as exc:
             text = f"{type(exc).__name__}: {exc}"
             raise _hfss_error(
-                f"could not start HFSS Student: {text}", sess.classify(text, "LAUNCH_FAILED")
+                f"could not start {self.profile.label} {self.profile.version}: {text}",
+                sess.classify(text, "LAUNCH_FAILED"),
             ) from exc
         if not attach_pid:
             pid, port = sess.owned_pid_of(app)
@@ -548,7 +566,9 @@ class HfssSolver:
         est = estimate_mesh(design, self.profile)
         if not est.within_budget:
             raise _hfss_error(
-                "design exceeds the HFSS Student mesh budget", "STUDENT_MESH_LIMIT", **est.to_dict()
+                f"design exceeds the {self.profile.label} mesh budget",
+                "STUDENT_MESH_LIMIT",
+                **est.to_dict(),
             )
         removed = remove_run_locks(run_dir)
         if removed:
@@ -556,8 +576,10 @@ class HfssSolver:
         safe_run = "".join(c if c.isalnum() or c == "_" else "_" for c in run_dir.name)
         project = run_dir / "hfss" / f"{DESIGN_NAME}_{safe_run}.aedt"
         project.parent.mkdir(parents=True, exist_ok=True)
+        t_launch = time.perf_counter()
         hfss = self.open(project, run_dir)
         attached = bool(os.environ.get("ANTENNA_AEDT_PID"))
+        t_open = time.perf_counter()
         try:
             log(
                 f"building model ({'fine' if fine else 'coarse'} mesh, far-field={'on' if farfield else 'off'})"
@@ -565,10 +587,12 @@ class HfssSolver:
             self.build(hfss, design, fine=fine, farfield=farfield)
             self.validate(hfss, run_dir)
             hfss.save_project(str(project), overwrite=True)
-            log(f"solving on {self.profile.cores} cores, {self.profile.tasks} task")
+            t_build = time.perf_counter()
+            log(f"solving on {self.profile.core_count} cores, {self.profile.tasks} task")
             ok = hfss.analyze_setup(
-                SETUP, cores=self.profile.cores, tasks=self.profile.tasks, blocking=True
+                SETUP, cores=self.profile.core_count, tasks=self.profile.tasks, blocking=True
             )
+            t_solve = time.perf_counter()
             messages = sess.native_messages(hfss)
             sess.write_json_atomic(run_dir / "messages.json", messages)
             if not ok:
@@ -587,9 +611,12 @@ class HfssSolver:
                     messages=text[-2000:],
                 )
             hfss.save_project(str(project), overwrite=True)
+            t_saved = time.perf_counter()
             freq, s11 = self.s11(hfss)
             native = self.export_native_touchstone(hfss, run_dir, log)
+            t_s11 = time.perf_counter()
             mesh, delta = self.stats(hfss, run_dir, log)
+            t_stats = time.perf_counter()
             if mesh is not None and mesh > self.profile.max_volume_elements:
                 log(f"warning: reported mesh {mesh} exceeds the profile cap")
             gain = eff = ff = ar = None
@@ -598,6 +625,10 @@ class HfssSolver:
                 ar = self.axial_ratio(hfss, log)
             notes = [f"native touchstone: {native}"] if native else []
             log(f"solved: {freq.size} points, mesh={mesh}, deltaS={delta}")
+            log(
+                f"timing: launch {t_open - t_launch:.1f}s, build {t_build - t_open:.1f}s, solve {t_solve - t_build:.1f}s, save {t_saved - t_solve:.1f}s, "
+                f"S11/touchstone {t_s11 - t_saved:.1f}s, mesh/convergence {t_stats - t_s11:.1f}s"
+            )
             return SolveResult(
                 freq_ghz=freq,
                 s11=s11,
@@ -618,7 +649,13 @@ class HfssSolver:
                         log(
                             f"could not close attached project cleanly: {type(exc).__name__}: {exc}"
                         )
-                hfss.release_desktop(close_projects=not attached, close_desktop=not attached)
+                # A tune session sets ANTENNA_KEEP_DESKTOP so the next solve can attach to this
+                # desktop instead of paying the ~20 s launch cost again. The tune loop stops it.
+                keep_desktop = not attached and sess.env_flag("ANTENNA_KEEP_DESKTOP")
+                hfss.release_desktop(
+                    close_projects=not attached,
+                    close_desktop=not attached and not keep_desktop,
+                )
             except Exception as exc:  # pragma: no cover - best effort
                 log(f"release_desktop failed: {exc}")
 
@@ -655,6 +692,60 @@ def result_from_json(d: dict[str, Any]) -> SolveResult:
     )
 
 
+CACHE_VERSION = 1  # bump when the solver setup changes so old cached results are not reused
+CACHE_DIR_NAME = ".solve_cache"
+
+
+def cache_key(design: Design, profile: SolverProfile, *, fine: bool, farfield: bool) -> str:
+    """Stable hash of everything that changes the solved answer."""
+    blob = json.dumps(
+        {
+            "v": CACHE_VERSION,
+            "design": json.loads(design.model_dump_json()),
+            "profile": [profile.name, profile.version, profile.student_version, profile.core_count],
+            "fine": fine,
+            "farfield": farfield,
+            "sweep_points": SWEEP_POINTS,
+            "mesh": FINE if fine else COARSE,
+        },
+        sort_keys=True,
+        default=str,
+    ).encode()
+    return hashlib.sha256(blob).hexdigest()[:24]
+
+
+def _cache_root(run_dir: Path) -> Path:
+    """The store's run folders share one cache; a standalone run folder keeps its own.
+
+    Sharing only under a `runs/` parent keeps the cache away from unrelated temp folders.
+    """
+    if run_dir.parent.name == "runs":
+        return run_dir.parent / CACHE_DIR_NAME
+    return run_dir / CACHE_DIR_NAME
+
+
+def read_cached(run_dir: Path, key: str, log: Callable[[str], None]) -> SolveResult | None:
+    path = _cache_root(run_dir) / f"{key}.json"
+    if not path.is_file():
+        return None
+    try:
+        res = result_from_json(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError):
+        return None
+    res.notes = [*res.notes, f"cached solve {key} ({path.parent})"]
+    log(f"reused cached solve {key} from {path.parent} (no HFSS run)")
+    return res
+
+
+def write_cached(run_dir: Path, key: str, res: SolveResult) -> None:
+    path = _cache_root(run_dir) / f"{key}.json"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(result_to_json(res)), encoding="utf-8")
+    except OSError:
+        pass  # a cache write failure must never fail a good solve
+
+
 # =============================================================================================
 # Worker-side supervisor
 # =============================================================================================
@@ -664,19 +755,19 @@ class HfssEngine(Engine):
 
     def __init__(
         self,
-        profile: SolverProfile = STUDENT,
+        profile: SolverProfile | None = None,
         *,
         isolate: bool | None = None,
         timeout_s: float | None = None,
     ) -> None:
-        self.profile = profile
+        self.profile = profile or resolve_profile()
         self.isolate = (not sess.env_flag("ANTENNA_HFSS_INPROCESS")) if isolate is None else isolate
         self.timeout_s = timeout_s or float(
             os.environ.get("ANTENNA_HFSS_TIMEOUT_S", DEFAULT_TIMEOUT_S)
         )
 
     def runner_command(self, run_dir: Path, *, farfield: bool, fine: bool) -> list[str]:
-        cmd = [sys.executable, "-m", "antenna_cli.engine.hfss_runner", str(run_dir)]
+        cmd = [*python_cmd("antenna_cli.engine.hfss_runner"), str(run_dir)]
         if farfield:
             cmd.append("--farfield")
         if fine:
@@ -693,20 +784,32 @@ class HfssEngine(Engine):
         cancel: Callable[[], bool],
         log: Callable[[str], None],
     ) -> SolveResult:
-        require_student_flags(self.profile)
+        solver_flags(self.profile)
         est = estimate_mesh(design, self.profile)
         if not est.within_budget:
             raise _hfss_error(
-                "design exceeds the HFSS Student mesh budget", "STUDENT_MESH_LIMIT", **est.to_dict()
+                f"design exceeds the {self.profile.label} mesh budget",
+                "STUDENT_MESH_LIMIT",
+                **est.to_dict(),
             )
         self.check_cancel(cancel)
+        key = None
+        if not sess.env_flag("ANTENNA_NO_CACHE"):
+            key = cache_key(design, self.profile, fine=fine, farfield=farfield)
+            hit = read_cached(run_dir, key, log)
+            if hit is not None:
+                return hit
         if not self.isolate:
-            return HfssSolver(self.profile).run(
+            res = HfssSolver(self.profile).run(
                 design, run_dir, farfield=farfield, fine=fine, log=log
             )
-        return self._supervise(
-            design, run_dir, farfield=farfield, fine=fine, cancel=cancel, log=log
-        )
+        else:
+            res = self._supervise(
+                design, run_dir, farfield=farfield, fine=fine, cancel=cancel, log=log
+            )
+        if key is not None:
+            write_cached(run_dir, key, res)
+        return res
 
     def _supervise(
         self,

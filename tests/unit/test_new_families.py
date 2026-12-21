@@ -205,8 +205,6 @@ def test_circular_polarization_fails_without_axial_ratio_and_passes_with_it():
         ("fractal-sierpinski", Spec(freq_ghz=2.45, substrate="fr4")),
         ("patch-shorted", Spec(freq_ghz=2.45, substrate="fr4")),
         ("patch-u-slot", Spec(freq_ghz=2.45, substrate="fr4")),
-        ("patch-triangular", Spec(freq_ghz=2.45, substrate="fr4")),
-        ("patch-e-shaped", Spec(freq_ghz=2.45, substrate="fr4")),
         # The fake engine models every "very_wide" type as a fixed-Q=3 resonator (see
         # Q_BY_CLASS in engine/fake.py): its continuous -10 dB band tops out around 750 MHz
         # near 3 GHz no matter how scale/match are tuned, so the requested bandwidth here

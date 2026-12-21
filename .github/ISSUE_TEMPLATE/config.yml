@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/TederRF/TederCLI/security/advisories/new
+    about: Please report security issues privately.
+  - name: Documentation
+    url: https://tederrf.github.io/TederCLI/
+    about: Read the tutorials, CLI reference and troubleshooting guide.

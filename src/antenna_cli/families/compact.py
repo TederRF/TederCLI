@@ -8,6 +8,7 @@ from shapely.geometry import LineString
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
+from ..errors import invalid
 from ..geometry import rect
 from ..schemas import FAB_RULES, Design, Spec, Substrate, Via
 from ..synth import equations as eq
@@ -44,6 +45,9 @@ class PrintedIFA(Family):
         scale: float = 1.0,
         match: float = 1.0,
         simplify_factor: float = 1.0,
+        height_override: float | None = None,
+        ground_override: float | None = None,
+        spacing_override: float | None = None,
     ) -> Design:
         er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
         notes = eq.check_substrate_thickness(h, f, er)
@@ -51,13 +55,19 @@ class PrintedIFA(Family):
         total = total0 * scale
         wf = feed_width_mm(substrate)
         w = max(1.0, VIA_DRILL_MM + 0.4)
-        height = max(3.0, 0.2 * total)
-        arm = total - height
+        height = max(3.0, 0.2 * total) if height_override is None else max(1.0, height_override)
+        arm = max(1.0, total - height)
         min_gap = FAB_RULES[spec.fab_class][1]
         s_min = wf / 2 + w / 2 + 2 * min_gap
         s0 = max(s_min, 0.6 * height)
         s = min(max(s0 * match, s_min), arm - wf)
-        lg = max(FEED_MIN_LENGTH_MM, 0.12 * eq.wavelength_mm(f))
+        if spacing_override is not None:
+            s = min(max(spacing_override, s_min), max(s_min, arm - wf))
+        lg = (
+            max(FEED_MIN_LENGTH_MM, 0.12 * eq.wavelength_mm(f))
+            if ground_override is None
+            else max(1.0, ground_override)
+        )
         m = inset_margin_mm(substrate, f)
         x_short = m + w / 2
         board = board_or_error(spec, x_short + arm + m, lg + height + w + m, self.id)
@@ -101,6 +111,36 @@ class PrintedIFA(Family):
                 "shorting via to ground; ground plane should be >= lambda/4 for full performance",
             ],
             vias=[Via(x_mm=x_short, y_mm=via_y, drill_mm=VIA_DRILL_MM)],
+        )
+
+    def param_bounds(self, design: Design) -> dict[str, tuple[float, float]]:
+        total = float(design.params.get("total_l_mm", 20.0))
+        return {
+            "scale": (0.75, 1.25),
+            "match": (0.5, 2.0),
+            "height": (2.0, max(2.5, 0.6 * total)),
+            "ground": (4.0, 18.0),
+            "spacing": (2.0, 10.0),
+        }
+
+    def rebuild_params(self, design: Design, params: dict[str, float]) -> Design:
+        bounds = self.param_bounds(design)
+        unknown = set(params) - set(bounds)
+        if unknown:
+            raise invalid(
+                f"{self.id} does not tune {sorted(unknown)}; tunable: {sorted(bounds)}",
+                "PARAM_NOT_TUNABLE",
+            )
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=params.get("scale", float(design.params.get("scale", 1.0))),
+            match=params.get("match", float(design.params.get("match", 1.0))),
+            simplify_factor=float(design.params.get("simplify_factor", 1.0)),
+            height_override=params.get("height"),
+            ground_override=params.get("ground"),
+            spacing_override=params.get("spacing"),
         )
 
     def f0_model(self, design: Design) -> float:

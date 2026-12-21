@@ -353,6 +353,7 @@ class USlotPatch(Family):
 
 
 class EShapedPatch(Family):
+    supported: ClassVar[bool] = False  # removed from the supported catalogue
     """Rectangular patch with two parallel slots cut from the far edge, splitting it into
     three fingers (an "E" shape): the longer current path along the outer fingers adds a
     second, nearby resonance that widens the overall -10 dB band (Yang, Zhang, Ye,
@@ -448,6 +449,7 @@ class EShapedPatch(Family):
 
 
 class TriangularPatch(Family):
+    supported: ClassVar[bool] = False  # removed from the supported catalogue
     """Equilateral triangular microstrip patch: the dominant TM10 mode, smaller than a
     rectangular patch of the same thickness class (Garg, Bhartia, Bahl, Ittipiboon,
     *Microstrip Antenna Design Handbook*, ch. 3).
