@@ -89,7 +89,7 @@ def main() -> int:
     # 5. Ensure optimize command is explicitly named in src/antenna_cli/cli.py.
     cli_py = (ROOT / "src" / "antenna_cli" / "cli.py").read_text(encoding="utf-8")
     if '@main.command("optimize")' not in cli_py:
-        errors.append("src/antenna_cli/cli.py: optimize_cmd must use @main.command(\"optimize\")")
+        errors.append('src/antenna_cli/cli.py: optimize_cmd must use @main.command("optimize")')
 
     if errors:
         print("docs sync check FAILED:", file=sys.stderr)

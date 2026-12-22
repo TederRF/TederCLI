@@ -32,7 +32,11 @@ class AntennaGroup(click.Group):
         except ValidationError as exc:
             first = exc.errors()[0]
             loc = ".".join(str(p) for p in first.get("loc", ()))
-            msg = f"invalid input ({loc}): {first['msg']}" if loc else f"invalid input: {first['msg']}"
+            msg = (
+                f"invalid input ({loc}): {first['msg']}"
+                if loc
+                else f"invalid input: {first['msg']}"
+            )
             _fail(
                 ctx,
                 invalid(
