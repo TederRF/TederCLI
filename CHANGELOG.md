@@ -25,6 +25,13 @@ versioning: [SemVer](https://semver.org/).
   and `antenna export model --format step|sat`.
 - `docs/hfss-capabilities-plan.md`: the spec for these capabilities and the remaining
   phases (C5 reconfigurable families, C6 arrays, C7 MIMO, C8 SAR, C11 SBR+).
+- `slot-switched`: a microstrip slot with a series switch in the feed and named `on`/`off`
+  states (`sim submit --state`), plus `mimo-patch-2` with two ports and the full S-matrix.
+- Finite-array builder (`antenna array build --grid 1x4`) with one port per element.
+- `antenna sar`: flat muscle/skin/fat phantoms with 1 g and 10 g peak SAR at a stated
+  input power.
+- The HFSS model builder now creates multiple ports, lumped RLC/impedance sheets, PML,
+  FE-BI and symmetry boundaries, and writes results.sNp for multi-port runs.
 
 ### Removed (breaking)
 - The `fake` engine and every `--engine` option. Ansys HFSS is the only solver; every result

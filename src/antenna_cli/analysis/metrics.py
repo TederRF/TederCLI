@@ -55,6 +55,9 @@ def compute_metrics(
     front_to_back_db: float | None = None,
     hpbw_e_deg: float | None = None,
     hpbw_h_deg: float | None = None,
+    isolation_db: float | None = None,
+    peak_sar_1g_w_kg: float | None = None,
+    peak_sar_10g_w_kg: float | None = None,
 ) -> Metrics:
     if len(freq_ghz) < 3 or len(freq_ghz) != len(s11):
         raise invalid("S11 data needs at least 3 matching frequency points", "BAD_SPARAMS")
@@ -108,6 +111,9 @@ def compute_metrics(
         front_to_back_db=front_to_back_db,
         hpbw_e_deg=hpbw_e_deg,
         hpbw_h_deg=hpbw_h_deg,
+        isolation_db=isolation_db,
+        peak_sar_1g_w_kg=peak_sar_1g_w_kg,
+        peak_sar_10g_w_kg=peak_sar_10g_w_kg,
     )
 
 

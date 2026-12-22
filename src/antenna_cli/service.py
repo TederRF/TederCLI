@@ -738,6 +738,71 @@ def sweep(
     }
 
 
+def array_build(
+    store: Store,
+    run_id: str,
+    *,
+    grid: str = "1x4",
+    spacing_mm: float | None = None,
+    out: Path | None = None,
+) -> dict[str, Any]:
+    """Build a finite array from a run's element design and write the array design."""
+    from . import arrays as arrays_mod
+
+    nx, ny = arrays_mod.parse_grid(grid)
+    run_dir = store.run_dir_for(run_id)
+    if not (run_dir / "design.json").is_file():
+        raise not_found(f"run {run_id!r} has no design", "RUN_NOT_FOUND")
+    element = design_mod.load_design(run_dir / "design.json")
+    spacing = (spacing_mm, spacing_mm) if spacing_mm else None
+    design = arrays_mod.build_array(element, nx=nx, ny=ny, spacing_mm=spacing)
+    target = out or run_dir / f"array_{nx}x{ny}.json"
+    design_mod.save_design(design, target)
+    return {
+        "run_id": run_id,
+        "grid": [nx, ny],
+        "ports": len(design.all_ports()),
+        "board_mm": list(design.board_mm),
+        "design": str(target),
+        "metadata": arrays_mod.metadata(design),
+    }
+
+
+def sar_submit(
+    store: Store,
+    design_path: Path,
+    *,
+    tissue: str = "muscle",
+    distance_mm: float = 5.0,
+    thickness_mm: float = 20.0,
+    input_power_w: float = 1.0,
+    wait: bool = True,
+    timeout: float = 3600.0,
+) -> dict[str, Any]:
+    """Solve a design with a flat tissue phantom and report peak SAR at the given power."""
+    from .schemas import Phantom
+
+    design = design_mod.load_design(design_path)
+    design = design.model_copy(
+        update={
+            "phantom": Phantom(
+                tissue=tissue,
+                distance_mm=distance_mm,
+                thickness_mm=thickness_mm,
+                input_power_w=input_power_w,
+            )
+        }
+    )
+    job_id = design_mod.submit(store, design, engine="hfss")
+    if not wait:
+        return {"job": store.get_job(job_id), "state": "queued"}
+    job = wait_for_job(store, job_id, timeout=timeout)
+    result = sim_results(store, job_id) if job["state"] == "done" else {"job": job}
+    assert design.phantom is not None
+    result["phantom"] = design.phantom.model_dump(mode="json")
+    return result
+
+
 def import_gerber(
     directory: Path,
     *,
@@ -908,9 +973,12 @@ def sim_submit(
     wait: bool = False,
     timeout: float = 3600.0,
     request_id: str | None = None,
+    state: str | None = None,
 ) -> dict[str, Any]:
     d = design_mod.load_design(design_path)
-    job_id = design_mod.submit(store, d, engine=engine, farfield=farfield, request_id=request_id)
+    job_id = design_mod.submit(
+        store, d, engine=engine, farfield=farfield, request_id=request_id, state=state
+    )
     if wait:
         job = wait_for_job(store, job_id, timeout)
         return {"job": _job_view(job), "waited": True}

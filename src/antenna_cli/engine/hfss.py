@@ -372,19 +372,32 @@ class HfssSolver:
                     inductance=(el.l_nh * 1e-9) if el.l_nh else None,
                     capacitance=(el.c_pf * 1e-12) if el.c_pf else None,
                 )
-        port_kwargs = {
-            "assignment": port_sheet,
-            "reference": bottom,
-            "integration_line": [[px, primary.y_mm, h], [px, primary.y_mm, 0.0]],
-            "impedance": primary.impedance_ohm,
-            "name": primary.name,
-        }
-        if primary.kind == "wave":
-            port = hfss.wave_port(**port_kwargs)
-        else:
-            port = hfss.lumped_port(**port_kwargs)
-        if not port:
-            raise _hfss_error("failed to assign the excitation port", "PORT_FAILED")
+        for port_def in design.all_ports():
+            if port_def is primary:
+                sheet = port_sheet
+            else:
+                sheet = modeler.create_rectangle(
+                    "XZ",
+                    [port_def.x_mm - port_def.width_mm / 2, port_def.y_mm, 0.0],
+                    [port_def.height_mm or h, port_def.width_mm],
+                    name=f"Port_Sheet_{port_def.name}",
+                )
+            port_kwargs = {
+                "assignment": sheet,
+                "reference": bottom,
+                "integration_line": [
+                    [port_def.x_mm, port_def.y_mm, h],
+                    [port_def.x_mm, port_def.y_mm, 0.0],
+                ],
+                "impedance": port_def.impedance_ohm,
+                "name": port_def.name,
+            }
+            if port_def.kind == "wave":
+                port = hfss.wave_port(**port_kwargs)
+            else:
+                port = hfss.lumped_port(**port_kwargs)
+            if not port:
+                raise _hfss_error(f"failed to assign port {port_def.name}", "PORT_FAILED")
         f0 = design.spec.freq_ghz
         setup = hfss.create_setup(SETUP)
         # Adapt the mesh at the highest frequency of interest (standard broadband practice).
@@ -479,10 +492,10 @@ class HfssSolver:
             return freq[order], s11[order]
 
     def export_native_touchstone(
-        self, hfss: Any, run_dir: Path, log: Callable[[str], None]
+        self, hfss: Any, run_dir: Path, log: Callable[[str], None], n_ports: int = 1
     ) -> str | None:
         """HFSS's own Touchstone export, verified non-empty (kept alongside our own file)."""
-        out = run_dir / "hfss_native.s1p"
+        out = run_dir / f"hfss_native.s{n_ports}p"
         try:
             hfss.export_touchstone(setup=SETUP, sweep=SWEEP, output_file=str(out))
         except Exception as exc:
@@ -735,8 +748,19 @@ class HfssSolver:
                 )
             hfss.save_project(str(project), overwrite=True)
             t_saved = time.perf_counter()
-            native = self.export_native_touchstone(hfss, run_dir, log)
+            n_ports = len(design.all_ports())
+            native = self.export_native_touchstone(hfss, run_dir, log, n_ports)
             freq, s11 = self.s11_or_touchstone(hfss, run_dir, native, log)
+            s_matrix = None
+            if n_ports > 1 and native:
+                from ..analysis.nport import read_touchstone_n
+
+                _, s_matrix = read_touchstone_n(run_dir / native, n_ports)
+            sar = None
+            if design.phantom:
+                from .sar import extract_peak_sar
+
+                sar = extract_peak_sar(hfss, design, log)
             t_s11 = time.perf_counter()
             mesh, delta = self.stats(hfss, run_dir, log)
             t_stats = time.perf_counter()
@@ -761,6 +785,9 @@ class HfssSolver:
                 gain_dbi=gain,
                 efficiency=eff,
                 axial_ratio_db=ar,
+                n_ports=n_ports,
+                s_matrix=s_matrix,
+                sar=sar,
                 directivity_dbi=summary.get("directivity_dbi"),
                 realized_gain_dbi=summary.get("realized_gain_dbi"),
                 total_efficiency=summary.get("total_efficiency"),
@@ -800,6 +827,16 @@ def result_to_json(res: SolveResult) -> dict[str, Any]:
         "gain_dbi": res.gain_dbi,
         "efficiency": res.efficiency,
         "axial_ratio_db": res.axial_ratio_db,
+        "directivity_dbi": res.directivity_dbi,
+        "realized_gain_dbi": res.realized_gain_dbi,
+        "total_efficiency": res.total_efficiency,
+        "front_to_back_db": res.front_to_back_db,
+        "hpbw_e_deg": res.hpbw_e_deg,
+        "hpbw_h_deg": res.hpbw_h_deg,
+        "n_ports": res.n_ports,
+        "s_matrix_re": None if res.s_matrix is None else res.s_matrix.real.tolist(),
+        "s_matrix_im": None if res.s_matrix is None else res.s_matrix.imag.tolist(),
+        "sar": res.sar,
         "farfield": res.farfield,
         "notes": res.notes,
     }
@@ -817,12 +854,25 @@ def result_from_json(d: dict[str, Any]) -> SolveResult:
         gain_dbi=d.get("gain_dbi"),
         efficiency=d.get("efficiency"),
         axial_ratio_db=d.get("axial_ratio_db"),
+        directivity_dbi=d.get("directivity_dbi"),
+        realized_gain_dbi=d.get("realized_gain_dbi"),
+        total_efficiency=d.get("total_efficiency"),
+        front_to_back_db=d.get("front_to_back_db"),
+        hpbw_e_deg=d.get("hpbw_e_deg"),
+        hpbw_h_deg=d.get("hpbw_h_deg"),
+        n_ports=int(d.get("n_ports", 1)),
+        s_matrix=(
+            np.asarray(d["s_matrix_re"]) + 1j * np.asarray(d["s_matrix_im"])
+            if d.get("s_matrix_re") is not None
+            else None
+        ),
+        sar=d.get("sar"),
         farfield=d.get("farfield"),
         notes=list(d.get("notes") or []),
     )
 
 
-CACHE_VERSION = 1  # bump when the solver setup changes so old cached results are not reused
+CACHE_VERSION = 2  # bump when the solver setup changes so old cached results are not reused
 CACHE_DIR_NAME = ".solve_cache"
 
 

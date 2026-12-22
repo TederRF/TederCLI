@@ -80,7 +80,12 @@ def check_design(design: Design) -> dict[str, Any]:
             violations.append(
                 f"{layer} copper has gaps narrower than {min_gap} mm ({gap:.3f} mm^2)"
             )
-        if layer == "top" and _components(g) != 1:
+        if (
+            layer == "top"
+            and _components(g) != 1
+            and not design.lumped
+            and len(design.all_ports()) == 1
+        ):
             violations.append(f"top copper has {_components(g)} separate pieces; expected 1")
         if layer == "bottom":
             metrics["bottom_pieces"] = _components(g)

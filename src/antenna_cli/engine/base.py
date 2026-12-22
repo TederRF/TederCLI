@@ -33,6 +33,9 @@ class SolveResult:
     front_to_back_db: float | None = None
     hpbw_e_deg: float | None = None
     hpbw_h_deg: float | None = None
+    n_ports: int = 1
+    s_matrix: Any | None = None
+    sar: dict[str, Any] | None = None
     farfield: dict[str, Any] | None = None
     notes: list[str] = field(default_factory=list)
 

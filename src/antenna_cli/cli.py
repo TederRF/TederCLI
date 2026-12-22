@@ -530,6 +530,7 @@ def sim() -> None:
 @click.option("--wait", is_flag=True, help="block until the job finishes")
 @click.option("--timeout", type=float, default=3600.0)
 @click.option("--request-id", help="idempotency key: the same id returns the existing job")
+@click.option("--state", help="switch state of a reconfigurable design (e.g. on/off)")
 @click.pass_context
 def sim_submit(
     ctx: click.Context,
@@ -538,6 +539,7 @@ def sim_submit(
     wait: bool,
     timeout: float,
     request_id: str | None,
+    state: str | None,
 ) -> None:
     emit(
         ctx,
@@ -548,6 +550,7 @@ def sim_submit(
             wait=wait,
             timeout=timeout,
             request_id=request_id,
+            state=state,
         ),
     )
 
@@ -899,6 +902,64 @@ def optimize_cmd(
             farfield=farfield,
             out=out,
             progress=_progress(ctx),
+        ),
+    )
+
+
+@main.group("array")
+def array_group() -> None:
+    """Finite arrays from a solved element."""
+
+
+@array_group.command("build")
+@click.argument("run_id")
+@click.option("--grid", default="1x4", show_default=True, help="NxM elements")
+@click.option("--spacing", type=float, help="element pitch in mm (default 0.5 lambda)")
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path))
+@click.pass_context
+def array_build_cmd(
+    ctx: click.Context, run_id: str, grid: str, spacing: float | None, out: Path | None
+) -> None:
+    """Copy a run's element into a finite array design with one port per element."""
+    emit(
+        ctx,
+        service.array_build(_store(ctx), run_id, grid=grid, spacing_mm=spacing, out=out),
+    )
+
+
+@main.command("sar")
+@click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--tissue", type=click.Choice(["muscle", "skin", "fat"]), default="muscle", show_default=True
+)
+@click.option("--distance", type=float, default=5.0, show_default=True, help="mm")
+@click.option("--thickness", type=float, default=20.0, show_default=True, help="mm")
+@click.option("--power", type=float, default=1.0, show_default=True, help="watts")
+@click.option("--no-wait", is_flag=True, help="queue and return immediately")
+@click.pass_context
+def sar_cmd(
+    ctx: click.Context,
+    design_path: Path,
+    tissue: str,
+    distance: float,
+    thickness: float,
+    power: float,
+    no_wait: bool,
+) -> None:
+    """Solve with a flat tissue phantom and report peak 1 g / 10 g SAR.
+
+    Simulation results are not a compliance test.
+    """
+    emit(
+        ctx,
+        service.sar_submit(
+            _store(ctx),
+            design_path,
+            tissue=tissue,
+            distance_mm=distance,
+            thickness_mm=thickness,
+            input_power_w=power,
+            wait=not no_wait,
         ),
     )
 

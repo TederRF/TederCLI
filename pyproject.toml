@@ -60,6 +60,8 @@ slot = "antenna_cli.families.slot:MicrostripSlot"
 dipole-printed = "antenna_cli.families.dipole:AntipodalDipole"
 image-slot = "antenna_cli.families.image_based:ImageSlot"
 image-ground-cut = "antenna_cli.families.image_based:ImageGroundCut"
+slot-switched = "antenna_cli.families.reconfigurable:SwitchedSlot"
+mimo-patch-2 = "antenna_cli.families.mimo:MimoPatch2"
 
 [tool.setuptools.packages.find]
 where = ["src"]

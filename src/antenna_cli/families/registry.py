@@ -10,11 +10,13 @@ from ..errors import not_found
 from .base import Family
 from .dipole import AntipodalDipole
 from .image_based import ImageGroundCut, ImageSlot
+from .mimo import MimoPatch2
 from .patch import (
     RectPatch,
     ShortedPatch,
     USlotPatch,
 )
+from .reconfigurable import SwitchedSlot
 from .slot import MicrostripSlot
 
 log = logging.getLogger(__name__)
@@ -25,6 +27,8 @@ _BUILTIN: tuple[type[Family], ...] = (
     ShortedPatch,
     USlotPatch,
     MicrostripSlot,
+    SwitchedSlot,
+    MimoPatch2,
     ImageSlot,
     ImageGroundCut,
     AntipodalDipole,

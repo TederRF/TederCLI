@@ -108,3 +108,26 @@ def test_symmetry_violation_when_copper_is_asymmetric():
     )
     result = check_design(d2)
     assert any("not symmetric" in v for v in result["violations"])
+
+
+def test_switch_states_apply_to_lumped_elements():
+    from antenna_cli.design import apply_state
+    from antenna_cli.families import get_family
+
+    d = get_family("slot-switched").build(Spec(freq_ghz=2.45), FR4)
+    assert d.lumped[0].r_ohm == 1.0 and d.params["state"] == "on"
+    off = apply_state(d, "off")
+    assert off.lumped[0].c_pf == 0.1 and off.lumped[0].r_ohm == 0.0
+    assert off.params["state"] == "off" and off.lumped[0].states["on"]["r_ohm"] == 1.0
+    with pytest.raises(AntennaError) as e:
+        apply_state(d, "maybe")
+    assert e.value.subcode == "UNKNOWN_STATE"
+
+
+def test_mimo_family_has_two_ports_and_drivable_drc():
+    from antenna_cli.families import get_family
+
+    d = get_family("mimo-patch-2").build(Spec(freq_ghz=2.45), FR4)
+    assert [p.name for p in d.all_ports()] == ["P1", "P2"]
+    assert d.ports[1].x_mm > d.ports[0].x_mm
+    assert check_design(d)["ok"]

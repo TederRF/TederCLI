@@ -29,15 +29,16 @@ def test_family_contract(fid):
     """Every family: deterministic, DRC-clean, fits the board, port on the feed, f0 model sane."""
     fam = get_family(fid)
     outline = STAR if fam.needs_outline else None
-    a = fam.build(SPEC, FR4, outline=outline)
-    b = fam.build(SPEC, FR4, outline=outline)
+    spec = SPEC.model_copy(update={"size_mm": (200.0, 100.0)}) if fam.id == "mimo-patch-2" else SPEC
+    a = fam.build(spec, FR4, outline=outline)
+    b = fam.build(spec, FR4, outline=outline)
     assert a.model_dump() == b.model_dump()
     assert check_design(a)["ok"], check_design(a)["violations"]
-    assert a.board_mm[0] <= 80 and a.board_mm[1] <= 80
+    assert a.board_mm[0] <= spec.size_mm[0] and a.board_mm[1] <= spec.size_mm[1]
     assert a.family == fid
     assert 0.5 * 2.45 < fam.f0_model(a) < 1.5 * 2.45
     # scaling up the resonant dimension lowers the modelled resonance
-    bigger = fam.build(SPEC, FR4, outline=outline, scale=1.1)
+    bigger = fam.build(spec, FR4, outline=outline, scale=1.1)
     assert fam.f0_model(bigger) < fam.f0_model(a)
     # rebuild keeps every input
     assert fam.rebuild(a).model_dump() == a.model_dump()

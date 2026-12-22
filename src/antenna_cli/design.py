@@ -121,6 +121,27 @@ def save_design(design: Design, path: Path) -> None:
     path.write_text(design.model_dump_json(indent=2), encoding="utf-8")
 
 
+def apply_state(design: Design, state: str) -> Design:
+    """Return `design` with its lumped elements set to a named state."""
+    lumped = []
+    for el in design.lumped:
+        if state not in el.states:
+            raise invalid(
+                f"{design.name} has no state {state!r} on {el.name}; known: {sorted(el.states)}",
+                "UNKNOWN_STATE",
+            )
+        values = el.states[state]
+        lumped.append(
+            el.model_copy(
+                update={
+                    k: float(values.get(k, getattr(el, k)))
+                    for k in ("r_ohm", "l_nh", "c_pf", "impedance_ohm_sq")
+                }
+            )
+        )
+    return design.model_copy(update={"lumped": lumped, "params": {**design.params, "state": state}})
+
+
 def submit(
     store: Store,
     design: Design,
@@ -130,7 +151,10 @@ def submit(
     fine: bool = False,
     session: str | None = None,
     request_id: str | None = None,
+    state: str | None = None,
 ) -> str:
+    if state is not None:
+        design = apply_state(design, state)
     """Queue a design. Checks rules and the mesh budget first; returns the job id.
 
     With `request_id`, an existing job is returned unchanged, so a retry never duplicates a

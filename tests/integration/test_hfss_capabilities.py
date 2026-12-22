@@ -167,3 +167,75 @@ def test_gerber_round_trip_and_model_export(tmp_path, clean_machine):
     step = tmp_path / "model.step"
     out = service.export_model(store, job, step, "step")
     assert out["file"] == str(step) and step.is_file() and step.stat().st_size > 1000
+
+
+def test_switched_slot_states_change_resonance(tmp_path, clean_machine):
+    """C5-T1: the two switch states resonate at frequencies more than 5 % apart."""
+    from antenna_cli import service
+    from antenna_cli.families import get_family
+    from antenna_cli.store import Store
+
+    design = get_family("slot-switched").build(
+        Spec(freq_ghz=2.45), kb.get_substrate("fr4").to_substrate()
+    )
+    path = tmp_path / "switched.json"
+    path.write_text(design.model_dump_json(), encoding="utf-8")
+    store = Store(tmp_path / "home")
+    f0 = []
+    for state in ("on", "off"):
+        res = service.sim_submit(store, path, state=state, wait=True, timeout=1800)
+        assert res["job"]["state"] == "done"
+        f0.append(res["job"]["metrics"]["f0_ghz"])
+    assert abs(f0[0] - f0[1]) / f0[0] * 100 > 5.0
+
+
+def test_mimo_isolation_from_real_two_port_solve(tmp_path, clean_machine):
+    """C7-T1: two-port S matrix and isolation from HFSS."""
+    from antenna_cli.analysis.nport import nport_metrics
+    from antenna_cli.families import get_family
+
+    design = get_family("mimo-patch-2").build(
+        Spec(freq_ghz=2.45), kb.get_substrate("fr4").to_substrate()
+    )
+    result = HfssSolver(ANS_YS).run(
+        design, tmp_path / "mimo", farfield=False, fine=False, log=lambda _m: None
+    )
+    assert result.n_ports == 2 and result.s_matrix is not None
+    m = nport_metrics(result.freq_ghz, result.s_matrix, design.spec.band_ghz())
+    assert m["isolation_db"] is not None and m["isolation_db"] < -15.0
+
+
+def test_finite_array_builds_all_ports(tmp_path, clean_machine):
+    """C6: 1x4 array geometry solves with four ports and an S-matrix."""
+    from antenna_cli.arrays import build_array
+
+    design = build_array(_design(), nx=1, ny=4, spacing_mm=(61.2, 61.2))
+    result = HfssSolver(ANS_YS).run(
+        design, tmp_path / "array", farfield=False, fine=False, log=lambda _m: None
+    )
+    assert result.n_ports == 4 and result.s_matrix is not None
+    assert result.s_matrix.shape[0] == 4
+
+
+def test_sar_scales_with_input_power(tmp_path, clean_machine):
+    """C8-T1: doubling input power doubles peak SAR within 2 %."""
+    from antenna_cli import service
+    from antenna_cli.store import Store
+
+    design_path = tmp_path / "patch.json"
+    design_path.write_text(_design().model_dump_json(), encoding="utf-8")
+    store = Store(tmp_path / "home")
+    peaks = []
+    for power in (1.0, 2.0):
+        res = service.sar_submit(
+            store,
+            design_path,
+            tissue="muscle",
+            distance_mm=5.0,
+            input_power_w=power,
+            timeout=1800,
+        )
+        assert res["job"]["state"] == "done"
+        peaks.append(res["metrics"]["peak_sar_10g_w_kg"])
+    assert peaks[0] and peaks[1]
+    assert abs(peaks[1] / peaks[0] - 2.0) < 0.04
