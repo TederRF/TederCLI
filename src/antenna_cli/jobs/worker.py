@@ -334,7 +334,12 @@ def spawn_worker(store: Store) -> int | None:
         )
     with (store.home / "worker.log").open("ab") as log:
         proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-            cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags, close_fds=True
+            cmd,
+            stdout=log,
+            stderr=log,
+            stdin=subprocess.DEVNULL,
+            creationflags=flags,
+            close_fds=True,
         )
     return proc.pid
 
