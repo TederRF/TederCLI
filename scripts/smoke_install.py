@@ -50,7 +50,7 @@ def main() -> None:
         families = run(exe, home, "families", "list")["families"]
         assert any(f["id"] == "patch-rect" and f["supported"] for f in families)
         run(exe, home, "kb", "show", "substrates", "fr4")
-        run(exe, home, "recommend", "--freq", "2.45", "--size", "40x40")
+        run(exe, home, "recommend", "--freq", "2.45", "--size", "60x60")
         design = Path(tmp) / "patch.json"
         run(
             exe,

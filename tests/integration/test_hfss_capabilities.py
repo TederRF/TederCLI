@@ -6,7 +6,7 @@ Run with `pytest --run-hfss` on a licensed machine with no AEDT session already 
 from __future__ import annotations
 
 import pytest
-from tests.hfss_data import meta
+from hfss_data import meta
 
 from antenna_cli import kb, service
 from antenna_cli.analysis.metrics import compute_metrics
