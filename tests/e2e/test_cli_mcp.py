@@ -132,7 +132,11 @@ def test_mcp_tools_and_cli_parity(home):
     cleanup = next(t for t in tools.tools if t.name == "hfss_cleanup")
     assert "all" not in json.dumps(cleanup.input_schema.get("properties", {}))
     _, cli = run(home, "kb", "show", "substrates", "fr4")
-    assert _payload(res) == cli
+    assert cli["schema_version"] == "2"
+    cli_body = {
+        k: v for k, v in cli.items() if k not in {"schema_version", "request_id", "duration_ms"}
+    }
+    assert _payload(res) == cli_body
 
     _, res = _call(server, "recommend", {"freq_ghz": 2.45, "size_w_mm": 40, "size_h_mm": 40})
     _, cli = run(home, "recommend", "--freq", "2.45", "--size", "40x40")
