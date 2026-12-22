@@ -126,12 +126,11 @@ def _sheet(
     With `expr=(cx, cy)`, x/y are written as HFSS expressions scaling about that point
     (F4 parametric geometry); z may be an HFSS variable expression.
     """
-    pts = [
-        [point_expr(x, y, *expr) if expr else (float(x), float(y)), z]
-        for x, y in list(poly.exterior.coords)[:-1]
-    ]
+    coords = list(poly.exterior.coords)[:-1]
     if expr:
-        pts = [[*xy, z] for xy, z in pts]
+        pts = [[*point_expr(x, y, *expr), z] for x, y in coords]
+    else:
+        pts = [[float(x), float(y), z] for x, y in coords]
     obj = modeler.create_polyline(pts, cover_surface=True, close_surface=True, name=name)
     if not obj:
         raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
@@ -357,6 +356,25 @@ class HfssSolver:
                 name="Symmetry",
                 is_perfect_e=design.boundary.symmetry == "perfect_e",
             )
+        for k, via in enumerate(design.vias):  # plated through-holes: solid copper cylinders
+            origin = (
+                [*point_expr(via.x_mm, via.y_mm, *expr), 0.0] if expr else [via.x_mm, via.y_mm, 0.0]
+            )
+            modeler.create_cylinder(
+                orientation="Z",
+                origin=origin,
+                radius=via.drill_mm / 2,
+                height=h,
+                name=f"Via_{k}",
+                material="copper",
+            )
+        hfss.assign_finite_conductivity(
+            [top, bottom],
+            material="copper",
+            use_thickness=True,
+            thickness=f"{sub.cu_t_mm}mm",
+            name="Copper",
+        )
         for el in design.lumped:
             sheet = _sheet(
                 modeler,

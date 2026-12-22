@@ -52,9 +52,13 @@ jobs:
       - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
       - name: Doctor (which AEDT will be used)
         run: .\.venv-hfss\Scripts\antenna.exe --json doctor
-      - name: Full suite with real HFSS solves (coverage gate 65 %)
-        timeout-minutes: 60
-        run: .\.venv-hfss\Scripts\python.exe -m pytest --run-hfss --ignore=tests/integration/test_family_goldens.py --cov --cov-fail-under=65 -v
+      # One pytest process per test file: AEDT 2024 R1 can run out of memory when one
+      # Python process launches it dozens of times.
+      - name: Capability and pipeline tests (separate processes, coverage gate 65 %)
+        timeout-minutes: 90
+        shell: pwsh
+        run: .\scripts\run_hfss_suite.ps1 -Python .\.venv-hfss\Scripts\python.exe -SkipGoldens
       - name: Family goldens
         timeout-minutes: 90
-        run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_family_goldens.py --run-hfss -v
+        shell: pwsh
+        run: .\scripts\run_hfss_suite.ps1 -Python .\.venv-hfss\Scripts\python.exe -Only test_family_goldens.py -CoverageGate 0
