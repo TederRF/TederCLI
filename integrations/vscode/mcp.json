@@ -1,0 +1,12 @@
+{
+  "servers": {
+    "tedercli": {
+      "type": "stdio",
+      "command": "antenna",
+      "args": ["mcp"],
+      "env": {
+        "ANTENNA_HOME": "${workspaceFolder}/.antenna"
+      }
+    }
+  }
+}

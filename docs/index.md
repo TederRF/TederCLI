@@ -105,6 +105,6 @@ flowchart LR
 ## Explore the Documentation
 
 - **Tutorials:** [2.45 GHz patch from zero](tutorials/patch.md) · [Image to antenna](tutorials/image.md)
-- **Guides:** [Desktop GUI](gui.md) · [Compare measured data](how-to/measured.md) · [Attach to AEDT](how-to/aedt.md) · [Fix mesh limit](how-to/mesh-limit.md)
+- **Guides:** [Desktop GUI](gui.md) · [AI & IDE integrations (Antigravity, VS Code, OpenCode, Kiro)](integrations.md) · [Compare measured data](how-to/measured.md) · [Attach to AEDT](how-to/aedt.md) · [Fix mesh limit](how-to/mesh-limit.md)
 - **Reference:** [CLI commands](reference/cli.md) · [Validation gates](reference/validation.md) · [Exit codes](exit-codes.md) · [Support matrix](support-matrix.md)
 - **Status & Integrity:** [Change status](change-status.md) · [Troubleshooting](troubleshooting.md) · [Ansys compatibility](ansys-compatibility.md)

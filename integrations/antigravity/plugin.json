@@ -1,0 +1,8 @@
+{
+  "name": "tedercli",
+  "version": "0.1.0",
+  "description": "Evidence-first, agent-safe antenna design, DRC preflight, validation gates, and Ansys HFSS automation via MCP.",
+  "author": "TederRF",
+  "repository": "https://github.com/TederRF/TederCLI",
+  "license": "Apache-2.0"
+}

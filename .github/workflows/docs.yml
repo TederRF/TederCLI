@@ -1,5 +1,6 @@
 name: docs
-# Publishes the mkdocs site to the gh-pages branch. Pull requests build the docs in ci.yml.
+# Builds the MkDocs Material site and deploys directly to GitHub Pages (build_type: workflow).
+# Pull requests build the docs in ci.yml.
 on:
   push:
     branches: [main]
@@ -12,22 +13,41 @@ on:
 permissions: {}
 
 concurrency:
-  group: docs-deploy
+  group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write # push the built site to gh-pages
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          persist-credentials: true # mkdocs gh-deploy pushes with this token # zizmor: ignore[artipacked]
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install ".[docs]"
+      - run: python scripts/check_docs_sync.py
       - run: mkdocs build --strict
-      - run: mkdocs gh-deploy --force
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

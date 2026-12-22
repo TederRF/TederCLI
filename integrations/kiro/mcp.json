@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "tedercli": {
+      "command": "antenna",
+      "args": ["mcp"],
+      "env": {
+        "ANTENNA_HOME": "./.antenna"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "doctor",
+        "families_list",
+        "kb_list",
+        "kb_show",
+        "explain",
+        "recommend",
+        "synth",
+        "design_validate",
+        "design_show",
+        "sim_status",
+        "sim_logs",
+        "sim_results",
+        "jobs_list",
+        "runs_list",
+        "runs_compare",
+        "runs_best",
+        "hfss_sessions"
+      ]
+    }
+  }
+}

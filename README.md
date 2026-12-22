@@ -195,6 +195,8 @@ Real-HFSS tests carry the `hfss` marker and are skipped unless `--run-hfss` is p
 
 ## Documentation
 
+- [GitHub Pages site](https://tederrf.github.io/TederCLI/)
+- [AI & IDE integrations (Antigravity, VS Code, OpenCode, Kiro)](docs/integrations.md)
 - [Tutorials](docs/tutorials/patch.md)
 - [Desktop GUI](docs/gui.md)
 - [Validation gates](docs/reference/validation.md)

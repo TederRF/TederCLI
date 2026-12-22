@@ -75,6 +75,7 @@ nav:
       - Attach to AEDT: how-to/aedt.md
       - Compare measured data: how-to/measured.md
       - Fix mesh limit: how-to/mesh-limit.md
+      - AI & IDE integrations (MCP): integrations.md
       - Write a family plugin: plugin-sdk.md
   - Reference:
       - CLI: reference/cli.md

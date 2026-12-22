@@ -6,7 +6,6 @@ Run with `pytest --run-hfss` on a licensed machine with no AEDT session already 
 from __future__ import annotations
 
 import pytest
-from hfss_data import meta
 
 from antenna_cli import kb, service
 from antenna_cli.analysis.metrics import compute_metrics
@@ -16,6 +15,7 @@ from antenna_cli.families import get_family
 from antenna_cli.profile import ANS_YS
 from antenna_cli.schemas import BoundaryRecipe, Spec
 from antenna_cli.store import Store
+from hfss_data import meta
 
 pytestmark = pytest.mark.hfss
 GOLDEN = meta("patch_rect_tuned_unconverged")

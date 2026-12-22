@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "tedercli": {
+      "command": "antenna",
+      "args": ["mcp"],
+      "env": {
+        "ANTENNA_HOME": "./.antenna"
+      }
+    }
+  }
+}
