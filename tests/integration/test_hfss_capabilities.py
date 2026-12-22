@@ -1,11 +1,9 @@
-"""Real-HFSS acceptance for F1 (capability probe), F4 (parametric geometry), C3/C10 metrics.
+"""Real-HFSS acceptance for F4 (parametric geometry), C2-C9 capability tests.
 
 Run with `pytest --run-hfss` on a licensed machine with no AEDT session already open.
 """
 
 from __future__ import annotations
-
-import time
 
 import pytest
 from tests.hfss_data import meta
@@ -35,26 +33,6 @@ def _design():
     return get_family("patch-rect").build(
         Spec(freq_ghz=2.45), kb.get_substrate("fr4").to_substrate()
     )
-
-
-def test_capability_probe_and_cache(tmp_path, clean_machine):
-    store = Store(tmp_path / "home")
-    report = service.hfss_capabilities(store, refresh=True)
-    features = {f["feature"] for f in report["features"]}
-    assert features == {
-        "optimetrics_parametric",
-        "optimetrics_optimization",
-        "febi",
-        "pml",
-        "floquet_port",
-        "sbr_plus",
-        "sar",
-    }
-    assert all(f["state"] in {"available", "not_available", "error"} for f in report["features"])
-    assert (store.home / "capabilities.json").is_file()
-    t0 = time.perf_counter()
-    cached = service.hfss_capabilities(store)
-    assert cached["cached"] is True and time.perf_counter() - t0 < 1.0
 
 
 def test_parametric_model_matches_literal_model(tmp_path, clean_machine):
@@ -215,27 +193,3 @@ def test_finite_array_builds_all_ports(tmp_path, clean_machine):
     )
     assert result.n_ports == 4 and result.s_matrix is not None
     assert result.s_matrix.shape[0] == 4
-
-
-def test_sar_scales_with_input_power(tmp_path, clean_machine):
-    """C8-T1: doubling input power doubles peak SAR within 2 %."""
-    from antenna_cli import service
-    from antenna_cli.store import Store
-
-    design_path = tmp_path / "patch.json"
-    design_path.write_text(_design().model_dump_json(), encoding="utf-8")
-    store = Store(tmp_path / "home")
-    peaks = []
-    for power in (1.0, 2.0):
-        res = service.sar_submit(
-            store,
-            design_path,
-            tissue="muscle",
-            distance_mm=5.0,
-            input_power_w=power,
-            timeout=1800,
-        )
-        assert res["job"]["state"] == "done"
-        peaks.append(res["metrics"]["peak_sar_10g_w_kg"])
-    assert peaks[0] and peaks[1]
-    assert abs(peaks[1] / peaks[0] - 2.0) < 0.04

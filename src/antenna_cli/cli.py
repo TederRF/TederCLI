@@ -853,14 +853,6 @@ def hfss_cleanup(ctx: click.Context, yes: bool, all_sessions: bool) -> None:
     emit(ctx, service.hfss_cleanup(_store(ctx), yes=yes, all_sessions=all_sessions))
 
 
-@hfss.command("capabilities")
-@click.option("--refresh", is_flag=True, help="start AEDT and probe again")
-@click.pass_context
-def hfss_capabilities_cmd(ctx: click.Context, refresh: bool) -> None:
-    """Show which licensed HFSS features this install allows (Optimetrics, SBR+, SAR...)."""
-    emit(ctx, service.hfss_capabilities(_store(ctx), refresh=refresh, progress=_progress(ctx)))
-
-
 @hfss.command("sessions")
 @click.pass_context
 def hfss_sessions(ctx: click.Context) -> None:
@@ -906,31 +898,6 @@ def optimize_cmd(
     )
 
 
-@main.command("install")
-@click.option(
-    "--platform",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    required=True,
-    help="STEP/SAT platform model",
-)
-@click.option(
-    "--ffd",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    required=True,
-    help="element far-field .ffd file",
-)
-@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
-@click.pass_context
-def install_cmd(ctx: click.Context, platform: Path, ffd: Path, out: Path) -> None:
-    """Create an SBR+ installed-performance project (needs an SBR+ licence)."""
-    emit(
-        ctx,
-        service.sbr_install(
-            _store(ctx), platform=platform, ffd=ffd, out=out, progress=_progress(ctx)
-        ),
-    )
-
-
 @main.group("array")
 def array_group() -> None:
     """Finite arrays from a solved element."""
@@ -952,43 +919,6 @@ def array_build_cmd(
     )
 
 
-@main.command("sar")
-@click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
-@click.option(
-    "--tissue", type=click.Choice(["muscle", "skin", "fat"]), default="muscle", show_default=True
-)
-@click.option("--distance", type=float, default=5.0, show_default=True, help="mm")
-@click.option("--thickness", type=float, default=20.0, show_default=True, help="mm")
-@click.option("--power", type=float, default=1.0, show_default=True, help="watts")
-@click.option("--no-wait", is_flag=True, help="queue and return immediately")
-@click.pass_context
-def sar_cmd(
-    ctx: click.Context,
-    design_path: Path,
-    tissue: str,
-    distance: float,
-    thickness: float,
-    power: float,
-    no_wait: bool,
-) -> None:
-    """Solve with a flat tissue phantom and report peak 1 g / 10 g SAR.
-
-    Simulation results are not a compliance test.
-    """
-    emit(
-        ctx,
-        service.sar_submit(
-            _store(ctx),
-            design_path,
-            tissue=tissue,
-            distance_mm=distance,
-            thickness_mm=thickness,
-            input_power_w=power,
-            wait=not no_wait,
-        ),
-    )
-
-
 @main.command("sweep")
 @click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
@@ -998,20 +928,12 @@ def sar_cmd(
     required=True,
     help="variable sweep, e.g. acli_scale=0.95:1.05:5 (repeatable)",
 )
-@click.option(
-    "--backend",
-    type=click.Choice(["auto", "hfss", "per-solve"]),
-    default="auto",
-    show_default=True,
-    help="hfss = one Optimetrics session; per-solve = one solve per variation",
-)
 @click.option("--wall-time", type=float, default=3600.0, show_default=True, help="seconds")
 @click.pass_context
 def sweep_cmd(
     ctx: click.Context,
     design_path: Path,
     var_specs: tuple[str, ...],
-    backend: str,
     wall_time: float,
 ) -> None:
     """Solve one design across HFSS variable values."""
@@ -1021,7 +943,6 @@ def sweep_cmd(
             _store(ctx),
             design_path,
             var_specs=list(var_specs),
-            backend=backend,
             wall_time_s=wall_time,
             progress=_progress(ctx),
         ),
@@ -1087,11 +1008,6 @@ def import_gerber_cmd(
 @click.option("--tand-tol", type=float, default=20.0, show_default=True, help="+/- % loss tangent")
 @click.option("--etch", type=float, default=0.025, show_default=True, help="+/- mm edge etch")
 @click.option("--min-yield", type=float, default=0.9, show_default=True, help="0-1")
-@click.option(
-    "--hfss-parametric",
-    is_flag=True,
-    help="run all samples in one Optimetrics session (falls back to per-solve)",
-)
 @click.option("--seed", type=int, default=0, show_default=True)
 @click.option("--wall-time", type=float, default=7200.0, show_default=True, help="seconds")
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="write JSON here")
@@ -1106,7 +1022,6 @@ def yield_cmd(
     tand_tol: float,
     etch: float,
     min_yield: float,
-    hfss_parametric: bool,
     seed: int,
     wall_time: float,
     out: Path | None,
@@ -1125,7 +1040,6 @@ def yield_cmd(
         seed=seed,
         wall_time_s=wall_time,
         out=out,
-        hfss_parametric=hfss_parametric,
         progress=_progress(ctx),
     )
     emit(ctx, {"result": res})

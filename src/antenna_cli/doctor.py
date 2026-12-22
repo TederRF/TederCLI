@@ -249,10 +249,6 @@ def run_doctor(profile: SolverProfile | None = None, *, cwd: Path | None = None)
             )
         )
         hfss["ready"] = False
-    from .engine.capabilities import cached as cached_capabilities
-    from .store import default_home
-
-    hfss["capabilities"] = cached_capabilities(default_home(), profile) or {}
     hfss["profiles"] = profile_statuses()
     hfss["limits"] = {
         "max_volume_elements": profile.max_volume_elements,

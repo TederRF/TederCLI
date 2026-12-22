@@ -310,10 +310,6 @@ def build_server(home: Path) -> Any:
             allow_failing=allow_failing,
         )
 
-    def hfss_capabilities(refresh: bool = False) -> dict[str, Any]:
-        """Probe licensed HFSS features (Optimetrics, FE-BI, PML, Floquet, SBR+, SAR); cached per AEDT version."""
-        return service.hfss_capabilities(store, refresh=refresh)
-
     def hfss_sessions() -> dict[str, Any]:
         """Running AEDT sessions: pid, gRPC port, Student flag, version, and the run that owns it (if any)."""
         return service.hfss_sessions(store)
@@ -354,7 +350,6 @@ def build_server(home: Path) -> Any:
         bench_start,
         task_status,
         export_fab,
-        hfss_capabilities,
         hfss_sessions,
         hfss_cleanup,
     ):

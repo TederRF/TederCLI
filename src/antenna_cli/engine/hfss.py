@@ -211,12 +211,10 @@ class HfssSolver:
         self,
         profile: SolverProfile | None = None,
         parametric: bool = False,
-        solution_type: str = "Modal",
     ) -> None:
         self.profile = profile or resolve_profile()
-        #: F4: write geometry/substrate as HFSS variables so Optimetrics can vary them.
+        #: F4: write geometry/substrate as HFSS variables.
         self.parametric = parametric
-        self.solution_type = solution_type
 
     def _set_variables(self, hfss: Any, design: Design) -> None:
         for name, value in variable_values(design).items():
@@ -258,7 +256,7 @@ class HfssSolver:
             app = Hfss(
                 project=str(project),
                 design=DESIGN_NAME,
-                solution_type=self.solution_type,
+                solution_type="Modal",
                 non_graphical=attach_ng if attach_pid else True,
                 new_desktop=not attach_pid,
                 aedt_process_id=int(attach_pid) if attach_pid else None,
@@ -780,11 +778,6 @@ class HfssSolver:
                 from ..analysis.nport import read_touchstone_n
 
                 _, s_matrix = read_touchstone_n(run_dir / native, n_ports)
-            sar = None
-            if design.phantom:
-                from .sar import extract_peak_sar
-
-                sar = extract_peak_sar(hfss, design, log)
             t_s11 = time.perf_counter()
             mesh, delta = self.stats(hfss, run_dir, log)
             t_stats = time.perf_counter()
@@ -811,7 +804,6 @@ class HfssSolver:
                 axial_ratio_db=ar,
                 n_ports=n_ports,
                 s_matrix=s_matrix,
-                sar=sar,
                 directivity_dbi=summary.get("directivity_dbi"),
                 realized_gain_dbi=summary.get("realized_gain_dbi"),
                 total_efficiency=summary.get("total_efficiency"),
@@ -860,7 +852,6 @@ def result_to_json(res: SolveResult) -> dict[str, Any]:
         "n_ports": res.n_ports,
         "s_matrix_re": None if res.s_matrix is None else res.s_matrix.real.tolist(),
         "s_matrix_im": None if res.s_matrix is None else res.s_matrix.imag.tolist(),
-        "sar": res.sar,
         "farfield": res.farfield,
         "notes": res.notes,
     }
@@ -890,7 +881,6 @@ def result_from_json(d: dict[str, Any]) -> SolveResult:
             if d.get("s_matrix_re") is not None
             else None
         ),
-        sar=d.get("sar"),
         farfield=d.get("farfield"),
         notes=list(d.get("notes") or []),
     )

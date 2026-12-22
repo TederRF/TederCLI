@@ -631,14 +631,11 @@ def sweep(
     design_path: Path,
     *,
     var_specs: list[str],
-    backend: str = "auto",
     wall_time_s: float = 3600.0,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Solve a design across HFSS variable values.
+    """Solve a design across HFSS variable values, one solve per variation.
 
-    `backend="hfss"` uses one Optimetrics session, `"per-solve"` solves each variation
-    separately, and `"auto"` uses Optimetrics when the cached capability probe found it.
     Every variation is stored as its own run with `params["hfss_vars"]`.
     """
     from . import design as design_mod
@@ -657,39 +654,6 @@ def sweep(
     combos = parametric.combinations(*parsed)
     session = new_id()
     say = progress or (lambda _m: None)
-    if backend in {"auto", "hfss"}:
-        from .engine import capabilities as caps
-        from .profile import resolve_profile
-
-        profile = resolve_profile()
-        available = caps.status(store.home, profile, "optimetrics_parametric") == "available"
-        if backend == "hfss" and not available:
-            raise invalid(
-                "Optimetrics is not available on this AEDT install "
-                "(run `antenna hfss capabilities --refresh`)",
-                "FEATURE_NOT_LICENSED",
-            )
-        if available:
-            from .engine.optimetrics_sweep import run_variations
-
-            opt_values = {name: list(vals) for name, vals in parsed}
-            opt_rows = run_variations(
-                store,
-                design,
-                opt_values,
-                profile=profile,
-                session=session,
-                log=say,
-            )
-            return {
-                "design": design.name,
-                "family": design.family,
-                "backend": "hfss",
-                "requested": {k: v for k, v in parsed},
-                "variations": opt_rows,
-                "completed": sum(1 for r in opt_rows if r["state"] == "done"),
-                "note": "one Optimetrics session for all variations",
-            }
     deadline = time.time() + wall_time_s
     rows: list[dict[str, Any]] = []
     reuse = _DesktopReuse("hfss", say)
@@ -738,29 +702,6 @@ def sweep(
     }
 
 
-def sbr_install(
-    store: Store,
-    *,
-    platform: Path,
-    ffd: Path,
-    out: Path,
-    progress: Callable[[str], None] | None = None,
-) -> dict[str, Any]:
-    """Create an SBR+ installed-performance project (licence-gated)."""
-    from .engine import capabilities as caps
-    from .engine.sbr import installed_performance
-    from .profile import resolve_profile
-
-    profile = resolve_profile()
-    caps.require(
-        store.home,
-        profile,
-        "sbr_plus",
-        run_probe=lambda: caps.probe_now(store.home, profile, log=progress),
-    )
-    return installed_performance(platform=platform, ffd=ffd, out=out, profile=profile, log=progress)
-
-
 def array_build(
     store: Store,
     run_id: str,
@@ -789,41 +730,6 @@ def array_build(
         "design": str(target),
         "metadata": arrays_mod.metadata(design),
     }
-
-
-def sar_submit(
-    store: Store,
-    design_path: Path,
-    *,
-    tissue: str = "muscle",
-    distance_mm: float = 5.0,
-    thickness_mm: float = 20.0,
-    input_power_w: float = 1.0,
-    wait: bool = True,
-    timeout: float = 3600.0,
-) -> dict[str, Any]:
-    """Solve a design with a flat tissue phantom and report peak SAR at the given power."""
-    from .schemas import Phantom
-
-    design = design_mod.load_design(design_path)
-    design = design.model_copy(
-        update={
-            "phantom": Phantom(
-                tissue=tissue,
-                distance_mm=distance_mm,
-                thickness_mm=thickness_mm,
-                input_power_w=input_power_w,
-            )
-        }
-    )
-    job_id = design_mod.submit(store, design, engine="hfss")
-    if not wait:
-        return {"job": store.get_job(job_id), "state": "queued"}
-    job = wait_for_job(store, job_id, timeout=timeout)
-    result = sim_results(store, job_id) if job["state"] == "done" else {"job": job}
-    assert design.phantom is not None
-    result["phantom"] = design.phantom.model_dump(mode="json")
-    return result
 
 
 def import_gerber(
@@ -878,7 +784,6 @@ def yield_study(
     seed: int = 0,
     wall_time_s: float = 7200.0,
     out: Path | None = None,
-    hfss_parametric: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Monte Carlo (Latin hypercube) tolerance study of a design file or a completed run.
@@ -903,7 +808,6 @@ def yield_study(
         min_yield=min_yield,
         seed=seed,
         wall_time_s=wall_time_s,
-        hfss_parametric=hfss_parametric,
         progress=progress,
     )
     if run_dir is not None:
@@ -1327,21 +1231,6 @@ def create(
     write_report(out / "REPORT.md", summary, result.best_design, result.verdict, result.metrics)
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     return summary
-
-
-def hfss_capabilities(
-    store: Store, *, refresh: bool = False, progress: Callable[[str], None] | None = None
-) -> dict[str, Any]:
-    """Probe and cache the licensed HFSS features; `refresh` starts AEDT again."""
-    from .engine import capabilities as caps
-    from .profile import resolve_profile
-
-    profile = resolve_profile()
-    if not refresh:
-        hit = caps.cached(store.home, profile)
-        if hit is not None:
-            return {**hit, "cached": True, "profile": profile.name}
-    return {**caps.probe_now(store.home, profile, log=progress), "cached": False}
 
 
 def hfss_sessions(store: Store) -> dict[str, Any]:

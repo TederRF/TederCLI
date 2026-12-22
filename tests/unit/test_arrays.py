@@ -1,4 +1,4 @@
-"""C6 finite-array geometry and C8 phantom schema (solver-free)."""
+"""C6 finite-array geometry (solver-free)."""
 
 import pytest
 
@@ -6,7 +6,7 @@ from antenna_cli import kb
 from antenna_cli.arrays import build_array, parse_grid, scan_phases
 from antenna_cli.drc import check_design
 from antenna_cli.families import get_family
-from antenna_cli.schemas import Phantom, Spec
+from antenna_cli.schemas import Spec
 
 FR4 = kb.get_substrate("fr4").to_substrate()
 
@@ -36,8 +36,3 @@ def test_scan_phases_progress_for_four_elements():
     phases = scan_phases(61.2, 2.45, 20.0, 4)
     assert len(phases) == 4 and phases[0] == 0 and phases[1] < 0
     assert phases[2] == pytest.approx(2 * phases[1])
-
-
-def test_phantom_schema():
-    p = Phantom(tissue="fat", distance_mm=2, thickness_mm=10, input_power_w=0.5)
-    assert p.model_dump()["tissue"] == "fat"

@@ -1,50 +1,14 @@
-"""F1 capability cache/refusal and F2 schema v2 (ports, lumped elements, boundary)."""
-
-import json
+"""F2 schema v2: ports, lumped elements, boundary recipes."""
 
 import pytest
 
 from antenna_cli import kb
 from antenna_cli.drc import check_design
-from antenna_cli.engine import capabilities as caps
 from antenna_cli.errors import AntennaError
 from antenna_cli.families import get_family
-from antenna_cli.profile import ANS_YS
 from antenna_cli.schemas import BoundaryRecipe, LumpedElement, PolygonModel, Port, Spec
 
 FR4 = kb.get_substrate("fr4").to_substrate()
-
-
-def test_capability_cache_round_trip_and_require(tmp_path):
-    report = {
-        "features": [
-            {"feature": "febi", "state": "available", "detail": ""},
-            {"feature": "sbr_plus", "state": "not_available", "detail": "licence"},
-        ]
-    }
-    caps.store_cache(tmp_path, ANS_YS, report)
-    assert caps.status(tmp_path, ANS_YS, "febi") == "available"
-    assert caps.status(tmp_path, ANS_YS, "sbr_plus") == "not_available"
-    assert caps.require(tmp_path, ANS_YS, "febi", run_probe=lambda: None) == "available"
-    with pytest.raises(AntennaError) as e:
-        caps.require(tmp_path, ANS_YS, "sbr_plus", run_probe=lambda: None)
-    assert e.value.subcode == "FEATURE_NOT_LICENSED"
-    assert json.loads((tmp_path / caps.CACHE_FILE).read_text())[caps.cache_key(ANS_YS)]
-
-
-def test_require_probes_once_when_cache_is_empty(tmp_path):
-    calls = []
-
-    def probe():
-        calls.append(1)
-        return caps.store_cache(
-            tmp_path,
-            ANS_YS,
-            {"features": [{"feature": "pml", "state": "available", "detail": ""}]},
-        )
-
-    assert caps.require(tmp_path, ANS_YS, "pml", run_probe=probe) == "available"
-    assert len(calls) == 1
 
 
 def _design():

@@ -195,8 +195,6 @@ def process_job(store: Store, job: dict[str, Any]) -> JobState:
             front_to_back_db=result.front_to_back_db,
             hpbw_e_deg=result.hpbw_e_deg,
             hpbw_h_deg=result.hpbw_h_deg,
-            peak_sar_1g_w_kg=(result.sar or {}).get("peak_sar_1g_w_kg"),
-            peak_sar_10g_w_kg=(result.sar or {}).get("peak_sar_10g_w_kg"),
             isolation_db=(
                 nport_metrics(result.freq_ghz, result.s_matrix, design.spec.band_ghz())[
                     "isolation_db"

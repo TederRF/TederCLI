@@ -125,15 +125,6 @@ class LumpedElement(_Strict):
     states: dict[str, dict[str, float]] = Field(default_factory=dict)
 
 
-class Phantom(_Strict):
-    """Flat tissue phantom for SAR studies (C8)."""
-
-    tissue: Literal["muscle", "skin", "fat"] = "muscle"
-    distance_mm: float = Field(default=5.0, ge=0.0)
-    thickness_mm: float = Field(default=20.0, gt=0.0)
-    input_power_w: float = Field(default=1.0, gt=0.0)
-
-
 class BoundaryRecipe(_Strict):
     """How the HFSS air region and any symmetry are built."""
 
@@ -163,7 +154,6 @@ class Design(_Strict):
     ports: list[Port] = Field(default_factory=list)
     lumped: list[LumpedElement] = Field(default_factory=list)
     boundary: BoundaryRecipe = Field(default_factory=BoundaryRecipe)
-    phantom: Phantom | None = None
     vias: list[Via] = Field(default_factory=list)
     spec: Spec
     # Build inputs and derived dimensions. `scale` and `match` are the two tuning knobs.
@@ -208,8 +198,6 @@ class Metrics(_Strict):
     hpbw_e_deg: float | None = None
     hpbw_h_deg: float | None = None
     isolation_db: float | None = None
-    peak_sar_1g_w_kg: float | None = None
-    peak_sar_10g_w_kg: float | None = None
 
 
 class Check(_Strict):

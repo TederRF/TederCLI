@@ -78,7 +78,7 @@ markers = [
 
 [tool.coverage.run]
 source = ["antenna_cli"]
-omit = ["*/mcp_server.py", "*/gui/app.py", "*/gui/__init__.py", "*/engine/hfss_runner.py", "*/engine/sbr.py", "*/engine/sar.py", "*/engine/optimetrics_sweep.py", "*/engine/optimetrics_samples.py", "*/engine/capabilities.py"]
+omit = ["*/mcp_server.py", "*/gui/app.py", "*/gui/__init__.py", "*/engine/hfss_runner.py"]
 
 [tool.coverage.report]
 fail_under = 85

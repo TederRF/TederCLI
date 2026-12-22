@@ -1,4 +1,4 @@
-"""HFSS design variables for parametric solves (Optimetrics).
+"""HFSS variable names and per-solve equivalents for `antenna sweep`.
 
 Names are unitless variables: `acli_scale` about the feed point, `acli_er`, `acli_tand`,
 `acli_h`. Geometry expressions keep the nominal model identical at scale = 1.

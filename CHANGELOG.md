@@ -5,6 +5,13 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Removed the F1 capability probe (`antenna hfss capabilities`) and the Optimetrics
+  backends. The probe hung AEDT 2024 R1 on its first optimetrics check. `antenna sweep`
+  now always uses one HFSS solve per variation; `yield` has no `--hfss-parametric` mode.
+- SAR (`antenna sar`) and SBR+ (`antenna install`) are unavailable in this release. Their
+  modules and tests were removed rather than shipping unverified solver paths.
+
 ### Added
 - `antenna hfss capabilities`: probes Optimetrics, FE-BI, PML, Floquet ports, SBR+ and
   SAR once per AEDT version and caches the result. Licence-gated commands can refuse with
