@@ -738,6 +738,29 @@ def sweep(
     }
 
 
+def sbr_install(
+    store: Store,
+    *,
+    platform: Path,
+    ffd: Path,
+    out: Path,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Create an SBR+ installed-performance project (licence-gated)."""
+    from .engine import capabilities as caps
+    from .engine.sbr import installed_performance
+    from .profile import resolve_profile
+
+    profile = resolve_profile()
+    caps.require(
+        store.home,
+        profile,
+        "sbr_plus",
+        run_probe=lambda: caps.probe_now(store.home, profile, log=progress),
+    )
+    return installed_performance(platform=platform, ffd=ffd, out=out, profile=profile, log=progress)
+
+
 def array_build(
     store: Store,
     run_id: str,

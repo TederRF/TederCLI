@@ -208,10 +208,16 @@ def _error_text(app: Any, messages: dict[str, list[str]]) -> str:
 class HfssSolver:
     """Builds, validates, solves and extracts one design. Runs inside the runner process."""
 
-    def __init__(self, profile: SolverProfile | None = None, parametric: bool = False) -> None:
+    def __init__(
+        self,
+        profile: SolverProfile | None = None,
+        parametric: bool = False,
+        solution_type: str = "Modal",
+    ) -> None:
         self.profile = profile or resolve_profile()
         #: F4: write geometry/substrate as HFSS variables so Optimetrics can vary them.
         self.parametric = parametric
+        self.solution_type = solution_type
 
     def _set_variables(self, hfss: Any, design: Design) -> None:
         for name, value in variable_values(design).items():
@@ -253,7 +259,7 @@ class HfssSolver:
             app = Hfss(
                 project=str(project),
                 design=DESIGN_NAME,
-                solution_type="Modal",
+                solution_type=self.solution_type,
                 non_graphical=attach_ng if attach_pid else True,
                 new_desktop=not attach_pid,
                 aedt_process_id=int(attach_pid) if attach_pid else None,

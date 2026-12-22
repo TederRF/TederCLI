@@ -34,7 +34,7 @@ tests may use geometry, schemas and recorded HFSS files; no fake engine and no m
 | C7 | `mimo-patch-2` (two patch elements, spacing knob); isolation, ECC from S-parameters (Blanch, Electron. Lett. 39(9), 2003) and patterns, TARC; spec `isolation_min_db`, `ecc_max` | C7-T1: 0.5 lambda spacing, |S21| < -15 dB, ECC < 0.1, pattern/S-param ECC agree within 0.05 | P5 family + N-port; pending real HFSS |
 | C6 | Finite arrays from 3D components, phased ports, Floquet unit cell, active reflection, mesh refusal | C6-T1 (full licence): 1x4 patch, 0.5 lambda, realized gain +4.5-7 dB, scanned beam within 3 deg at 20 deg; C6-T2: unit-cell active S11 within 2 dB of finite-array centre element | P5 geometry + ports; scan weighting pending |
 | C8 | Near-field rectangle, tissue phantoms (IT'IS), `sar_setup`, 1 g/10 g peak SAR at stated power | C8-T1: SAR doubles within 2 % when power doubles; C8-T2: 10 g SAR at 1 W reported with mass and power | P6 phantom + SAR; pending real HFSS |
-| C11 | SBR+ installed performance, only if F1 finds it | C11-T1: patch on 1 m PEC plate, installed broadside gain within 1 dB needs FFD export + SBR+ licence |
+| C11 | SBR+ installed performance, only if F1 finds it licence-gated project builder |
 | P7 | Hardening: full `--run-hfss --cov` >= 85 %, docs and upgrade notes per feature, release checklist | Release 1.0 | P7 |
 
 Dependencies: F1 gates C1/C8/C11; F4 before C1; F2 + F3 before C2/C5/C6/C7; C3 before

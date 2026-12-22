@@ -906,6 +906,31 @@ def optimize_cmd(
     )
 
 
+@main.command("install")
+@click.option(
+    "--platform",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="STEP/SAT platform model",
+)
+@click.option(
+    "--ffd",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    required=True,
+    help="element far-field .ffd file",
+)
+@click.option("--out", type=click.Path(dir_okay=False, path_type=Path), required=True)
+@click.pass_context
+def install_cmd(ctx: click.Context, platform: Path, ffd: Path, out: Path) -> None:
+    """Create an SBR+ installed-performance project (needs an SBR+ licence)."""
+    emit(
+        ctx,
+        service.sbr_install(
+            _store(ctx), platform=platform, ffd=ffd, out=out, progress=_progress(ctx)
+        ),
+    )
+
+
 @main.group("array")
 def array_group() -> None:
     """Finite arrays from a solved element."""
