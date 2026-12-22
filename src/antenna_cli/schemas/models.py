@@ -225,6 +225,14 @@ class JobState(StrEnum):
 
 
 ValidationStatus = Literal["pass", "fail", "warn", "not_run", "skipped"]
+EvidenceTier = Literal[
+    "unverified",
+    "replayed_hfss",
+    "open_em",
+    "hfss_coarse",
+    "hfss_verified",
+    "vna_measured",
+]
 
 
 class GateCheck(_Strict):
@@ -256,6 +264,7 @@ class ValidationReport(_Strict):
     warnings: list[str] = Field(default_factory=list)
     engine: str
     simulated: bool
+    evidence_tier: EvidenceTier | None = None
 
 
 class ArtifactHash(_Strict):

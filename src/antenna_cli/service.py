@@ -84,6 +84,48 @@ def doctor() -> dict[str, Any]:
     return run_doctor()
 
 
+def demo(out: Path) -> dict[str, Any]:
+    """Create a zero-license pre-solve demo bundle for researchers and students."""
+    spec = Spec(
+        freq_ghz=2.45,
+        bandwidth_mhz=100.0,
+        size_mm=(60.0, 60.0),
+        substrate="fr4",
+        type="patch-rect",
+    )
+    bundle = design_mod.create_design(
+        spec,
+        family_id="patch-rect",
+        profile=resolve_profile(),
+    )
+    out.mkdir(parents=True, exist_ok=True)
+    design_path = out / "design.json"
+    validation_path = out / "validation.json"
+    readme_path = out / "README.md"
+    design_mod.save_design(bundle.design, design_path)
+    report = validation_mod.design_report(bundle.design, resolve_profile())
+    report = report.model_copy(update={"evidence_tier": "unverified"})
+    validation_path.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    readme_path.write_text(
+        "# TederCLI Demo Bundle (Pre-Solve Only)\n\n"
+        "Generated without launching Ansys HFSS (`evidence_tier: unverified`).\n"
+        "Fabrication export is disabled until a real HFSS solve passes.\n\n"
+        "Next commands:\n"
+        "- `antenna design validate design.json`\n"
+        "- `antenna explain patch-rect --freq 2.45`\n"
+        "- `antenna sim submit design.json --wait` (requires licensed Windows HFSS)\n",
+        encoding="utf-8",
+    )
+    return {
+        "out": str(out),
+        "family": bundle.design.family,
+        "evidence_tier": "unverified",
+        "simulated": False,
+        "files": [str(design_path), str(validation_path), str(readme_path)],
+        "validation_overall": report.overall,
+    }
+
+
 def kb_list(kind: str) -> dict[str, Any]:
     return {
         "kind": kind,

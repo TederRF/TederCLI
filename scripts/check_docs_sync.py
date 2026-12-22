@@ -21,6 +21,7 @@ REQUIRED_CLI_COMMANDS = (
     "run",
     "watch",
     "doctor",
+    "demo",
     "schema",
     "explain",
     "recommend",

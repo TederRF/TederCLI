@@ -26,6 +26,7 @@ antenna [--json] [--home PATH] [--profile student|ansys] [--no-cache]
 | `run` | Design → tune → validate → report (`--dry-run`, `--config`, `--farfield/--no-farfield`) |
 | `watch` | Re-run DRC/preview on project-file changes (`--solve` to solve) |
 | `doctor` | Environment, package, active HFSS install, and session checks |
+| `demo` | Create a zero-license pre-solve demo bundle (no Ansys HFSS required) |
 | `schema` | Print JSON Schemas for public data models |
 | `explain <type>` | Principle, sizing, expected performance, HFSS recipe, and evidence for an antenna type |
 | `recommend` | Ranked type/substrate candidates with reasons |

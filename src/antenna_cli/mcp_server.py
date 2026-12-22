@@ -236,8 +236,11 @@ def build_server(home: Path) -> Any:
         role: str | None = None,
         max_iter: int = 8,
         export_fab: bool = False,
+        wall_time_s: float = 3600.0,
     ) -> dict[str, Any]:
         """Start the one-shot pipeline (image -> design -> tune -> report) in the background. Poll task_status."""
+        if not 1 <= max_iter <= 50:
+            raise invalid("max_iter must be between 1 and 50", "BUDGET_EXCEEDED")
         args = [
             "create",
             "--freq",
@@ -246,6 +249,8 @@ def build_server(home: Path) -> Any:
             out_dir,
             "--max-iter",
             str(max_iter),
+            "--wall-time",
+            str(wall_time_s),
         ]
         if image_path:
             args += ["--image", image_path]
@@ -258,15 +263,45 @@ def build_server(home: Path) -> Any:
             args.append("--export-fab")
         return _launch(store.home, args, Path(out_dir))
 
-    def tune_start(design_path: str, max_iter: int = 8) -> dict[str, Any]:
-        """Start tuning a design in the background. Poll task_status with the returned task folder."""
+    def tune_start(
+        design_path: str,
+        max_iter: int = 8,
+        wall_time_s: float = 3600.0,
+        farfield: bool = False,
+    ) -> dict[str, Any]:
+        """Start tuning a design in the background (max_iter 1..50). Poll task_status with the returned task folder."""
+        if not 1 <= max_iter <= 50:
+            raise invalid("max_iter must be between 1 and 50", "BUDGET_EXCEEDED")
         out = tasks_root / f"tune-{new_id()}"
-        return _launch(store.home, ["tune", design_path, "--max-iter", str(max_iter)], out)
+        args = [
+            "tune",
+            design_path,
+            "--max-iter",
+            str(max_iter),
+            "--wall-time",
+            str(wall_time_s),
+        ]
+        if farfield:
+            args.append("--farfield")
+        return _launch(store.home, args, out)
 
-    def sweep_start(design_path: str, variables: list[str]) -> dict[str, Any]:
+    def sweep_start(
+        design_path: str, variables: list[str], wall_time_s: float = 3600.0
+    ) -> dict[str, Any]:
         """Start a variable sweep of a design in the background (variables like acli_scale=0.95:1.05:5). Poll task_status."""
+        from .engine import parametric
+
+        if not variables:
+            raise invalid("at least one variable sweep is required", "BAD_SWEEP")
+        parsed = [parametric.parse_sweep(v) for v in variables]
+        total = len(parametric.combinations(*parsed))
+        if total > 50:
+            raise invalid(
+                f"sweep has {total} variations; cap is 50 per MCP call",
+                "BUDGET_EXCEEDED",
+            )
         out = tasks_root / f"sweep-{new_id()}"
-        args = ["sweep", design_path]
+        args = ["sweep", design_path, "--wall-time", str(wall_time_s)]
         for var in variables:
             args += ["--var", var]
         return _launch(store.home, args, out)
@@ -347,9 +382,41 @@ def build_server(home: Path) -> Any:
         """
         return service.hfss_cleanup(store, yes=confirm, all_sessions=False)
 
+    def schema_dump() -> dict[str, Any]:
+        """Return JSON Schemas for Spec, Design, Metrics, Verdict, ValidationReport and RunManifest."""
+        return service.schema_dump()
+
+    def families_test(
+        family_id: str, freq_ghz: float = 2.45, substrate: str = "fr4"
+    ) -> dict[str, Any]:
+        """Run the six type-pack self-checks (SDK, geometry, DRC, mesh) for a family."""
+        return service.family_test(family_id, freq_ghz=freq_ghz, substrate=substrate)
+
+    def validate_design(design_path: str) -> dict[str, Any]:
+        """Run pre-solve evidence gates on a design file (no AEDT launch)."""
+        return service.validate_design(Path(design_path))
+
+    def validate_run(run_id: str) -> dict[str, Any]:
+        """Run five-gate evidence validation and manifest check on a completed run."""
+        return service.validate_run(store, run_id)
+
+    def manifest_verify(run_id: str) -> dict[str, Any]:
+        """Return a run manifest and verify SHA-256 hashes of all stored artifacts."""
+        return service.manifest_for_run(store, run_id)
+
+    def compare_measured(run_id: str, measured_path: str) -> dict[str, Any]:
+        """Compare a simulated run against a measured VNA Touchstone .s1p file."""
+        return service.compare_measured(store, run_id, Path(measured_path))
+
+    def report_run(run_id: str, out_path: str) -> dict[str, Any]:
+        """Write a standalone Markdown evidence report for a stored run."""
+        return service.report_for_run(store, run_id, Path(out_path))
+
     for fn in (
         doctor,
+        schema_dump,
         families_list,
+        families_test,
         kb_list,
         kb_show,
         explain,
@@ -359,6 +426,11 @@ def build_server(home: Path) -> Any:
         design_new,
         design_validate,
         design_show,
+        validate_design,
+        validate_run,
+        manifest_verify,
+        compare_measured,
+        report_run,
         sim_submit,
         sim_status,
         sim_logs,

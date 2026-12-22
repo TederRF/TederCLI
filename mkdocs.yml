@@ -70,6 +70,7 @@ nav:
   - Tutorials:
       - 2.45 GHz patch from zero: tutorials/patch.md
       - Image to antenna: tutorials/image.md
+      - Researcher guide: researcher-guide.md
   - How-to:
       - Desktop GUI: gui.md
       - Attach to AEDT: how-to/aedt.md

@@ -1,8 +1,6 @@
 name: hfss
-# Real HFSS solves. They need a licensed Ansys install, so they run only on a self-hosted
-# Windows runner labelled `hfss`, and never on pull requests (a fork could otherwise run
-# code on the licensed machine). Start it by hand, or uncomment the schedule once the
-# runner is set up.
+# Real HFSS solves. Run directly on a native licensed Windows workstation (no VM required),
+# labelled `hfss`, and never on pull requests (a fork could otherwise run code on the machine).
 on:
   workflow_dispatch:
     inputs:

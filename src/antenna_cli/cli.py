@@ -237,6 +237,20 @@ def schema_cmd(ctx: click.Context) -> None:
 
 
 @main.command()
+@click.option(
+    "--out",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=Path("tedercli-demo"),
+    show_default=True,
+    help="output folder for the zero-license demo bundle",
+)
+@click.pass_context
+def demo(ctx: click.Context, out: Path) -> None:
+    """Create a zero-license pre-solve demo bundle (no Ansys HFSS required)."""
+    emit(ctx, service.demo(out))
+
+
+@main.command()
 @spec_options
 @click.option("--name", default="antenna", help="project name")
 @click.option("--family", default="auto", help="family id, or auto")
