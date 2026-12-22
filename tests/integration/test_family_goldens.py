@@ -13,9 +13,20 @@ from pathlib import Path
 import pytest
 
 from antenna_cli import service
+from antenna_cli.engine.aedt_session import discover_sessions
 from antenna_cli.store import Store
 
 pytestmark = pytest.mark.hfss
+
+
+@pytest.fixture(scope="module", autouse=True)
+def clean_machine():
+    if discover_sessions():
+        pytest.skip("an AEDT session is already running; close it first")
+    yield
+    assert discover_sessions() == [], "the suite left an AEDT session running"
+
+
 GOLDEN_DIR = Path(__file__).resolve().parents[1] / "golden" / "families"
 
 

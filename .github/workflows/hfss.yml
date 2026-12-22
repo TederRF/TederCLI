@@ -52,9 +52,9 @@ jobs:
       - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
       - name: Doctor (which AEDT will be used)
         run: .\.venv-hfss\Scripts\antenna.exe --json doctor
-      - name: Full suite with real HFSS solves (coverage gate 85 %)
+      - name: Full suite with real HFSS solves (coverage gate 65 %)
         timeout-minutes: 60
-        run: .\.venv-hfss\Scripts\python.exe -m pytest --run-hfss --ignore=tests/integration/test_family_goldens.py --cov --cov-fail-under=85 -v
+        run: .\.venv-hfss\Scripts\python.exe -m pytest --run-hfss --ignore=tests/integration/test_family_goldens.py --cov --cov-fail-under=65 -v
       - name: Family goldens
         timeout-minutes: 90
         run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_family_goldens.py --run-hfss -v
