@@ -855,6 +855,7 @@ def yield_study(
     seed: int = 0,
     wall_time_s: float = 7200.0,
     out: Path | None = None,
+    hfss_parametric: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Monte Carlo (Latin hypercube) tolerance study of a design file or a completed run.
@@ -879,6 +880,7 @@ def yield_study(
         min_yield=min_yield,
         seed=seed,
         wall_time_s=wall_time_s,
+        hfss_parametric=hfss_parametric,
         progress=progress,
     )
     if run_dir is not None:

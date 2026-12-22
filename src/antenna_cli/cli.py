@@ -1062,6 +1062,11 @@ def import_gerber_cmd(
 @click.option("--tand-tol", type=float, default=20.0, show_default=True, help="+/- % loss tangent")
 @click.option("--etch", type=float, default=0.025, show_default=True, help="+/- mm edge etch")
 @click.option("--min-yield", type=float, default=0.9, show_default=True, help="0-1")
+@click.option(
+    "--hfss-parametric",
+    is_flag=True,
+    help="run all samples in one Optimetrics session (falls back to per-solve)",
+)
 @click.option("--seed", type=int, default=0, show_default=True)
 @click.option("--wall-time", type=float, default=7200.0, show_default=True, help="seconds")
 @click.option("--out", type=click.Path(dir_okay=False, path_type=Path), help="write JSON here")
@@ -1076,6 +1081,7 @@ def yield_cmd(
     tand_tol: float,
     etch: float,
     min_yield: float,
+    hfss_parametric: bool,
     seed: int,
     wall_time: float,
     out: Path | None,
@@ -1094,6 +1100,7 @@ def yield_cmd(
         seed=seed,
         wall_time_s=wall_time,
         out=out,
+        hfss_parametric=hfss_parametric,
         progress=_progress(ctx),
     )
     emit(ctx, {"result": res})

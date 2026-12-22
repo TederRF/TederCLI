@@ -129,9 +129,14 @@ def run_yield_study(
     seed: int = 0,
     wall_time_s: float = 7200.0,
     profile: SolverProfile | None = None,
+    hfss_parametric: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """Solve `samples` manufacturing variants of `design`; return yield and spreads."""
+    """Solve `samples` manufacturing variants of `design`; return yield and spreads.
+
+    `hfss_parametric` runs one Optimetrics setup per sample in a single AEDT session
+    when the licence allows it, and falls back to per-solve runs otherwise.
+    """
     if not 0 < min_yield <= 1:
         raise invalid("min_yield must be in (0, 1]", "BAD_MIN_YIELD")
     tol = tolerances or Tolerances()
@@ -142,10 +147,63 @@ def run_yield_study(
     deadline = time.time() + wall_time_s
     points = latin_hypercube(samples, 4, seed)
     rows: list[dict[str, Any]] = []
+    backend = "per-solve"
+    if hfss_parametric and engine == "hfss":
+        from .engine import capabilities as caps
+        from .engine.optimetrics_samples import run_samples
+        from .engine.parametric import ER, TAND, H
+
+        if caps.status(store.home, profile, "optimetrics_parametric") == "available":
+            designs = [perturb(design, x, tol, i) for i, x in enumerate(points)]
+            samples_vars = [
+                {
+                    ER: float(d.substrate.er),
+                    H: float(d.substrate.h_mm),
+                    TAND: float(d.substrate.tand),
+                }
+                for d in designs
+            ]
+            opt_rows = run_samples(
+                store,
+                design,
+                samples_vars,
+                profile=profile,
+                session=session,
+                designs=designs,
+                log=say,
+            )
+            for i, (x, cand, opt) in enumerate(zip(points, designs, opt_rows, strict=True)):
+                opt_row: dict[str, Any] = {
+                    "sample": i,
+                    "er": round(float(cand.substrate.er), 5),
+                    "h_mm": round(float(cand.substrate.h_mm), 5),
+                    "tand": round(float(cand.substrate.tand), 6),
+                    "etch_mm": round(float(x[3] * tol.etch_mm), 5),
+                    "status": "done" if opt["state"] == "done" else "failed",
+                    "run_id": opt.get("run_id"),
+                }
+                if opt["state"] == "done" and opt.get("run_id"):
+                    freq, s11 = read_touchstone(store.run_dir_for(opt["run_id"]) / "results.s1p")
+                    opt_row.update(
+                        f0_ghz=opt["f0_ghz"],
+                        s11_at_target_db=round(
+                            float(np.interp(spec.freq_ghz, freq, s11_db(s11))), 3
+                        ),
+                        bandwidth_mhz=opt["bandwidth_mhz"],
+                        passed=opt["passed"],
+                    )
+                else:
+                    opt_row["reason"] = opt.get("error", "optimetrics")
+                rows.append(opt_row)
+            backend = "hfss"
+        else:
+            say("Optimetrics is not available; falling back to one solve per sample")
     reuse = _DesktopReuse(engine, say)
     reuse.start()
     try:
         for i, x in enumerate(points):
+            if backend == "hfss":
+                break
             if time.time() > deadline:
                 say("wall-time budget exhausted; stopping the study")
                 break
@@ -204,6 +262,7 @@ def run_yield_study(
         "design": design.name,
         "family": design.family,
         "engine": engine,
+        "backend": backend,
         "simulated": engine == "hfss",
         "method": "Latin hypercube over er, h, tan(delta) and etch; nominal geometry kept",
         "seed": seed,
