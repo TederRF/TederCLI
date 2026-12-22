@@ -128,10 +128,3 @@ class _Antipodal(Family):
 class AntipodalDipole(_Antipodal):
     id: ClassVar[str] = "dipole-printed"
     type_id: ClassVar[str] = "dipole-printed"
-
-
-class AntipodalBowtie(_Antipodal):
-    id: ClassVar[str] = "bowtie"
-    type_id: ClassVar[str] = "bowtie"
-    ARM_K: ClassVar[float] = 0.21  # wide arms resonate lower than a thin dipole
-    FLARE_DEG: ClassVar[float] = 60.0

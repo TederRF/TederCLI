@@ -1,14 +1,15 @@
 {
   "family": "patch-rect",
   "spec": {
-    "freq_ghz": 2.45,
     "substrate": "fr4",
+    "bandwidth_mhz": 0.0,
+    "freq_ghz": 2.45,
     "size_mm": [
       50,
       50
-    ],
-    "bandwidth_mhz": 0.0
+    ]
   },
+  "image": null,
   "solver": {
     "name": "hfss",
     "aedt_version": "2024.1",

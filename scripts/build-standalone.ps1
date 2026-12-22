@@ -1,4 +1,4 @@
-# Build a Windows standalone `antenna.exe` (no Python needed for design, fake engine,
+# Build a Windows standalone `antenna.exe` (no Python needed for design,
 # reports, cached results, and the MCP server).
 #
 # Usage:

@@ -147,6 +147,26 @@ def physics_checks(
                 source="far-field export",
             )
         )
+    directivity_dbi = metrics.directivity_dbi
+    realized_dbi = metrics.realized_gain_dbi
+    if directivity_dbi is not None and realized_dbi is not None:
+        gain_dbi = metrics.gain_dbi
+        ordered = realized_dbi <= (gain_dbi if gain_dbi is not None else realized_dbi) + 0.2
+        gain_le_directivity = gain_dbi is None or gain_dbi <= directivity_dbi + 0.2
+        ok = ordered and gain_le_directivity
+        out.append(
+            _check(
+                "gain_order",
+                "pass" if ok else "fail",
+                {
+                    "realized_gain_dbi": round(realized_dbi, 3),
+                    "gain_dbi": None if gain_dbi is None else round(gain_dbi, 3),
+                    "directivity_dbi": round(directivity_dbi, 3),
+                },
+                "realized gain <= gain <= directivity",
+                source="far-field export",
+            )
+        )
     gain = metrics.gain_dbi
     if gain is None or eff is None or eff <= 0:
         out.append(_check("gain_directivity", "not_run", message="gain/directivity unavailable"))
@@ -273,7 +293,7 @@ def solve_quality_gate(
             _check(
                 "simulation",
                 "not_run",
-                message="fake engine: analytic response, not an electromagnetic simulation",
+                message="not an HFSS solve: this run is not electromagnetic evidence",
             )
         )
     else:

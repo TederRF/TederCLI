@@ -1,4 +1,4 @@
-"""N-parameter optimization over real or fake solves, with a shared AEDT desktop."""
+"""N-parameter optimization over HFSS solves, with a shared AEDT desktop."""
 
 from __future__ import annotations
 

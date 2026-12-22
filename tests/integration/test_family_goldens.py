@@ -37,10 +37,11 @@ def test_family_matches_its_real_hfss_golden(golden, tmp_path):
     store = Store(tmp_path / "home")
     spec = dict(golden["spec"])
     family = golden["family"]
+    image = GOLDEN_DIR / golden["image"] if golden.get("image") else None
     summary = service.create(
         store,
         spec,
-        image=None,
+        image=image,
         engine="hfss",
         out=tmp_path / "out",
         family=family,

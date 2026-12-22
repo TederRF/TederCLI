@@ -5,7 +5,7 @@ Describe the change and the engineering reason for it.
 ## Evidence
 
 - [ ] Unit/contract tests added or updated
-- [ ] Fake-engine tests pass without Ansys
+- [ ] `pytest` passes; solver changes also pass `pytest --run-hfss` on a licensed machine
 - [ ] Real-HFSS evidence attached for solver, family or validation changes
 - [ ] Documentation/CHANGELOG updated for public behaviour
 

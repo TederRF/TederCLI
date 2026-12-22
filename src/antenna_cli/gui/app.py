@@ -119,7 +119,6 @@ class AntennaApp(tk.Tk):
         for label, key, values in (
             ("Substrate", "substrate", ["auto", *substrate_ids()]),
             ("Family", "family", ["auto", *supported_family_ids()]),
-            ("Engine", "engine", ["hfss", "fake"]),
         ):
             ttk.Label(form, text=label).grid(row=r, column=0, sticky="w", pady=3)
             ttk.Combobox(

@@ -6,7 +6,7 @@ done. To use a desktop you already have open:
 ```powershell
 antenna hfss sessions                 # find the pid
 $env:ANTENNA_AEDT_PID = "12345"
-antenna tune design.json --engine hfss
+antenna tune design.json
 Remove-Item Env:ANTENNA_AEDT_PID
 ```
 

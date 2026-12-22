@@ -1,0 +1,90 @@
+{
+  "family": "image-slot",
+  "spec": {
+    "substrate": "fr4",
+    "bandwidth_mhz": 0.0,
+    "freq_ghz": 2.45,
+    "size_mm": [
+      70,
+      70
+    ],
+    "role": "slot",
+    "f0_tol_pct": 2.0
+  },
+  "image": "silhouette.png",
+  "solver": {
+    "name": "hfss",
+    "aedt_version": "2024.1",
+    "pyaedt_version": "1.9.0",
+    "profile": "ansys",
+    "cores": 16,
+    "flags": {
+      "version": "2024.1",
+      "student_version": false,
+      "remove_lock": true,
+      "grpc_secure_mode": false
+    }
+  },
+  "design_hash": "sha256:183dd019cd8613dac9e3951882b87ca5a5ccf28a5e4de03432e1890d2b2ad2ca",
+  "mesh": {
+    "estimated": 26584,
+    "actual": 14376,
+    "delta_s": 0.0043788,
+    "delta_s_target": 0.01
+  },
+  "metrics": {
+    "schema_version": "1",
+    "engine": "hfss",
+    "f0_ghz": 2.478,
+    "s11_at_f0_db": -12.293476712355547,
+    "s11_min_db": -12.293476712355547,
+    "bands_below_threshold": [
+      {
+        "f_low_ghz": 2.45,
+        "f_high_ghz": 2.506
+      }
+    ],
+    "bandwidth_mhz": 55.9999999999996,
+    "gain_dbi": null,
+    "efficiency": null,
+    "spurious_resonances": [],
+    "mesh_elements": 14376,
+    "converged_delta_s": 0.0043788,
+    "lower_edge_ghz": 2.45,
+    "axial_ratio_db": null
+  },
+  "verdict": {
+    "schema_version": "1",
+    "passed": true,
+    "engine": "hfss",
+    "checks": [
+      {
+        "name": "converged",
+        "passed": true,
+        "achieved": "final delta-S 0.0044",
+        "required": "<= 0.01"
+      },
+      {
+        "name": "f0_within_tolerance",
+        "passed": true,
+        "achieved": "2.4780 GHz (1.14 % off)",
+        "required": "within 2.0 % of 2.45 GHz"
+      },
+      {
+        "name": "s11_at_target",
+        "passed": true,
+        "achieved": "-10.06 dB at 2.45 GHz",
+        "required": "<= -10.0 dB"
+      }
+    ],
+    "simulated": true,
+    "suggestions": []
+  },
+  "tolerances": {
+    "f0_pct": 3.0,
+    "s11_db": 3.0,
+    "bandwidth_pct": 35.0,
+    "mesh_pct": 40.0
+  },
+  "source": "measured by scripts/run_family_goldens.py on this machine"
+}

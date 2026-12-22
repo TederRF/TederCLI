@@ -50,11 +50,6 @@ def microstrip_z0(er: float, w_mm: float, h_mm: float) -> float:
     return float(120 * math.pi / (math.sqrt(ee) * (u + 1.393 + 0.667 * math.log(u + 1.444))))
 
 
-def quarter_wave_transformer_z(z_load: float, z_source: float = 50.0) -> float:
-    """Impedance of a quarter-wave section matching z_load to z_source."""
-    return float(math.sqrt(z_load * z_source))
-
-
 def patch_width_mm(freq_ghz: float, er: float) -> float:
     """Rectangular patch width W = c / (2 f) * sqrt(2 / (er + 1))."""
     return float(C_MM_GHZ / (2 * freq_ghz) * math.sqrt(2 / (er + 1)))
@@ -101,31 +96,6 @@ def inset_depth_mm(length_mm: float, r_edge: float, r_in: float = 50.0) -> float
     return float(length_mm / math.pi * math.acos(ratio))
 
 
-def circular_patch_radius_mm(freq_ghz: float, er: float, h_mm: float) -> float:
-    """Circular patch radius with fringing correction (Balanis eq. 14-67/14-68)."""
-    f_hz = freq_ghz * 1e9
-    f_cm = 8.791e9 / (f_hz * math.sqrt(er))  # in cm
-    h_cm = h_mm / 10
-    a_cm = f_cm / math.sqrt(
-        1 + 2 * h_cm / (math.pi * er * f_cm) * (math.log(math.pi * f_cm / (2 * h_cm)) + 1.7726)
-    )
-    return float(a_cm * 10)
-
-
-def monopole_length_mm(freq_ghz: float, er: float, k: float = 0.24) -> float:
-    """Printed monopole length ~ k * lambda0 / sqrt(eeff) with eeff ~ (er+1)/2.
-
-    k = 0.25 is the ideal quarter wave; 0.24 allows for end effect. This is a starting
-    point only: real resonance depends on ground size, shape and connector.
-    """
-    eeff = (er + 1) / 2
-    return float(k * wavelength_mm(freq_ghz) / math.sqrt(eeff))
-
-
-def dipole_arm_length_mm(freq_ghz: float, er: float, k: float = 0.24) -> float:
-    return monopole_length_mm(freq_ghz, er, k)
-
-
 def slot_length_mm(freq_ghz: float, er: float) -> float:
     """Half-wave slot length in a ground plane on a substrate, eeff ~ (er+1)/2."""
     eeff = (er + 1) / 2
@@ -170,18 +140,6 @@ def shorted_patch_inset_depth_mm(length_mm: float, r_edge: float, r_in: float = 
     return float(2 * length_mm / math.pi * math.acos(ratio))
 
 
-def triangular_patch_side_mm(freq_ghz: float, er: float) -> float:
-    """Equilateral triangular patch side for the dominant TM10 mode: f10 = 2c / (3 a sqrt(er)).
-
-    This ignores the fringing correction used for rectangular patches, so the side is a
-    first-order estimate only; triangular patches sized this way commonly resonate a few
-    percent low and are undersized slightly by the HFSS tuning loop (Garg, Bhartia, Bahl,
-    Ittipiboon, *Microstrip Antenna Design Handbook*, ch. 3; Dahele and Lee, "On the
-    resonant frequencies of the triangular patch antenna", IEEE TAP 35(1), 1987).
-    """
-    return float(2 * C_MM_GHZ / (3 * freq_ghz * math.sqrt(er)))
-
-
 def check_substrate_thickness(h_mm: float, freq_ghz: float, er: float) -> list[str]:
     """Return warnings when h/lambda is outside the usual microstrip antenna range."""
     lam_d = wavelength_mm(freq_ghz) / math.sqrt(er)
@@ -202,60 +160,3 @@ def check_substrate_thickness(h_mm: float, freq_ghz: float, er: float) -> list[s
 def printed_eeff(er: float) -> float:
     """Effective permittivity of a printed radiator with air on one side, ~ (er + 1) / 2."""
     return (er + 1) / 2
-
-
-def disc_monopole_radius_mm(f_low_ghz: float, er: float, gap_mm: float = 1.0) -> float:
-    """Disc radius whose lower -10 dB edge is f_low.
-
-    Agrawal, Kumar and Ray, "Wide-band planar monopole antennas", IEEE Trans. Antennas
-    Propag., 46(2), 1998: f_L = 7.2 / ((l + r + p) k) GHz with lengths in cm, where
-    l = 2a (height), r = a/4 (equal-area cylinder radius), p = feed gap. For a printed
-    disc on FR-4 the empirical factor is k ~ 1.15 (Ray, "Design aspects of printed monopole
-    antennas for ultra-wide band applications", Int. J. Antennas Propag., 2008); here it is
-    scaled to other substrates by sqrt(eeff / eeff_FR4). Solving: a = (7.2 / (f_L k) - p) / 2.25.
-    """
-    a_cm = (7.2 / (f_low_ghz * _disc_k(er)) - gap_mm / 10) / 2.25
-    return float(a_cm * 10)
-
-
-def _disc_k(er: float) -> float:
-    return 1.15 * math.sqrt(printed_eeff(er) / printed_eeff(4.4))
-
-
-def disc_monopole_f_low_ghz(radius_mm: float, er: float, gap_mm: float = 1.0) -> float:
-    return float(7.2 / ((2.25 * radius_mm / 10 + gap_mm / 10) * _disc_k(er)))
-
-
-def sierpinski_height_mm(freq_ghz: float, er: float, band: int = 1) -> float:
-    """Gasket height whose band `band` sits at freq.
-
-    Puente et al., "Fractal multiband antenna based on the Sierpinski gasket", Electron.
-    Lett. 32(1), 1996, and IEEE TAP 46(4), 1998: f_n ~ 0.26 (c / h) * 2**n. Checked against
-    the published 88.9 mm monopole (1.74, 3.51, 6.95, 13.89 GHz for n = 1..4). The printed
-    version is scaled by 1 / sqrt(eeff).
-    """
-    return float(0.26 * C_MM_GHZ * 2**band / freq_ghz / math.sqrt(printed_eeff(er)))
-
-
-def ifa_total_length_mm(freq_ghz: float, er: float) -> float:
-    """Printed inverted-F: radiating arm L plus height H ~ c / (4 f sqrt(eeff))."""
-    return float(C_MM_GHZ / (4 * freq_ghz * math.sqrt(printed_eeff(er))))
-
-
-def vivaldi_aperture_mm(f_low_ghz: float, er: float) -> float:
-    """Antipodal Vivaldi aperture width ~ half a wavelength at the lowest frequency."""
-    return float(C_MM_GHZ / (2 * f_low_ghz * math.sqrt(printed_eeff(er))))
-
-
-def patch_q_estimate(freq_ghz: float, er: float, h_mm: float) -> float:
-    """Thin-substrate radiation Q of a patch, Q ~ c sqrt(er) / (4 f h) (Balanis, ch. 14)."""
-    return float(C_MM_GHZ * math.sqrt(er) / (4 * freq_ghz * h_mm))
-
-
-def truncated_corner_mm(side_mm: float, q: float) -> float:
-    """Leg length c of each truncated corner for single-feed CP.
-
-    The two cut corners remove dS = c**2 from S = side**2; CP needs dS / S = 1 / (2 Q)
-    (Garg, Bhartia, Bahl, Ittipiboon, Microstrip Antenna Design Handbook, ch. 8).
-    """
-    return float(side_mm * math.sqrt(1 / (2 * q)))

@@ -96,7 +96,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -e ".[dev,fab,plot,mcp,optimize]"
-      - run: pytest --cov --cov-fail-under=85 --cov-report=xml
+      # Hosted runners have no Ansys: the solver-free suite gates at 65 %. The full suite,
+      # including real HFSS solves, gates at 85 % in hfss.yml.
+      - run: pytest --cov --cov-fail-under=65 --cov-report=xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
         with:

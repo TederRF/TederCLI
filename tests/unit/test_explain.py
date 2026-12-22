@@ -42,12 +42,10 @@ def test_every_closed_form_type_sizes_a_starting_design(type_id):
     assert out["starting_design"]["feed"]["width_mm"] > 0
 
 
-def test_unsupported_and_ungenerated_types_say_so():
-    tri = service.explain("patch-triangular")
-    assert tri["supported"] is False and "failed real-HFSS" in tri["evidence"]
-    pifa = service.explain("pifa", freq_ghz=2.45)
-    assert pifa["generated"] is False and pifa["starting_design"] is None
-    assert "not generated" in pifa["starting_design_note"]
+def test_every_type_is_generated_and_supported():
+    for t in kb.types().values():
+        out = service.explain(t.id)
+        assert out["generated"] and out["supported"], t.id
 
 
 def test_unknown_type_is_a_not_found_error():

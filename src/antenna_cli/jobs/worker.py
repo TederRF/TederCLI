@@ -188,6 +188,12 @@ def process_job(store: Store, job: dict[str, Any]) -> JobState:
             gain_dbi=result.gain_dbi,
             efficiency=result.efficiency,
             axial_ratio_db=result.axial_ratio_db,
+            directivity_dbi=result.directivity_dbi,
+            realized_gain_dbi=result.realized_gain_dbi,
+            total_efficiency=result.total_efficiency,
+            front_to_back_db=result.front_to_back_db,
+            hpbw_e_deg=result.hpbw_e_deg,
+            hpbw_h_deg=result.hpbw_h_deg,
         )
         verdict = evaluate(
             design.spec,

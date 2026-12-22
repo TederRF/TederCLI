@@ -171,7 +171,7 @@ class Store:
         if state:
             q += " WHERE state=?"
             args.append(state)
-        q += " ORDER BY created DESC LIMIT ?"
+        q += " ORDER BY created DESC, rowid DESC LIMIT ?"
         args.append(limit)
         with self._conn() as con:
             return [_job(r) for r in con.execute(q, args)]
@@ -181,7 +181,7 @@ class Store:
         with self._conn() as con:
             con.execute("BEGIN IMMEDIATE")
             row = con.execute(
-                "SELECT * FROM jobs WHERE state=? ORDER BY created LIMIT 1",
+                "SELECT * FROM jobs WHERE state=? ORDER BY created, rowid LIMIT 1",
                 (JobState.QUEUED.value,),
             ).fetchone()
             if row is None:
@@ -304,7 +304,7 @@ class Store:
             args.append(engine)
         # Only fixed column clauses are joined; every value is a bound parameter.
         q = "SELECT * FROM runs" + (" WHERE " + " AND ".join(where) if where else "")  # noqa: S608
-        q += " ORDER BY created DESC LIMIT ?"
+        q += " ORDER BY created DESC, rowid DESC LIMIT ?"
         args.append(limit)
         with self._conn() as con:
             return [_run(r) for r in con.execute(q, args)]

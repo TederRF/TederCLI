@@ -2,7 +2,7 @@
 
 | Component | Supported |
 |---|---|
-| OS | Windows 10/11 for HFSS; CLI/fake engine on Windows, Linux, macOS |
+| OS | Windows 10/11 with Ansys HFSS for solving; design, DRC and reports also on Linux and macOS |
 | Python | 3.12 (verified locally); 3.13 and 3.14 in CI |
 | Ansys | Electronics Desktop 2024 R1 or later (`ansys`, newest install auto-detected, `ANTENNA_AEDT_VERSION` to pick), Student 2025 R2 (`student`). See [Ansys compatibility](ansys-compatibility.md) |
 | PyAEDT | 1.9.x |

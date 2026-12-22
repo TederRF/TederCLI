@@ -4,7 +4,7 @@ A family package registers an entry point in its own `pyproject.toml`:
 
 ```toml
 [project.entry-points."antenna_cli.families"]
-square-loop = "antenna_family_square_loop:SquareLoop"
+my-family = "my_package:MyFamily"
 ```
 
 Import only the stable API:
@@ -22,16 +22,17 @@ from antenna_cli.sdk import API_VERSION, Family, Design, Spec, Substrate, make_d
 3. Geometry: valid polygons, board containment, port contact and one connected top piece.
 4. Simulation recipe: planar lumped-port path today; other recipes come with the engine
    recipe API.
-5. Validation: `f0_model(design)` for the fake engine and expected ranges.
+5. Validation: `f0_model(design)`, the closed-form resonance of the built geometry, and a
+   real-HFSS golden from `scripts/run_family_goldens.py` before the family is published.
 6. Fabrication: DRC passes for the declared `fab_class`.
 
 Run the self-checks:
 
 ```powershell
-antenna families test square-loop
+antenna families test my-family
 ```
 
-See `examples/plugin/antenna_family_square_loop` for a complete package.
+The built-in families in `src/antenna_cli/families/` are complete examples.
 
 ## Tuning parameters
 

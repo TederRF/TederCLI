@@ -69,9 +69,8 @@ def build_server(home: Path) -> Any:
         name="antenna-cli",
         version=__version__,
         instructions=(
-            "Design, check, simulate (HFSS Student) and tune planar antennas. Results from "
-            "engine 'fake' are test doubles, never simulation results. Every verdict states "
-            "pass or fail honestly; report failures to the user as they are."
+            "Design, check, simulate with Ansys HFSS and tune planar antennas. Every verdict "
+            "states pass or fail honestly; report failures to the user as they are."
         ),
     )
 
@@ -168,13 +167,9 @@ def build_server(home: Path) -> Any:
         """Show a design's parameters, port and mesh estimate."""
         return service.design_show(Path(design_path))
 
-    def sim_submit(
-        design_path: str, engine: str = "hfss", farfield: bool = False
-    ) -> dict[str, Any]:
+    def sim_submit(design_path: str, farfield: bool = False) -> dict[str, Any]:
         """Queue a design for simulation. Returns a job id immediately; poll sim_status."""
-        return service.sim_submit(
-            store, Path(design_path), engine=engine, farfield=farfield, wait=False
-        )
+        return service.sim_submit(store, Path(design_path), farfield=farfield, wait=False)
 
     def sim_status(job_id: str) -> dict[str, Any]:
         """State of a job: queued, running, done, failed or cancelled."""
@@ -211,13 +206,9 @@ def build_server(home: Path) -> Any:
         """Diff the parameters and metrics of two runs."""
         return service.runs_compare(store, run_a, run_b)
 
-    def runs_best(
-        target_ghz: float, family: str | None = None, simulated_only: bool = False, limit: int = 5
-    ) -> dict[str, Any]:
+    def runs_best(target_ghz: float, family: str | None = None, limit: int = 5) -> dict[str, Any]:
         """Best stored runs near a target frequency (passed first, then frequency error, then S11)."""
-        return service.runs_best(
-            store, target_ghz, family=family, simulated_only=simulated_only, limit=limit
-        )
+        return service.runs_best(store, target_ghz, family=family, limit=limit)
 
     def analyze_plot(run_id: str, kind: str = "s11", fmt: str = "png") -> dict[str, Any]:
         """Write a plot of a run: s11, smith, pattern2d or pattern3d. Returns the file path."""
@@ -232,7 +223,6 @@ def build_server(home: Path) -> Any:
         substrate: str | None = None,
         family: str | None = None,
         role: str | None = None,
-        engine: str = "hfss",
         max_iter: int = 8,
         export_fab: bool = False,
     ) -> dict[str, Any]:
@@ -241,8 +231,6 @@ def build_server(home: Path) -> Any:
             "create",
             "--freq",
             str(freq_ghz),
-            "--engine",
-            engine,
             "--out",
             out_dir,
             "--max-iter",
@@ -259,24 +247,31 @@ def build_server(home: Path) -> Any:
             args.append("--export-fab")
         return _launch(store.home, args, Path(out_dir))
 
-    def tune_start(design_path: str, engine: str = "hfss", max_iter: int = 8) -> dict[str, Any]:
+    def tune_start(design_path: str, max_iter: int = 8) -> dict[str, Any]:
         """Start tuning a design in the background. Poll task_status with the returned task folder."""
         out = tasks_root / f"tune-{new_id()}"
-        return _launch(
-            store.home, ["tune", design_path, "--engine", engine, "--max-iter", str(max_iter)], out
-        )
+        return _launch(store.home, ["tune", design_path, "--max-iter", str(max_iter)], out)
 
-    def yield_start(
-        run_id: str, engine: str = "hfss", samples: int = 20, min_yield: float = 0.9
-    ) -> dict[str, Any]:
+    def sweep_start(design_path: str, variables: list[str]) -> dict[str, Any]:
+        """Start a variable sweep of a design in the background (variables like acli_scale=0.95:1.05:5). Poll task_status."""
+        out = tasks_root / f"sweep-{new_id()}"
+        args = ["sweep", design_path]
+        for var in variables:
+            args += ["--var", var]
+        return _launch(store.home, args, out)
+
+    def bench_start() -> dict[str, Any]:
+        """Start the reference benchmark suite (solver set-up check) in the background. Poll task_status."""
+        out = tasks_root / f"bench-{new_id()}"
+        return _launch(store.home, ["bench"], out)
+
+    def yield_start(run_id: str, samples: int = 20, min_yield: float = 0.9) -> dict[str, Any]:
         """Start a tolerance/yield study of a completed run in the background (er, h, tan d, etch). Poll task_status."""
         out = tasks_root / f"yield-{new_id()}"
         args = [
             "yield",
             "--run",
             run_id,
-            "--engine",
-            engine,
             "--samples",
             str(samples),
             "--min-yield",
@@ -306,17 +301,18 @@ def build_server(home: Path) -> Any:
             return {"state": "failed", "log_tail": log}
         return {"state": "finished", "result": json.loads(text.splitlines()[-1])}
 
-    def export_fab(
-        run_id: str, out_dir: str, allow_unsimulated: bool = False, allow_failing: bool = False
-    ) -> dict[str, Any]:
+    def export_fab(run_id: str, out_dir: str, allow_failing: bool = False) -> dict[str, Any]:
         """Write Gerber, DXF, BOM and fabrication notes for a finished run."""
         return service.export_fab_run(
             store,
             run_id,
             Path(out_dir),
-            allow_unsimulated=allow_unsimulated,
             allow_failing=allow_failing,
         )
+
+    def hfss_capabilities(refresh: bool = False) -> dict[str, Any]:
+        """Probe licensed HFSS features (Optimetrics, FE-BI, PML, Floquet, SBR+, SAR); cached per AEDT version."""
+        return service.hfss_capabilities(store, refresh=refresh)
 
     def hfss_sessions() -> dict[str, Any]:
         """Running AEDT sessions: pid, gRPC port, Student flag, version, and the run that owns it (if any)."""
@@ -354,8 +350,11 @@ def build_server(home: Path) -> Any:
         create_start,
         tune_start,
         yield_start,
+        sweep_start,
+        bench_start,
         task_status,
         export_fab,
+        hfss_capabilities,
         hfss_sessions,
         hfss_cleanup,
     ):

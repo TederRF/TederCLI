@@ -2,16 +2,16 @@ from __future__ import annotations
 
 from ..errors import invalid
 from .base import Cancelled, Engine, SolveResult
-from .fake import FakeEngine
 
-__all__ = ["Cancelled", "Engine", "FakeEngine", "SolveResult", "get_engine"]
+__all__ = ["Cancelled", "Engine", "SolveResult", "get_engine"]
+
+#: The only solver: Ansys HFSS through PyAEDT.
+ENGINE_NAME = "hfss"
 
 
-def get_engine(name: str) -> Engine:
-    if name == "fake":
-        return FakeEngine()
-    if name == "hfss":
+def get_engine(name: str = ENGINE_NAME) -> Engine:
+    if name == ENGINE_NAME:
         from .hfss import HfssEngine
 
         return HfssEngine()
-    raise invalid(f"unknown engine {name!r}; use 'hfss' or 'fake'", "UNKNOWN_ENGINE")
+    raise invalid(f"unknown engine {name!r}; the only engine is 'hfss'", "UNKNOWN_ENGINE")

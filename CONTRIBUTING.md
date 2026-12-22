@@ -88,9 +88,10 @@ artifacts and creates the GitHub release.
 3. Provide the six parts: knowledge, synthesis, geometry, simulation recipe, validation and
    fabrication rules.
 4. Run `antenna families test <id>`.
-5. Add unit/fake tests. A family is only **validated** after a real-HFSS golden passes.
+5. Add geometry tests, then produce a real-HFSS golden with
+   `scripts/run_family_goldens.py`. A family ships only after its golden passes.
 
-See [docs/plugin-sdk.md](docs/plugin-sdk.md) and `examples/plugin/`.
+See [docs/plugin-sdk.md](docs/plugin-sdk.md).
 
 ## Adding knowledge-base data
 

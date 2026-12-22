@@ -1,15 +1,16 @@
 {
   "family": "patch-u-slot",
   "spec": {
-    "freq_ghz": 2.45,
     "substrate": "fr4",
+    "bandwidth_mhz": 0.0,
+    "freq_ghz": 2.45,
     "size_mm": [
       50,
       50
     ],
-    "bandwidth_mhz": 0.0,
     "f0_tol_pct": 1.5
   },
+  "image": null,
   "solver": {
     "name": "hfss",
     "aedt_version": "2024.1",
@@ -34,8 +35,8 @@
     "schema_version": "1",
     "engine": "hfss",
     "f0_ghz": 2.478,
-    "s11_at_f0_db": -31.293140188731687,
-    "s11_min_db": -31.293140188731687,
+    "s11_at_f0_db": -31.293140188770643,
+    "s11_min_db": -31.293140188770643,
     "bands_below_threshold": [
       {
         "f_low_ghz": 2.45,

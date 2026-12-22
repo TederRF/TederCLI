@@ -110,8 +110,7 @@ def families_list() -> dict[str, Any]:
                 "supported": fam.supported,
             }
         )
-    planned = sorted(t.id for t in kb.types().values() if t.family is None or not t.supported)
-    return {"families": out, "planned_not_generated": planned}
+    return {"families": out}
 
 
 def family_schema(family_id: str) -> dict[str, Any]:
@@ -450,7 +449,6 @@ def project_run(
                 result.verdict,
                 result.best_job_id,
                 out_dir / "fab",
-                allow_unsimulated=False,
                 allow_failing=False,
             )
     return summary
@@ -606,6 +604,177 @@ def validate_run(store: Store, run_id: str) -> dict[str, Any]:
     }
 
 
+def bench(
+    store: Store,
+    *,
+    engine: str = "hfss",
+    only: list[str] | None = None,
+    wall_time_s: float = 3600.0,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Run the reference benchmark suite (solver set-up check against closed-form answers)."""
+    from . import bench as bench_mod
+
+    return bench_mod.run_bench(
+        store, engine=engine, only=only, wall_time_s=wall_time_s, progress=progress
+    )
+
+
+def bench_cases() -> dict[str, Any]:
+    from . import bench as bench_mod
+
+    return {"cases": bench_mod.list_cases()}
+
+
+def sweep(
+    store: Store,
+    design_path: Path,
+    *,
+    var_specs: list[str],
+    backend: str = "auto",
+    wall_time_s: float = 3600.0,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    """Solve a design across HFSS variable values.
+
+    `backend="hfss"` uses one Optimetrics session, `"per-solve"` solves each variation
+    separately, and `"auto"` uses Optimetrics when the cached capability probe found it.
+    Every variation is stored as its own run with `params["hfss_vars"]`.
+    """
+    from . import design as design_mod
+    from .analysis.metrics import read_touchstone, s11_db
+    from .engine import parametric
+    from .jobs import wait_for_job
+    from .schemas import Metrics, Verdict
+    from .store import new_id
+    from .tune.loop import _DesktopReuse
+
+    design = design_mod.load_design(design_path)
+    try:
+        parsed = [parametric.parse_sweep(v) for v in var_specs]
+    except ValueError as exc:
+        raise invalid(str(exc), "BAD_SWEEP") from exc
+    combos = parametric.combinations(*parsed)
+    session = new_id()
+    say = progress or (lambda _m: None)
+    if backend in {"auto", "hfss"}:
+        from .engine import capabilities as caps
+        from .profile import resolve_profile
+
+        profile = resolve_profile()
+        available = caps.status(store.home, profile, "optimetrics_parametric") == "available"
+        if backend == "hfss" and not available:
+            raise invalid(
+                "Optimetrics is not available on this AEDT install "
+                "(run `antenna hfss capabilities --refresh`)",
+                "FEATURE_NOT_LICENSED",
+            )
+        if available:
+            from .engine.optimetrics_sweep import run_variations
+
+            opt_values = {name: list(vals) for name, vals in parsed}
+            opt_rows = run_variations(
+                store,
+                design,
+                opt_values,
+                profile=profile,
+                session=session,
+                log=say,
+            )
+            return {
+                "design": design.name,
+                "family": design.family,
+                "backend": "hfss",
+                "requested": {k: v for k, v in parsed},
+                "variations": opt_rows,
+                "completed": sum(1 for r in opt_rows if r["state"] == "done"),
+                "note": "one Optimetrics session for all variations",
+            }
+    deadline = time.time() + wall_time_s
+    rows: list[dict[str, Any]] = []
+    reuse = _DesktopReuse("hfss", say)
+    reuse.start()
+    try:
+        for values in combos:
+            if time.time() >= deadline:
+                break
+            candidate = parametric.apply_variables(design, values)
+            candidate = candidate.model_copy(
+                update={"params": {**candidate.params, "hfss_vars": values}}
+            )
+            job_id = design_mod.submit(store, candidate, engine="hfss", session=session)
+            job = wait_for_job(store, job_id, timeout=max(1.0, deadline - time.time()))
+            row: dict[str, Any] = {"vars": values, "run_id": job_id, "state": job["state"]}
+            if job["state"] == "done":
+                run_dir = Path(job["run_dir"])
+                reuse.after_job(run_dir)
+                metrics = Metrics.model_validate_json(
+                    (run_dir / "metrics.json").read_text(encoding="utf-8")
+                )
+                verdict = Verdict.model_validate_json(
+                    (run_dir / "verdict.json").read_text(encoding="utf-8")
+                )
+                freq, s11 = read_touchstone(run_dir / "results.s1p")
+                row.update(
+                    f0_ghz=round(metrics.f0_ghz, 5),
+                    s11_at_target_db=round(
+                        float(np.interp(design.spec.freq_ghz, freq, s11_db(s11))), 3
+                    ),
+                    bandwidth_mhz=round(metrics.bandwidth_mhz, 2),
+                    passed=verdict.passed,
+                )
+            rows.append(row)
+            say(f"  {values} -> {row.get('f0_ghz')} GHz, {row.get('state')}")
+    finally:
+        reuse.close()
+    return {
+        "design": design.name,
+        "family": design.family,
+        "backend": "per-solve",
+        "requested": {k: v for k, v in parsed},
+        "variations": rows,
+        "completed": sum(1 for r in rows if r["state"] == "done"),
+        "note": "one HFSS solve per variation",
+    }
+
+
+def import_gerber(
+    directory: Path,
+    *,
+    substrate: str = "fr4",
+    freq_ghz: float = 2.45,
+    name: str | None = None,
+    out: Path | None = None,
+) -> dict[str, Any]:
+    """Import a Gerber/DXF fab folder into a Design (exact for our own export)."""
+    from .fab.import_cad import import_gerber as _import
+
+    design = _import(directory, substrate_id=substrate, freq_ghz=freq_ghz, name=name)
+    result: dict[str, Any] = {
+        "design": design.name,
+        "family": design.family,
+        "board_mm": list(design.board_mm),
+        "layers": sorted(design.layers),
+        "port": design.port.model_dump(mode="json"),
+        "notes": design.notes,
+    }
+    if out is not None:
+        from .design import save_design
+
+        save_design(design, out)
+        result["file"] = str(out)
+    return result
+
+
+def export_model(store: Store, run_id: str, out: Path, fmt: str = "step") -> dict[str, Any]:
+    """Export a run's design as a STEP/SAT model through HFSS."""
+    from .engine.hfss import HfssSolver
+
+    run_dir = store.run_dir_for(run_id)
+    design = design_mod.load_design(run_dir / "design.json")
+    return HfssSolver().export_model(design, out, fmt)
+
+
 def yield_study(
     store: Store,
     *,
@@ -674,7 +843,7 @@ def optimize_design(
     out: Path | None = None,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
-    """N-parameter optimization over real or fake solves."""
+    """N-parameter optimization over HFSS solves."""
     return optimize_design_impl(
         store,
         design_path,
@@ -981,7 +1150,7 @@ def tune_design(
     store: Store,
     design_path: Path,
     *,
-    engine: str,
+    engine: str = "hfss",
     max_iter: int = 8,
     wall_time_s: float = 3600.0,
     farfield: bool = False,
@@ -1008,13 +1177,12 @@ def create(
     spec: dict[str, Any] | Spec,
     *,
     image: Path | None,
-    engine: str,
+    engine: str = "hfss",
     out: Path,
     family: str | None = None,
     max_iter: int = 8,
     wall_time_s: float = 3600.0,
     export: bool = False,
-    allow_unsimulated: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Image (optional) + spec -> design -> tune -> report (-> fabrication files)."""
@@ -1059,7 +1227,6 @@ def create(
             result.verdict,
             result.best_job_id,
             out / "fab",
-            allow_unsimulated=allow_unsimulated,
             allow_failing=False,
         )
     from .report import write_report
@@ -1067,6 +1234,21 @@ def create(
     write_report(out / "REPORT.md", summary, result.best_design, result.verdict, result.metrics)
     (out / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     return summary
+
+
+def hfss_capabilities(
+    store: Store, *, refresh: bool = False, progress: Callable[[str], None] | None = None
+) -> dict[str, Any]:
+    """Probe and cache the licensed HFSS features; `refresh` starts AEDT again."""
+    from .engine import capabilities as caps
+    from .profile import resolve_profile
+
+    profile = resolve_profile()
+    if not refresh:
+        hit = caps.cached(store.home, profile)
+        if hit is not None:
+            return {**hit, "cached": True, "profile": profile.name}
+    return {**caps.probe_now(store.home, profile, log=progress), "cached": False}
 
 
 def hfss_sessions(store: Store) -> dict[str, Any]:
@@ -1135,7 +1317,6 @@ def export_fab_run(
     run_id: str,
     out: Path,
     *,
-    allow_unsimulated: bool = False,
     allow_failing: bool = False,
 ) -> dict[str, Any]:
     from .fab import export_fab
@@ -1145,6 +1326,4 @@ def export_fab_run(
         raise not_found(f"run {run_id!r} has no design", "RUN_NOT_FOUND")
     d = design_mod.load_design(run_dir / "design.json")
     verdict = Verdict.model_validate_json((run_dir / "verdict.json").read_text(encoding="utf-8"))
-    return export_fab(
-        d, verdict, run_id, out, allow_unsimulated=allow_unsimulated, allow_failing=allow_failing
-    )
+    return export_fab(d, verdict, run_id, out, allow_failing=allow_failing)

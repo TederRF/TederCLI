@@ -89,12 +89,49 @@ class PolygonModel(_Strict):
 
 
 class Port(_Strict):
-    """Lumped/edge port: a sheet across the feed line at y = y_mm, spanning width_mm in x."""
+    """A feed port on the bottom board edge (lumped or wave), or a unit-cell Floquet port.
+
+    `x_mm`/`y_mm` locate the port centre; `width_mm` spans the feed line in x. Wave ports
+    also use `height_mm`; Floquet ports use their own unit cell.
+    """
 
     x_mm: float
     y_mm: float
     width_mm: float
     edge: Literal["bottom"] = "bottom"
+    kind: Literal["lumped", "wave", "floquet"] = "lumped"
+    name: str = "P1"
+    impedance_ohm: float = Field(default=50.0, gt=0.0)
+    reference: str = "bottom"
+    height_mm: float | None = Field(default=None, gt=0.0)
+
+
+class LumpedElement(_Strict):
+    """A lumped RLC or a resistive sheet on a copper polygon, with named states.
+
+    `states` maps a state name to the values used in it (for example
+    ``{"on": {"r_ohm": 1.0}, "off": {"c_pf": 0.1}}``). Fields not named in a state
+    keep their base value.
+    """
+
+    name: str
+    polygon: PolygonModel
+    kind: Literal["rlc", "impedance"] = "rlc"
+    connection: Literal["series", "parallel"] = "series"
+    r_ohm: float = Field(default=0.0, ge=0.0)
+    l_nh: float = Field(default=0.0, ge=0.0)
+    c_pf: float = Field(default=0.0, ge=0.0)
+    impedance_ohm_sq: float = Field(default=0.0, ge=0.0)
+    states: dict[str, dict[str, float]] = Field(default_factory=dict)
+
+
+class BoundaryRecipe(_Strict):
+    """How the HFSS air region and any symmetry are built."""
+
+    type: Literal["radiation", "pml", "febi"] = "radiation"
+    symmetry: Literal["none", "perfect_e", "perfect_h"] = "none"
+    lattice: bool = False
+    air_margin_fraction: float = Field(default=0.25, gt=0.0, le=1.0)
 
 
 class Via(_Strict):
@@ -113,11 +150,19 @@ class Design(_Strict):
     board_mm: tuple[float, float]
     layers: dict[str, list[PolygonModel]]  # "top" and "bottom" copper
     port: Port
+    # v2 additions; `port` remains the primary feed so v1 design files keep loading.
+    ports: list[Port] = Field(default_factory=list)
+    lumped: list[LumpedElement] = Field(default_factory=list)
+    boundary: BoundaryRecipe = Field(default_factory=BoundaryRecipe)
     vias: list[Via] = Field(default_factory=list)
     spec: Spec
     # Build inputs and derived dimensions. `scale` and `match` are the two tuning knobs.
     params: dict[str, Any] = Field(default_factory=dict)
     notes: list[str] = Field(default_factory=list)
+
+    def all_ports(self) -> list[Port]:
+        """Every feed: `ports` when given, else the single v1 `port`."""
+        return list(self.ports) if self.ports else [self.port]
 
 
 class Band(_Strict):
@@ -142,6 +187,16 @@ class Metrics(_Strict):
     lower_edge_ghz: float | None = None
     # Broadside axial ratio from far-field data (circular polarization); None if not computed.
     axial_ratio_db: float | None = None
+    # Q from the input-impedance derivative (Yaghjian-Best), and its -10 dB bandwidth.
+    q_factor: float | None = None
+    q_bandwidth_mhz: float | None = None
+    # Far-field quantities (IEEE 145 names) when a far-field solve produced them.
+    directivity_dbi: float | None = None
+    realized_gain_dbi: float | None = None
+    total_efficiency: float | None = None
+    front_to_back_db: float | None = None
+    hpbw_e_deg: float | None = None
+    hpbw_h_deg: float | None = None
 
 
 class Check(_Strict):
@@ -156,7 +211,7 @@ class Verdict(_Strict):
     passed: bool
     engine: str
     checks: list[Check]
-    simulated: bool  # False when the engine is a test double
+    simulated: bool  # True for HFSS solves
     suggestions: list[str] = Field(default_factory=list)
 
 

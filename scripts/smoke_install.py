@@ -1,8 +1,9 @@
 """Smoke test for a base install (`pip install antenna-cli`, no extras).
 
 Runs the installed `antenna` entry point the way a user would, with no Ansys install and
-none of the optional extras (PyAEDT, matplotlib, MCP, optuna, fab writers). Every step
-must succeed offline; a failure means the base install grew a hidden dependency.
+none of the optional extras (PyAEDT, matplotlib, MCP, optuna, fab writers). Every step is
+a command that needs no solver and must succeed offline; a failure means the base install
+grew a hidden dependency. Solving commands are tested on a licensed HFSS machine.
 
 Usage: python scripts/smoke_install.py
 """
@@ -68,8 +69,9 @@ def main() -> None:
             str(design),
         )
         run(exe, home, "design", "validate", str(design))
-        job = run(exe, home, "sim", "submit", str(design), "--engine", "fake", "--wait")
-        assert job["job"]["state"] == "done", job
+        run(exe, home, "validate", str(design))
+        run(exe, home, "explain", "patch-rect", "--freq", "2.45")
+        run(exe, home, "bench", "--list")
     print("smoke: base install OK")
 
 

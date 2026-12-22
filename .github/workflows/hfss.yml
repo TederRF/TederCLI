@@ -49,12 +49,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m venv .venv-hfss
-      - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss]"
+      - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
       - name: Doctor (which AEDT will be used)
         run: .\.venv-hfss\Scripts\antenna.exe --json doctor
-      - name: Real-HFSS integration test
-        timeout-minutes: 20
-        run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_hfss_real.py --run-hfss -v
+      - name: Full suite with real HFSS solves (coverage gate 85 %)
+        timeout-minutes: 60
+        run: .\.venv-hfss\Scripts\python.exe -m pytest --run-hfss --ignore=tests/integration/test_family_goldens.py --cov --cov-fail-under=85 -v
       - name: Family goldens
         timeout-minutes: 90
         run: .\.venv-hfss\Scripts\python.exe -m pytest tests/integration/test_family_goldens.py --run-hfss -v

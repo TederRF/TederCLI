@@ -94,10 +94,10 @@ def recommend(
     """Rank (type, substrate) pairs for `spec`. Raises if the spec cannot be served at all."""
     has_image = outline is not None
     types = [t for t in _eligible_types(spec, has_image) if t.polarization == spec.polarization]
-    if spec.polarization == "circular" and has_image:
+    if spec.polarization == "circular":
         raise AntennaError(
-            "circular polarization is not available for image-shaped antennas; "
-            "use the truncated-corner patch (type patch-cp-truncated)",
+            "circular polarization is not supported: no circularly polarized family has "
+            "passed real-HFSS validation",
             subcode="UNSUPPORTED_SPEC",
         )
     if not types:

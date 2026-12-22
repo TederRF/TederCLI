@@ -21,11 +21,9 @@ This tutorial uses the CLI. The same fields are available in the GUI.
    antenna run --dry-run
    ```
 
-4. Try the workflow with the fake engine first (fast, not a simulation), then run HFSS:
-
+4. Run the pipeline in HFSS:
    ```powershell
-   antenna run --engine fake
-   antenna run --engine hfss
+   antenna run
    ```
 
 5. Inspect the evidence:
@@ -49,5 +47,6 @@ This tutorial uses the CLI. The same fields are available in the GUI.
 ## What "pass" means
 
 A pass requires the spec checks, a converged adaptive mesh, finite/passive S-parameters and
-pre-solve DRC/mesh checks. A fake result is never labelled as simulated. Robustness checks
-such as tolerance yield and measured comparison are reported as `not_run` until enabled.
+pre-solve DRC/mesh checks. Robustness checks are reported as `not_run` until you run
+them: `antenna yield --run <run-id>` for tolerance yield and
+`antenna compare --run <run-id> --measured board.s1p` for a measured comparison.

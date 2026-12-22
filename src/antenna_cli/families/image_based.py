@@ -2,16 +2,14 @@
 
 from __future__ import annotations
 
-import math
 from typing import ClassVar
 
-from shapely.affinity import scale as affine_scale
-from shapely.affinity import translate
-from shapely.geometry import MultiPolygon, Polygon
+from shapely.affinity import rotate, translate
+from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
-from ..errors import AntennaError, ExitCode, invalid
+from ..errors import invalid
 from ..geometry import rect, to_models
 from ..image import clean_polygon, fit_to_extent
 from ..schemas import Design, Spec, Substrate
@@ -26,11 +24,16 @@ from .base import (
     make_design,
     outline_to_params,
 )
-from .monopole import RADIATOR_GROUND_GAP_MM, ground_length_mm
 from .patch import RectPatch
 from .slot import stub_length_mm
 
 MAX_FEED_EXTENSION_FRACTION = 0.5
+#: Slots at least this long relative to their width behave as a single half-wave slot.
+NARROW_SLOT_ASPECT = 3.0
+#: Ground left around a slot, in free-space wavelengths (wide-slot designs use ~0.1).
+SLOT_GROUND_MARGIN = 0.1
+#: Largest feed offset from the slot centre, as a fraction of the slot half-width.
+MAX_FEED_OFFSET = 0.6
 
 
 def _require_outline(outline: BaseGeometry | None, family: str) -> BaseGeometry:
@@ -56,124 +59,16 @@ def _lowest_x(g: BaseGeometry) -> float:
     return float(sum(xs) / len(xs))
 
 
-class ImageRadiator(Family):
-    """Image outline as a printed-monopole radiator on a partial ground."""
-
-    id: ClassVar[str] = "image-radiator"
-    type_id: ClassVar[str] = "image-radiator"
-    feed_id: ClassVar[str] = "microstrip-line"
-    needs_outline: ClassVar[bool] = True
-
-    def build(
-        self,
-        spec: Spec,
-        substrate: Substrate,
-        *,
-        outline: BaseGeometry | None = None,
-        scale: float = 1.0,
-        match: float = 1.0,
-        simplify_factor: float = 1.0,
-    ) -> Design:
-        raw = _require_outline(outline, self.id)
-        er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
-        notes = eq.check_substrate_thickness(h, f, er)
-        notes.append("image radiator resonance is not closed-form; tune with HFSS")
-        lm0 = eq.monopole_length_mm(f, er)
-        wf = feed_width_mm(substrate)
-        lg = ground_length_mm(f, match)
-        m = inset_margin_mm(substrate, f)
-        y_start = lg + RADIATOR_GROUND_GAP_MM
-
-        # Scale so the outline height along the feed axis is the electrical length.
-        target_h = lm0 * scale
-        minx, miny, maxx, maxy = raw.bounds
-        aspect_w = (maxx - minx) / (maxy - miny)
-        max_w = (spec.size_mm[0] if spec.size_mm else math.inf) - 2 * m
-        if aspect_w * target_h > max_w:
-            target_h = max_w / aspect_w
-            notes.append("outline width limited by the size limit; resonance may sit high")
-        unit = fit_to_extent(raw, 1.0)
-        ub = unit.bounds
-        factor = target_h / (ub[3] - ub[1])
-        g = affine_scale(unit, xfact=factor, yfact=factor, origin=(0, 0))
-        g, clean_report = clean_polygon(g, spec.fab_class, simplify_factor=simplify_factor)
-        gb = g.bounds
-        width, height = gb[2] - gb[0], gb[3] - gb[1]
-
-        board = board_or_error(
-            spec, max(width + 2 * m, 0.3 * eq.wavelength_mm(f)), y_start + height + m, self.id
-        )
-        xc = board[0] / 2
-        g = translate(g, xc - _lowest_x(g), y_start - gb[1])
-        feed_top = self._attach_feed(g, xc, wf, y_start)
-        feed = rect(xc - wf / 2, 0.0, xc + wf / 2, feed_top)
-        top = unary_union([g, feed])
-        if isinstance(top, MultiPolygon):
-            raise AntennaError(
-                "image radiator and feed did not merge into one conductor",
-                code=ExitCode.DRC_VIOLATION,
-                subcode="FEED_ATTACH_FAILED",
-            )
-        # The joint between feed and outline can create sub-minimum notches; clean again.
-        top, _ = clean_polygon(top, spec.fab_class, simplify_factor=1.0)
-        if isinstance(top, MultiPolygon):
-            raise AntennaError(
-                "image radiator and feed did not merge into one conductor",
-                code=ExitCode.DRC_VIOLATION,
-                subcode="FEED_ATTACH_FAILED",
-            )
-        params = {
-            "scale": scale,
-            "match": match,
-            "simplify_factor": simplify_factor,
-            "outline": outline_to_params(raw),
-            "radiator_h_mm": height,
-            "radiator_w_mm": width,
-            "radiator_h_nominal_mm": lm0,
-            "feed_w_mm": wf,
-            "ground_l_mm": lg,
-            "clean": clean_report,
-        }
-        return make_design(
-            name=f"image_radiator_{f:g}GHz",
-            family=self.id,
-            spec=spec,
-            substrate=substrate,
-            board=board,
-            top=top,
-            bottom=rect(0.0, 0.0, board[0], lg),
-            feed_x=xc,
-            feed_w=wf,
-            params=params,
-            notes=notes,
-        )
-
-    @staticmethod
-    def _attach_feed(outline: BaseGeometry, xc: float, wf: float, y_start: float) -> float:
-        """Raise the feed top until it overlaps the outline by a usable area."""
-        height = outline.bounds[3] - outline.bounds[1]
-        need = 0.5 * wf * min(wf, 2.0)
-        y_top = y_start
-        step = max(wf / 8, 0.05)
-        while y_top <= y_start + MAX_FEED_EXTENSION_FRACTION * height:
-            strip = rect(xc - wf / 2, y_start - 0.5, xc + wf / 2, y_top)
-            if strip.intersection(outline).area >= need:
-                return y_top + 0.02
-            y_top += step
-        raise AntennaError(
-            "could not attach a feed line to the outline's lowest point; "
-            "try a simpler outline or a different orientation",
-            code=ExitCode.DRC_VIOLATION,
-            subcode="FEED_ATTACH_FAILED",
-        )
-
-    def f0_model(self, design: Design) -> float:
-        p = design.params
-        return float(design.spec.freq_ghz * p["radiator_h_nominal_mm"] / p["radiator_h_mm"])
-
-
 class ImageSlot(Family):
-    """Image outline cut out of a full ground plane and fed by a microstrip line."""
+    """Image outline cut out of a full ground plane and fed by a microstrip line.
+
+    Feed geometry follows the microstrip-fed slot (as in the Ansys antenna toolkit's
+    `SlotMicrostrip`): the line crosses the whole slot and ends in an open stub about
+    lambda_g/4 past the slot's far edge, over ground. The outline is turned so its long
+    axis is perpendicular to the feed. Outlines under 3:1 are wide slots: several modes
+    share the aperture and the feed offset and stub width are the matching knobs
+    (fork/wide tuning stubs in the wide-slot literature).
+    """
 
     id: ClassVar[str] = "image-slot"
     type_id: ClassVar[str] = "image-slot"
@@ -189,6 +84,8 @@ class ImageSlot(Family):
         scale: float = 1.0,
         match: float = 1.0,
         simplify_factor: float = 1.0,
+        offset: float = 0.0,
+        stub_w: float = 1.0,
     ) -> Design:
         raw = _require_outline(outline, self.id)
         er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
@@ -197,19 +94,46 @@ class ImageSlot(Family):
         ls0 = eq.slot_length_mm(f, er)
         wf = feed_width_mm(substrate)
         lf = max(FEED_MIN_LENGTH_MM, 3 * wf)
-        m = inset_margin_mm(substrate, f)
         g = fit_to_extent(raw, ls0 * scale)
+        b0 = g.bounds
+        rotated = (b0[3] - b0[1]) > (b0[2] - b0[0])
+        if rotated:  # long axis perpendicular to the feed line
+            g = rotate(g, 90, origin="centroid")
+            notes.append("outline turned 90 degrees so its long axis crosses the feed")
         g, clean_report = clean_polygon(g, spec.fab_class, simplify_factor=simplify_factor)
         gb = g.bounds
         width, height = gb[2] - gb[0], gb[3] - gb[1]
-        stub = stub_length_mm(substrate, f, wf) * match
-        ys = lf + height / 2
-        board = board_or_error(spec, width + 2 * m, ys + max(stub, height / 2) + m, self.id)
+        aspect = width / height if height > 0 else float("inf")
+        slot_class = "narrow" if aspect >= NARROW_SLOT_ASPECT else "wide"
+        if slot_class == "wide":
+            notes.append(
+                f"wide slot (aspect {aspect:.1f}:1): several modes share the aperture; "
+                "the feed offset and stub width set the match"
+            )
+        beyond = stub_length_mm(substrate, f, wf) * match  # past the slot's far edge
+        margin = max(inset_margin_mm(substrate, f), SLOT_GROUND_MARGIN * eq.wavelength_mm(f))
+        y_bottom, y_top = lf, lf + height
+        tip = y_top + beyond
+        need_w, need_h = width + 2 * margin, tip + margin
+        board_or_error(spec, need_w, need_h, self.id)
+        board = (round(need_w, 3), round(need_h, 3))  # ground sized to the slot, not the limit
         xc = board[0] / 2
-        stub = min(stub, board[1] - m - ys)
-        g = translate(g, xc - (gb[0] + gb[2]) / 2, ys - (gb[1] + gb[3]) / 2)
-        feed = rect(xc - wf / 2, 0.0, xc + wf / 2, ys + stub)
+        g = translate(g, xc - (gb[0] + gb[2]) / 2, y_bottom - gb[1])
+        offset = float(min(max(offset, -MAX_FEED_OFFSET), MAX_FEED_OFFSET))
+        fx = xc + offset * (width / 2 - wf)
+        ws = wf * max(stub_w, 1.0)
+        feed = unary_union(
+            [
+                rect(fx - wf / 2, 0.0, fx + wf / 2, y_bottom + 0.02),
+                rect(fx - ws / 2, y_bottom, fx + ws / 2, tip),
+            ]
+        )
         bottom = full_ground(board).difference(g)
+        if not bottom.contains(Point(fx, tip - 1e-3)):
+            raise invalid(
+                "the feed stub does not end over ground beyond the slot",
+                "STUB_NOT_OVER_GROUND",
+            )
         params = {
             "scale": scale,
             "match": match,
@@ -217,8 +141,14 @@ class ImageSlot(Family):
             "outline": outline_to_params(raw),
             "slot_extent_mm": max(width, height),
             "slot_extent_nominal_mm": ls0,
+            "slot_aspect": round(aspect, 3),
+            "slot_class": slot_class,
+            "rotated": rotated,
             "feed_w_mm": wf,
-            "stub_mm": stub,
+            "feed_offset": offset,
+            "stub_w_factor": max(stub_w, 1.0),
+            "stub_beyond_mm": beyond,
+            "ground_margin_mm": margin,
             "clean": clean_report,
         }
         return make_design(
@@ -229,10 +159,59 @@ class ImageSlot(Family):
             board=board,
             top=feed,
             bottom=bottom,
-            feed_x=xc,
+            feed_x=fx,
             feed_w=wf,
             params=params,
             notes=notes,
+        )
+
+    def param_bounds(self, design: Design) -> dict[str, tuple[float, float]]:
+        return {
+            "scale": (0.6, 1.6),
+            "match": (0.5, 1.8),
+            "offset": (-MAX_FEED_OFFSET, MAX_FEED_OFFSET),
+            "stub_w": (1.0, 4.0),
+        }
+
+    def _extras(self, design: Design) -> dict[str, float]:
+        return {
+            "offset": float(design.params.get("feed_offset", 0.0)),
+            "stub_w": float(design.params.get("stub_w_factor", 1.0)),
+        }
+
+    def rebuild(
+        self, design: Design, *, scale: float | None = None, match: float | None = None
+    ) -> Design:
+        p = design.params
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=float(p.get("scale", 1.0)) if scale is None else scale,
+            match=float(p.get("match", 1.0)) if match is None else match,
+            simplify_factor=float(p.get("simplify_factor", 1.0)),
+            **self._extras(design),
+        )
+
+    def rebuild_params(self, design: Design, params: dict[str, float]) -> Design:
+        unknown = set(params) - set(self.param_bounds(design))
+        if unknown:
+            raise invalid(
+                f"{self.id} does not tune {sorted(unknown)}; "
+                f"tunable: {sorted(self.param_bounds(design))}",
+                "PARAM_NOT_TUNABLE",
+            )
+        p = design.params
+        extras: dict[str, float] = self._extras(design)
+        extras.update({k: float(params[k]) for k in ("offset", "stub_w") if k in params})
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=params.get("scale", float(p.get("scale", 1.0))),
+            match=params.get("match", float(p.get("match", 1.0))),
+            simplify_factor=float(p.get("simplify_factor", 1.0)),
+            **extras,
         )
 
     def f0_model(self, design: Design) -> float:

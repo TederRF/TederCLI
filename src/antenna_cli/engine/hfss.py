@@ -45,6 +45,7 @@ from ..profile import SolverProfile, resolve_profile
 from ..schemas import Design
 from . import aedt_session as sess
 from .base import Cancelled, Engine, SolveResult
+from .parametric import ER, TAND, H, point_expr, variable_values
 
 DESIGN_NAME = "AntennaCLI"
 SETUP = "Setup1"
@@ -88,6 +89,17 @@ def solver_flags(profile: SolverProfile) -> dict[str, Any]:
 require_student_flags = solver_flags
 
 
+def sweep_range(design: Design) -> tuple[float, float]:
+    """Swept band in GHz: the spec's band, or a wide-scan override in `params["sweep_ghz"]`."""
+    override = design.params.get("sweep_ghz")
+    if override:
+        lo, hi = (float(v) for v in override)
+        if not 0 < lo < hi:
+            raise _hfss_error(f"invalid sweep override {override!r}", "BAD_SWEEP")
+        return lo, hi
+    return design.spec.sweep_ghz()
+
+
 def remove_run_locks(run_dir: Path) -> list[str]:
     """Delete `.lock` files inside this job's own run directory only."""
     removed = []
@@ -106,9 +118,20 @@ def _polygons(geom: Any) -> list[Any]:
     return list(geom.geoms) if hasattr(geom, "geoms") else [geom]
 
 
-def _sheet(modeler: Any, poly: Any, z: float, name: str) -> Any:
-    """Covered polyline sheet for a shapely polygon, with holes subtracted."""
-    pts = [[float(x), float(y), z] for x, y in list(poly.exterior.coords)[:-1]]
+def _sheet(
+    modeler: Any, poly: Any, z: Any, name: str, expr: tuple[float, float] | None = None
+) -> Any:
+    """Covered polyline sheet for a shapely polygon, with holes subtracted.
+
+    With `expr=(cx, cy)`, x/y are written as HFSS expressions scaling about that point
+    (F4 parametric geometry); z may be an HFSS variable expression.
+    """
+    pts = [
+        [point_expr(x, y, *expr) if expr else (float(x), float(y)), z]
+        for x, y in list(poly.exterior.coords)[:-1]
+    ]
+    if expr:
+        pts = [[*xy, z] for xy, z in pts]
     obj = modeler.create_polyline(pts, cover_surface=True, close_surface=True, name=name)
     if not obj:
         raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
@@ -125,11 +148,18 @@ def _sheet(modeler: Any, poly: Any, z: float, name: str) -> Any:
     return obj
 
 
-def _layer(modeler: Any, design: Design, layer: str, z: float, name: str) -> Any | None:
+def _layer(
+    modeler: Any,
+    design: Design,
+    layer: str,
+    z: Any,
+    name: str,
+    expr: tuple[float, float] | None = None,
+) -> Any | None:
     polys = _polygons(from_models(design.layers.get(layer, [])))
     if not polys:
         return None
-    sheets = [_sheet(modeler, p, z, f"{name}_{i}") for i, p in enumerate(polys)]
+    sheets = [_sheet(modeler, p, z, f"{name}_{i}", expr) for i, p in enumerate(polys)]
     if len(sheets) > 1:
         modeler.unite(sheets, keep_originals=False)
     return modeler.get_object_from_name(sheets[0].name) or sheets[0]
@@ -178,8 +208,14 @@ def _error_text(app: Any, messages: dict[str, list[str]]) -> str:
 class HfssSolver:
     """Builds, validates, solves and extracts one design. Runs inside the runner process."""
 
-    def __init__(self, profile: SolverProfile | None = None) -> None:
+    def __init__(self, profile: SolverProfile | None = None, parametric: bool = False) -> None:
         self.profile = profile or resolve_profile()
+        #: F4: write geometry/substrate as HFSS variables so Optimetrics can vary them.
+        self.parametric = parametric
+
+    def _set_variables(self, hfss: Any, design: Design) -> None:
+        for name, value in variable_values(design).items():
+            hfss[name] = value
 
     def open(self, project: Path, run_dir: Path) -> Any:
         flags = solver_flags(self.profile)
@@ -235,61 +271,120 @@ class HfssSolver:
             sess.record_owned_session(run_dir, aedt_pid=pid, port=port, runner_pid=os.getpid())
         return app
 
+    def export_model(self, design: Design, out: Path, fmt: str = "step") -> dict[str, Any]:
+        """Build the design in HFSS and export its 3D model (STEP or SAT)."""
+        fmt = fmt.lower().lstrip(".")
+        if fmt not in {"step", "sat"}:
+            raise _hfss_error(
+                f"unsupported model format {fmt!r}; use step or sat", "BAD_MODEL_FORMAT"
+            )
+        out = Path(out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        app = self.open(out.with_suffix(".aedt"), out.parent)
+        try:
+            self.build(app, design, fine=False, farfield=False)
+            ok = app.export_3d_model(
+                file_name=out.stem, file_path=str(out.parent), file_format=f".{fmt}"
+            )
+            if not ok:
+                raise _hfss_error("HFSS model export failed", "EXPORT_FAILED")
+            return {"file": str(out), "format": fmt}
+        finally:
+            app.release_desktop(close_projects=True, close_desktop=True)
+
     def build(self, hfss: Any, design: Design, *, fine: bool, farfield: bool) -> dict[str, Any]:
         sub = design.substrate
-        h = sub.h_mm
+        h: Any = sub.h_mm
         w, hb = design.board_mm
         modeler = hfss.modeler
         modeler.model_units = "mm"
+        px, pw = design.port.x_mm, design.port.width_mm
+        expr = None
+        if self.parametric:
+            self._set_variables(hfss, design)
+            h = H
+            expr = (px, 0.0)
         mat = f"ACLI_{sub.id}"
         if not hfss.materials.exists_material(mat):
             m = hfss.materials.add_material(mat)
-            m.permittivity = sub.er
-            m.dielectric_loss_tangent = sub.tand
+            m.permittivity = ER if self.parametric else sub.er
+            m.dielectric_loss_tangent = TAND if self.parametric else sub.tand
         substrate = modeler.create_box([0, 0, 0], [w, hb, h], name="Substrate", material=mat)
-        top = _layer(modeler, design, "top", h, "Top")
-        bottom = _layer(modeler, design, "bottom", 0.0, "Bottom")
+        top = _layer(modeler, design, "top", h, "Top", expr)
+        bottom = _layer(modeler, design, "bottom", 0.0, "Bottom", expr)
         if top is None or bottom is None:
             raise _hfss_error(
                 "design needs top and bottom copper for a lumped port", "GEOMETRY_FAILED"
             )
-        px, pw = design.port.x_mm, design.port.width_mm
+        primary = design.all_ports()[0]
+        port_sheet_height = primary.height_mm or (6 * sub.h_mm if primary.kind == "wave" else h)
         port_sheet = modeler.create_rectangle(
-            "XZ", [px - pw / 2, 0.0, 0.0], [h, pw], name="Port_Sheet"
+            "XZ",
+            [px - pw / 2, primary.y_mm, 0.0],
+            [port_sheet_height, pw],
+            name="Port_Sheet",
         )
         margin = estimate_mesh(design, self.profile).air_margin_mm
-        air = modeler.create_box(
-            [-margin, -margin, -margin],
-            [w + 2 * margin, hb + 2 * margin, h + 2 * margin],
-            name="Airbox",
-            material="air",
-        )
-        for k, via in enumerate(design.vias):  # plated through-holes: solid copper cylinders
-            modeler.create_cylinder(
-                orientation="Z",
-                origin=[via.x_mm, via.y_mm, 0.0],
-                radius=via.drill_mm / 2,
-                height=h,
-                name=f"Via_{k}",
-                material="copper",
+        air = None
+        if design.boundary.type == "pml":
+            hfss.create_open_region(f"{design.spec.freq_ghz}GHz", "PML")
+        else:
+            air = modeler.create_box(
+                [-margin, -margin, -margin],
+                [w + 2 * margin, hb + 2 * margin, h + 2 * margin],
+                name="Airbox",
+                material="air",
             )
-        hfss.assign_finite_conductivity(
-            [top, bottom],
-            material="copper",
-            use_thickness=True,
-            thickness=f"{sub.cu_t_mm}mm",
-            name="Copper",
-        )
-        hfss.assign_radiation_boundary_to_faces(air.faces, name="Radiation")
-        port = hfss.lumped_port(
-            port_sheet,
-            reference=bottom,
-            integration_line=[[px, 0.0, h], [px, 0.0, 0.0]],
-            impedance=50,
-            name="P1",
-        )
+            if design.boundary.type == "febi":
+                hfss.assign_febi(air.name)
+            else:
+                hfss.assign_radiation_boundary_to_faces(air.faces, name="Radiation")
+        if design.boundary.symmetry != "none":
+            sym_sheet = modeler.create_rectangle(
+                "YZ",
+                [px, -margin, -margin],
+                [hb + 2 * margin, h + 2 * margin],
+                name="Symmetry_Plane",
+            )
+            hfss.assign_symmetry(
+                [sym_sheet],
+                name="Symmetry",
+                is_perfect_e=design.boundary.symmetry == "perfect_e",
+            )
+        for el in design.lumped:
+            sheet = _sheet(
+                modeler,
+                _polygons(from_models([el.polygon]))[0],
+                h,
+                f"Lumped_{el.name}",
+                expr,
+            )
+            if el.kind == "impedance":
+                hfss.assign_impedance_to_sheet(
+                    sheet.name, name=f"Z_{el.name}", resistance=el.impedance_ohm_sq
+                )
+            else:
+                hfss.assign_lumped_rlc_to_sheet(
+                    sheet.name,
+                    name=f"RLC_{el.name}",
+                    rlc_type=el.connection.capitalize(),
+                    resistance=el.r_ohm or None,
+                    inductance=(el.l_nh * 1e-9) if el.l_nh else None,
+                    capacitance=(el.c_pf * 1e-12) if el.c_pf else None,
+                )
+        port_kwargs = {
+            "assignment": port_sheet,
+            "reference": bottom,
+            "integration_line": [[px, primary.y_mm, h], [px, primary.y_mm, 0.0]],
+            "impedance": primary.impedance_ohm,
+            "name": primary.name,
+        }
+        if primary.kind == "wave":
+            port = hfss.wave_port(**port_kwargs)
+        else:
+            port = hfss.lumped_port(**port_kwargs)
         if not port:
-            raise _hfss_error("failed to assign the lumped port", "PORT_FAILED")
+            raise _hfss_error("failed to assign the excitation port", "PORT_FAILED")
         f0 = design.spec.freq_ghz
         setup = hfss.create_setup(SETUP)
         # Adapt the mesh at the highest frequency of interest (standard broadband practice).
@@ -300,11 +395,12 @@ class HfssSolver:
         setup.props["MinimumConvergedPasses"] = 1
         setup.props["PercentRefinement"] = 20
         setup.update()
+        f_lo, f_hi = sweep_range(design)
         sweep = hfss.create_linear_count_sweep(
             setup=SETUP,
             unit="GHz",
-            start_frequency=round(design.spec.sweep_ghz()[0], 6),
-            stop_frequency=round(design.spec.sweep_ghz()[1], 6),
+            start_frequency=round(f_lo, 6),
+            stop_frequency=round(f_hi, 6),
             num_of_freq_points=SWEEP_POINTS,
             name=SWEEP,
             save_fields=False,
@@ -515,6 +611,10 @@ class HfssSolver:
                 "phi_deg": phi.tolist(),
                 "gain_dbi": g.tolist(),
             }
+            from ..analysis.pattern import pattern_summary
+
+            summary = pattern_summary(theta, phi, dirt, gt, rg)
+            summary["radiation_efficiency_median"] = efficiency
             cuts = {}
             for label, target_phi in (("phi=0", 0.0), ("phi=90", 90.0)):
                 matches = np.where(np.isclose(phi, target_phi))[0]
@@ -529,6 +629,7 @@ class HfssSolver:
                     "cuts": cuts,
                     "quantity": "RealizedGainTotal",
                     "efficiency_definition": "GainTotal/DirTotal (radiation efficiency)",
+                    "summary": summary,
                 },
             )
         except Exception as exc:  # far-field is optional; never fabricate values
@@ -646,6 +747,7 @@ class HfssSolver:
                 gain, eff, ff = self.farfield(hfss, log, run_dir=run_dir)
                 ar = self.axial_ratio(hfss, log)
             notes = [f"native touchstone: {native}"] if native else []
+            summary = (ff or {}).get("summary", {})
             log(f"solved: {freq.size} points, mesh={mesh}, deltaS={delta}")
             log(
                 f"timing: launch {t_open - t_launch:.1f}s, build {t_build - t_open:.1f}s, solve {t_solve - t_build:.1f}s, save {t_saved - t_solve:.1f}s, "
@@ -659,6 +761,12 @@ class HfssSolver:
                 gain_dbi=gain,
                 efficiency=eff,
                 axial_ratio_db=ar,
+                directivity_dbi=summary.get("directivity_dbi"),
+                realized_gain_dbi=summary.get("realized_gain_dbi"),
+                total_efficiency=summary.get("total_efficiency"),
+                front_to_back_db=summary.get("front_to_back_db"),
+                hpbw_e_deg=summary.get("hpbw_e_deg"),
+                hpbw_h_deg=summary.get("hpbw_h_deg"),
                 farfield=ff,
                 notes=notes,
             )

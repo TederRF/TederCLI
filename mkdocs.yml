@@ -26,6 +26,7 @@ nav:
       - Upgrade guide: upgrade.md
       - Release checklist: release-checklist.md
   - Architecture:
+      - HFSS capabilities plan: hfss-capabilities-plan.md
       - Industry plan: industry-cli-plan.md
       - Enterprise architecture: enterprise-architecture.md
 theme:

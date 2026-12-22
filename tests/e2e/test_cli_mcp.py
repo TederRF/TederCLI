@@ -1,15 +1,16 @@
-"""CLI contract (exit codes, JSON) and MCP parity."""
+"""CLI contract (exit codes, JSON) and MCP parity, for commands that need no solve.
+Solving commands are exercised against real HFSS in tests/integration/test_hfss_pipeline.py."""
 
 import asyncio
 import json
+from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
-from PIL import Image, ImageDraw
 
 from antenna_cli.cli import main
 
-mcp = pytest.importorskip("mcp")
+SILHOUETTE = Path(__file__).resolve().parents[1] / "golden" / "families" / "silhouette.png"
 
 
 @pytest.fixture
@@ -21,17 +22,6 @@ def run(home, *args):
     r = CliRunner().invoke(main, ["--json", "--home", home, *args], catch_exceptions=False)
     lines = [ln for ln in r.output.strip().splitlines() if ln.startswith("{")]
     return r.exit_code, json.loads(lines[-1]) if lines else {}
-
-
-@pytest.fixture
-def image(tmp_path):
-    img = Image.new("RGB", (200, 200), "white")
-    d = ImageDraw.Draw(img)
-    d.ellipse((50, 10, 150, 110), fill="black")
-    d.rectangle((85, 100, 115, 190), fill="black")
-    p = tmp_path / "logo.png"
-    img.save(p)
-    return p
 
 
 def test_exit_codes(home, tmp_path):
@@ -57,7 +47,7 @@ def test_exit_codes(home, tmp_path):
     assert code == 2 and data["error"]["details"]["rejections"]
 
 
-def test_full_pipeline_through_the_cli(home, tmp_path, image):
+def test_image_design_and_validate_without_solving(home, tmp_path):
     out = tmp_path / "design.json"
     code, data = run(
         home,
@@ -70,65 +60,29 @@ def test_full_pipeline_through_the_cli(home, tmp_path, image):
         "--substrate",
         "fr4",
         "--image",
-        str(image),
+        str(SILHOUETTE),
+        "--role",
+        "ground-cut",
         "--out",
         str(out),
     )
-    assert code == 0 and data["family"] == "image-radiator" and data["drc_ok"]
+    assert code == 0 and data["family"] == "image-ground-cut" and data["drc_ok"]
     assert run(home, "design", "validate", str(out))[0] == 0
-    code, data = run(home, "sim", "submit", str(out), "--engine", "fake", "--wait")
-    assert code == 0 and data["job"]["state"] == "done"
-    job = data["job"]["id"]
-    code, res = run(home, "sim", "results", job)
-    assert res["verdict"]["simulated"] is False
-    code, _ = run(home, "export", "fab", job, "--out", str(tmp_path / "fab"))
-    assert code == 2
-    code, data = run(home, "tune", str(out), "--engine", "fake")
-    assert code == 0 and data["result"]["passed"]
-    code, data = run(home, "tune", str(out), "--engine", "fake", "--max-iter", "1")
-    assert code == 7 and not data["result"]["passed"]
+    code, data = run(home, "validate", str(out))
+    assert code == 0 and {g["id"] for g in data["validation"]["gates"]} == {"input", "pre_solve"}
 
 
-def test_create_one_shot(home, tmp_path, image):
-    out = tmp_path / "create"
-    code, data = run(
-        home,
-        "create",
-        "--image",
-        str(image),
-        "--freq",
-        "2.45",
-        "--size",
-        "60x60",
-        "--substrate",
-        "fr4",
-        "--engine",
-        "fake",
-        "--out",
-        str(out),
-        "--export-fab",
-        "--allow-unsimulated",
-    )
-    assert code == 0 and data["tune"]["passed"]
-    report = (out / "REPORT.md").read_text()
-    assert "NOT A SIMULATION RESULT" in report and "PASS" in report
-    assert (out / "fab" / "manifest.json").exists()
-    assert (out / "design_final.png").exists()
-
-
-def test_image_trace_and_schema(home, tmp_path, image):
-    code, data = run(home, "image", "trace", str(image), "--out", str(tmp_path / "o.json"))
+def test_image_trace_and_schema(home, tmp_path):
+    code, data = run(home, "image", "trace", str(SILHOUETTE), "--out", str(tmp_path / "o.json"))
     assert code == 0 and (tmp_path / "o.preview.png").exists()
     code, data = run(home, "schema")
     assert {"Spec", "Design", "Metrics", "Verdict"} <= set(data)
 
 
-def test_hfss_cleanup_is_a_dry_run_without_yes(home, monkeypatch):
-    import antenna_cli.doctor as doc
-
-    monkeypatch.setattr(doc, "aedt_processes", lambda: [{"name": "ansysedtsv.exe", "pid": 1}])
-    code, data = run(home, "hfss", "cleanup")
-    assert code == 0 and data["dry_run"] is True and data["stopped"] == []
+def test_no_engine_option_remains(home):
+    for cmd in (["sim", "submit", "--help"], ["tune", "--help"], ["create", "--help"]):
+        r = CliRunner().invoke(main, cmd)
+        assert "--engine" not in r.output and "fake" not in r.output.lower()
 
 
 def _call(server, name, args):
@@ -150,9 +104,8 @@ def _payload(res):
     return json.loads(res.content[0].text)
 
 
-def test_mcp_tools_and_cli_parity(home, tmp_path):
-    from pathlib import Path
-
+def test_mcp_tools_and_cli_parity(home):
+    pytest.importorskip("mcp")
     from antenna_cli.mcp_server import build_server
 
     server = build_server(Path(home))
@@ -161,17 +114,21 @@ def test_mcp_tools_and_cli_parity(home, tmp_path):
     assert {
         "doctor",
         "recommend",
+        "explain",
         "design_new",
         "sim_submit",
         "sim_status",
         "runs_best",
         "create_start",
+        "bench_start",
+        "yield_start",
         "task_status",
         "export_fab",
         "hfss_sessions",
         "hfss_cleanup",
     } <= names
-    # MCP cleanup can never target sessions this tool did not start.
+    for tool in tools.tools:  # the only solver is HFSS
+        assert "engine" not in json.dumps(tool.input_schema.get("properties", {}))
     cleanup = next(t for t in tools.tools if t.name == "hfss_cleanup")
     assert "all" not in json.dumps(cleanup.input_schema.get("properties", {}))
     _, cli = run(home, "kb", "show", "substrates", "fr4")
@@ -186,9 +143,8 @@ def test_mcp_tools_and_cli_parity(home, tmp_path):
     assert _payload(res) == cli and cli["error"]["exit_code"] == 5
 
 
-def test_mcp_design_and_submit(home, tmp_path):
-    from pathlib import Path
-
+def test_mcp_design_new(home, tmp_path):
+    pytest.importorskip("mcp")
     from antenna_cli.mcp_server import build_server
 
     server = build_server(Path(home))
@@ -199,11 +155,3 @@ def test_mcp_design_and_submit(home, tmp_path):
         {"freq_ghz": 2.45, "out_path": str(d), "family": "slot", "substrate": "fr4"},
     )
     assert _payload(res)["ok"] and d.exists()
-    _, res = _call(server, "sim_submit", {"design_path": str(d), "engine": "fake"})
-    job = _payload(res)["job"]["id"]
-    from antenna_cli.jobs import wait_for_job
-    from antenna_cli.store import Store
-
-    wait_for_job(Store(Path(home)), job, timeout=120)
-    _, res = _call(server, "sim_results", {"job_id": job})
-    assert _payload(res)["verdict"]["simulated"] is False

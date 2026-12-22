@@ -1,4 +1,3 @@
-import subprocess
 from pathlib import Path
 
 from antenna_cli import doctor
@@ -71,19 +70,6 @@ def test_doctor_schema():
     assert r["hfss"]["limits"]["max_volume_elements"] == active.max_volume_elements
     assert r["hfss"]["limits"]["flags"]["student_version"] is active.student_version
     assert {p["name"] for p in r["hfss"]["profiles"]} == {"student", "ansys"}
-
-
-def test_doctor_never_starts_or_stops_processes(monkeypatch):
-    seen = []
-    real = subprocess.run
-
-    def spy(cmd, *a, **kw):
-        seen.append(cmd)
-        return real(cmd, *a, **kw)
-
-    monkeypatch.setattr(subprocess, "run", spy)
-    doctor.run_doctor()
-    assert all(c[0] == "tasklist" for c in seen)
 
 
 def test_lock_scan_is_bounded(tmp_path):

@@ -62,6 +62,7 @@ class TuneResult:
     steps: list[Step] = field(default_factory=list)
     mesh_changes: list[str] = field(default_factory=list)
     session: str = ""
+    scan: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -74,6 +75,7 @@ class TuneResult:
             "metrics": self.metrics.model_dump(mode="json") if self.metrics else None,
             "verdict": self.verdict.model_dump(mode="json") if self.verdict else None,
             "mesh_changes": self.mesh_changes,
+            "wide_scan": self.scan,
             "simulated": bool(self.verdict.simulated) if self.verdict else False,
         }
 
@@ -159,6 +161,81 @@ class _DesktopReuse:
             self.say(f"  stopped AEDT desktop pid {self.pid} started for this tune")
 
 
+#: A minimum this deep, away from the sweep ends, counts as a real resonance.
+RESONANCE_MAX_DB = -6.0
+#: Sweep points at each end where a minimum is the band edge, not a resonance.
+EDGE_POINTS = 2
+#: Wide scan span around the target, used when the normal sweep shows no resonance.
+SCAN_SPAN = (0.4, 2.5)
+
+
+def resonance_found(freq: np.ndarray, s11: np.ndarray) -> bool:
+    """True when |S11| has a minimum at or below RESONANCE_MAX_DB inside the sweep."""
+    db = 20 * np.log10(np.maximum(np.abs(s11), 1e-12))
+    i = int(np.argmin(db))
+    return bool(db[i] <= RESONANCE_MAX_DB and EDGE_POINTS <= i < db.size - EDGE_POINTS)
+
+
+def scan_resonance(freq: np.ndarray, s11: np.ndarray) -> tuple[float, float] | None:
+    """(f GHz, S11 dB) of the fundamental: the lowest-frequency interior minimum at or below
+    RESONANCE_MAX_DB. Higher modes are often deeper but are not what the geometry is sized by.
+    """
+    db = 20 * np.log10(np.maximum(np.abs(s11), 1e-12))
+    order = np.argsort(freq)
+    f, d = freq[order], db[order]
+    for i in range(EDGE_POINTS, d.size - EDGE_POINTS):
+        if d[i] <= RESONANCE_MAX_DB and d[i] <= d[i - 1] and d[i] <= d[i + 1]:
+            return float(f[i]), float(d[i])
+    return None
+
+
+def _wide_scan(
+    store: Store,
+    design: Design,
+    engine: str,
+    session: str,
+    deadline: float,
+    say: Callable[[str], None],
+) -> dict[str, Any]:
+    """One coarse solve over SCAN_SPAN x target to find where the antenna actually resonates."""
+    f = design.spec.freq_ghz
+    lo, hi = SCAN_SPAN[0] * f, SCAN_SPAN[1] * f
+    say(f"  no resonance in the sweep: wide scan {lo:.3f}-{hi:.3f} GHz")
+    probe = design.model_copy(update={"params": {**design.params, "sweep_ghz": [lo, hi]}})
+    out: dict[str, Any] = {"span_ghz": [round(lo, 4), round(hi, 4)], "resonance_ghz": None}
+    try:
+        job_id = design_mod.submit(store, probe, engine=engine, farfield=False, session=session)
+    except AntennaError as exc:
+        out["error"] = f"{exc.subcode}: {exc.message}"
+        return out
+    job = wait_for_job(store, job_id, timeout=max(1.0, deadline - time.time()))
+    out.update(job_id=job_id, run_dir=job.get("run_dir"))
+    if job["state"] != "done":
+        out["error"] = f"scan {job['state']}: {(job.get('error') or {}).get('message', '')}"
+        return out
+    freq, s11 = read_touchstone(Path(job["run_dir"]) / "results.s1p")
+    found = scan_resonance(freq, s11)
+    out["min_s11_db"] = round(float(20 * np.log10(np.abs(s11).min())), 3)
+    if found:
+        out["resonance_ghz"], out["s11_db"] = round(found[0], 4), round(found[1], 3)
+    return out
+
+
+def _no_resonance_reason(scan: dict[str, Any], *, after_scan: bool) -> str:
+    if scan.get("error"):
+        return f"NO_RESONANCE: wide scan failed ({scan['error']})"
+    lo, hi = scan["span_ghz"]
+    if after_scan:
+        return (
+            f"NO_RESONANCE: after moving to the scan's resonance near {scan.get('resonance_ghz')} "
+            f"GHz the sweep still shows none at or below {RESONANCE_MAX_DB} dB"
+        )
+    return (
+        f"NO_RESONANCE: no minimum at or below {RESONANCE_MAX_DB} dB from {lo} to {hi} GHz "
+        f"(deepest {scan.get('min_s11_db')} dB); the feed does not couple to this geometry"
+    )
+
+
 #: Checks that need far-field data. Tune iterations solve S11 only (fast); these checks are
 #: decided by the final verification solve, which requests the far field.
 FARFIELD_CHECKS = frozenset({"gain", "axial_ratio"})
@@ -208,7 +285,7 @@ def tune(
     reuse.start()
     try:
         for i in range(1, max_iter + 1):
-            if time.time() > deadline:
+            if time.time() >= deadline:
                 result.reason = "wall-time budget exhausted"
                 break
             try:
@@ -268,6 +345,25 @@ def tune(
                 else:
                     result.reason = "spec met; fine-mesh and far-field verification required"
                 break
+            freq, s11 = read_touchstone(Path(job["run_dir"]) / "results.s1p")
+            if current.spec.match_mode == "resonance" and not resonance_found(freq, s11):
+                if result.scan is not None:
+                    result.reason = _no_resonance_reason(result.scan, after_scan=True)
+                    break
+                scan = _wide_scan(store, current, engine, session, deadline, say)
+                result.scan = scan
+                if scan.get("run_dir"):
+                    reuse.after_job(Path(scan["run_dir"]))
+                if scan.get("resonance_ghz") is None:
+                    result.reason = _no_resonance_reason(scan, after_scan=False)
+                    break
+                # f ~ 1/scale: move straight to the resonance the scan found.
+                scale = _clip(scale * scan["resonance_ghz"] / target, SCALE_LIMITS)
+                say(
+                    f"  wide scan: resonance at {scan['resonance_ghz']:.4f} GHz "
+                    f"({scan['s11_db']:.2f} dB) -> scale {scale:.4f}"
+                )
+                continue
             scale, match = next_knobs(result.steps, target)
         else:
             result.reason = f"iteration budget ({max_iter}) exhausted without meeting the spec"
@@ -280,6 +376,9 @@ def tune(
             and result.best_design is not None
         ):
             result = _final_fine_check(store, result, engine, session, farfield, say)
+            result = _fine_frequency_correction(
+                store, result, engine, session, farfield, profile, target, deadline, say
+            )
         return result
     finally:
         reuse.close()
@@ -322,6 +421,57 @@ def _final_fine_check(
         result.reason = "failed fine-mesh verification" + (
             f": {', '.join(failed)}" if failed else ""
         )
+    return result
+
+
+#: Fine-mesh re-verifications allowed after a frequency-only failure.
+MAX_FINE_CORRECTIONS = 2
+
+
+def _fine_frequency_correction(
+    store: Store,
+    result: TuneResult,
+    engine: str,
+    session: str,
+    farfield: bool,
+    profile: SolverProfile,
+    target: float,
+    deadline: float,
+    say: Callable[[str], None],
+) -> TuneResult:
+    """Correct the coarse-mesh frequency bias with the fine-mesh resonance.
+
+    The coarse mesh used while tuning shifts the resonance by a percent or two. When fine
+    verification fails only because f0 is off, rescale by f_fine / target and verify on the
+    fine mesh again. Any other failed check is returned as it is.
+    """
+    for k in range(1, MAX_FINE_CORRECTIONS + 1):
+        if result.passed or result.verdict is None or result.metrics is None:
+            return result
+        failed = {c.name for c in result.verdict.checks if not c.passed}
+        if failed != {"f0_within_tolerance"} or result.best_design is None:
+            return result
+        if time.time() >= deadline:
+            return result
+        old = result.best_design
+        scale = _clip(
+            float(old.params.get("scale", 1.0)) * result.metrics.f0_ghz / target, SCALE_LIMITS
+        )
+        say(
+            f"fine-mesh f0 {result.metrics.f0_ghz:.4f} GHz is off target: "
+            f"correction {k}, scale -> {scale:.4f}"
+        )
+        try:
+            bundle = design_mod.rebuild_checked(
+                old, scale=scale, match=float(old.params.get("match", 1.0)), profile=profile
+            )
+        except AntennaError as exc:
+            result.reason = f"failed fine-mesh verification: f0_within_tolerance ({exc.subcode})"
+            return result
+        result.best_design = bundle.design
+        result = _final_fine_check(store, result, engine, session, farfield, say)
+        if result.passed:
+            result.reason = f"specification met after fine-mesh verification ({k} f0 correction)"
     return result
 
 

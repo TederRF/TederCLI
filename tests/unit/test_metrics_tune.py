@@ -1,57 +1,70 @@
+"""Metrics, verdicts and Touchstone I/O on recorded HFSS curves; the tuner's knob update."""
+
 import numpy as np
 import pytest
 
 from antenna_cli.analysis import compute_metrics, evaluate, read_touchstone, write_touchstone
-from antenna_cli.engine.fake import response
 from antenna_cli.errors import AntennaError
 from antenna_cli.schemas import Spec
 from antenna_cli.tune.loop import Step, next_knobs
+from hfss_data import curve, meta
 
-F = np.linspace(2.0, 3.0, 201)
-
-
-def test_metrics_find_resonance_and_bandwidth():
-    s11 = response(F, 2.45, 10.0, 1.0)
-    m = compute_metrics(F, s11, Spec(freq_ghz=2.45), engine="fake")
-    assert m.f0_ghz == pytest.approx(2.45, abs=0.005)
-    assert m.s11_at_f0_db < -30
-    assert 0 < m.bandwidth_mhz < 1000
-    assert m.spurious_resonances == []
+GOOD = "patch_shorted_fine_converged"
+OFF = "patch_rect_off_target"
 
 
-def test_spurious_resonance_is_flagged():
-    s11 = 0.5 * (response(F, 2.45, 20.0, 1.0) + response(F, 2.85, 20.0, 1.0))
-    m = compute_metrics(F, s11, Spec(freq_ghz=2.45, s11_max_db=-6.0), engine="fake")
-    assert m.spurious_resonances
+@pytest.mark.parametrize(
+    "name", [GOOD, OFF, "patch_rect_tuned_unconverged", "patch_cp_truncated_fine"]
+)
+def test_metrics_reproduce_the_recorded_run(name):
+    f, s11 = curve(name)
+    m = compute_metrics(f, s11, Spec(freq_ghz=2.45), engine="hfss")
+    rec = meta(name)
+    assert m.f0_ghz == pytest.approx(rec["f0_ghz"], abs=1e-9)
+    assert m.s11_at_f0_db == pytest.approx(rec["s11_at_f0_db"], abs=1e-6)
+    assert m.bandwidth_mhz == pytest.approx(rec["bandwidth_mhz"], abs=1e-6)
 
 
 def test_verdict_pass_and_fail_are_honest():
     spec = Spec(freq_ghz=2.45)
-    good = response(F, 2.45, 10.0, 1.0)
-    v = evaluate(spec, compute_metrics(F, good, spec, engine="hfss"), F, good, simulated=True)
+    f, good = curve(GOOD)
+    v = evaluate(spec, compute_metrics(f, good, spec, engine="hfss"), f, good, simulated=True)
     assert v.passed and v.simulated
-    off = response(F, 2.30, 10.0, 1.0)
-    v2 = evaluate(spec, compute_metrics(F, off, spec, engine="fake"), F, off, simulated=False)
+    f2, off = curve(OFF)  # real untuned patch: resonance at 2.352 GHz
+    v2 = evaluate(spec, compute_metrics(f2, off, spec, engine="hfss"), f2, off, simulated=True)
     assert not v2.passed
-    assert "NOT a simulation" in v2.suggestions[0]
+    assert {c.name for c in v2.checks if not c.passed} >= {"f0_within_tolerance"}
     assert any("lengthen" in s or "shorten" in s for s in v2.suggestions)
 
 
 def test_band_and_gain_checks():
     spec = Spec(freq_ghz=2.45, bandwidth_mhz=400.0, gain_min_dbi=2.0)
-    s11 = response(F, 2.45, 25.0, 1.0)  # narrow
-    v = evaluate(spec, compute_metrics(F, s11, spec, engine="hfss"), F, s11, simulated=True)
+    f, s11 = curve(GOOD)  # a real narrow-band patch (42 MHz)
+    v = evaluate(spec, compute_metrics(f, s11, spec, engine="hfss"), f, s11, simulated=True)
     names = {c.name: c.passed for c in v.checks}
     assert names["s11_over_band"] is False
     assert names["gain"] is False  # no far-field data is a failure, not a pass
 
 
+def test_circular_polarization_needs_axial_ratio():
+    spec = Spec(freq_ghz=2.45, polarization="circular", f0_tol_pct=1.5)
+    f, s11 = curve("patch_cp_truncated_fine")
+    m = compute_metrics(f, s11, spec, engine="hfss")
+    v = evaluate(spec, m, f, s11, simulated=True)
+    ar = next(c for c in v.checks if c.name == "axial_ratio")
+    assert not ar.passed and "not computed" in str(ar.achieved)
+    m2 = compute_metrics(f, s11, spec, engine="hfss", axial_ratio_db=1.8)
+    assert next(
+        c for c in evaluate(spec, m2, f, s11, simulated=True).checks if c.name == "axial_ratio"
+    ).passed
+
+
 def test_touchstone_round_trip(tmp_path):
-    s11 = response(F, 2.45, 10.0, 1.3)
+    f, s11 = curve(GOOD)
     p = tmp_path / "x.s1p"
-    write_touchstone(p, F, s11)
+    write_touchstone(p, f, s11)
     f2, s2 = read_touchstone(p)
-    assert np.allclose(f2, F) and np.allclose(s2, s11)
+    assert np.allclose(f2, f) and np.allclose(s2, s11)
 
 
 @pytest.mark.parametrize(
@@ -67,8 +80,9 @@ def test_touchstone_ma_and_db(tmp_path, fmt, line):
 
 
 def test_bad_sparams(tmp_path):
+    f, s11 = curve(GOOD)
     with pytest.raises(AntennaError):
-        compute_metrics(F[:2], np.zeros(2, complex), Spec(freq_ghz=2.45), engine="x")
+        compute_metrics(f[:2], s11[:2], Spec(freq_ghz=2.45), engine="hfss")
     p = tmp_path / "e.s1p"
     p.write_text("# GHz S RI R 50\n")
     with pytest.raises(AntennaError):

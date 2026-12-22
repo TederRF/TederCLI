@@ -23,16 +23,16 @@ antenna gui
 antenna doctor --json
 antenna init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
 antenna run --dry-run
-antenna run --engine fake          # synthetic only, clearly labelled
-antenna run --engine hfss          # real simulation on this machine
+antenna run                        # design, tune and verify in HFSS
 antenna validate --run <run-id>
 antenna report <run-id> --out report.md
 ```
 
 ## What you get
 
-- 19 parametric planar families plus image-traced radiators, slots and ground cuts.
-- Real HFSS and fake engines. Fake output is always `simulated: false`.
+- 7 planar families, each with a real HFSS 2024 R1 golden, including image-traced slots
+  and ground cuts.
+- Real Ansys HFSS solves only; every result is `simulated: true`.
 - Adaptive-mesh convergence gate, physics sanity checks and a five-gate evidence report.
 - Content-addressed solve cache and one AEDT desktop per tune session.
 - JSON CLI with stable exit codes, JSON Schemas, run manifests and artifact hashes.

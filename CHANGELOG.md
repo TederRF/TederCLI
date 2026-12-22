@@ -6,6 +6,59 @@ versioning: [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `antenna hfss capabilities`: probes Optimetrics, FE-BI, PML, Floquet ports, SBR+ and
+  SAR once per AEDT version and caches the result. Licence-gated commands can refuse with
+  `FEATURE_NOT_LICENSED` before launching a solve. `antenna doctor` shows the cache.
+- Far-field metrics: directivity, gain, realized gain, radiation and total efficiency,
+  front-to-back ratio and E/H-plane half-power beamwidths (IEEE 145 names), from the same
+  HFSS far-field grid. Validation checks realized <= gain <= directivity.
+- Q factor and Q-derived -10 dB bandwidth from the input impedance (Yaghjian-Best), added
+  to every run's metrics.
+- Design schema v2 additions: extra ports (lumped/wave/Floquet), lumped RLC and impedance
+  elements with named states, and boundary recipes (radiation/PML/FE-BI, symmetry,
+  lattice). v1 design files load unchanged.
+- `antenna sweep --var acli_scale=...` with `--backend auto|hfss|per-solve`. The `hfss`
+  backend uses one Optimetrics session and stores each variation as a normal run.
+- Wave ports, symmetry planes, PML/FE-BI boundaries and lumped elements in the HFSS model
+  builder.
+- `antenna import gerber` (exact for our own fab export, geometry for third-party folders)
+  and `antenna export model --format step|sat`.
+- `docs/hfss-capabilities-plan.md`: the spec for these capabilities and the remaining
+  phases (C5 reconfigurable families, C6 arrays, C7 MIMO, C8 SAR, C11 SBR+).
+
+### Removed (breaking)
+- The `fake` engine and every `--engine` option. Ansys HFSS is the only solver; every result
+  is an HFSS solve. `antenna.yaml` `solver.engine` accepts only `hfss`.
+- `--allow-unsimulated` (`create`, `export fab`) and `--simulated-only` (`runs best`).
+  Fabrication export refuses any run HFSS did not solve; `runs best` ranks HFSS runs only.
+- Families that did not pass a real-HFSS golden, and knowledge-base types and techniques
+  the tool does not generate. See the family table in the README for what remains.
+- The `examples/plugin` sample family, which had no HFSS validation.
+- Tests that mocked PyAEDT, replaced the HFSS runner or used the fake engine. Solver-free
+  tests now use real HFSS 2024 R1 S11 curves recorded in `tests/data/hfss/`; everything
+  that solves is in `tests/integration` and runs against real HFSS with `--run-hfss`.
+
+### Fixed
+- `image-slot` feed: the line now crosses the slot and ends in an open stub about
+  lambda_g/4 past the slot's far edge, over ground (the microstrip-fed slot layout, as in
+  the Ansys antenna toolkit). Before, the stub was measured from the slot centre and ended
+  inside wide slots, so they could not be matched. The outline is turned so its long axis
+  crosses the feed, and the ground is sized to the slot instead of the full size limit.
+- Tuning no longer chases a sweep edge. When the sweep has no minimum at or below -6 dB
+  away from its ends, one coarse wide scan (0.4-2.5 x target) locates the resonance and the
+  tuner moves straight to it; with none, it stops with `NO_RESONANCE`.
+- Job listing and claiming break ties on equal timestamps by insertion order.
+
+### Added
+- `image-slot` tunes `offset` (feed position along the slot) and `stub_w` (stub width,
+  the wide tuning stub of wide-slot designs) in `antenna optimize`. Outlines under 3:1 are
+  classed as wide slots and say so in the design notes.
+- `tests/integration/test_hfss_pipeline.py`: submit, results, validate, manifest, report,
+  plots, export, replay (cache), compare, fabrication, tune, yield, bench and optimize, all
+  on real HFSS.
+- Image families have goldens too, traced from `tests/golden/families/silhouette.png`.
+
+### Added
 - Full AEDT 2024 R1 or later is detected from the installer's `ANSYSEM_ROOT<vvv>` variables;
   the newest install wins. `ANTENNA_AEDT_VERSION=2025.2` picks one. Releases older than
   2024 R1 are refused (`AEDT_TOO_OLD`). `antenna doctor` lists every full install found.

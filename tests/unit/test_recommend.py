@@ -8,16 +8,18 @@ from antenna_cli.schemas import Spec
 SQUARE = Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
 
 
-def test_compact_2p45_ghz_prefers_fr4_and_fits_the_board():
-    c = recommend(Spec(freq_ghz=2.45, size_mm=(40.0, 40.0)))
+def test_2p45_ghz_on_60mm_prefers_fr4_and_fits_the_board():
+    c = recommend(Spec(freq_ghz=2.45, size_mm=(60.0, 60.0)))
     best = c[0]
     assert best.accepted and best.substrate_id == "fr4"
-    # A 2.45 GHz rectangular/circular patch needs about 46x42 mm of board (see
-    # families.patch), so it cannot win a 40x40 mm spec: a compact wire-on-board type
-    # (monopole, meander or IFA) is the only kind that fits, and the three tie on score.
-    assert best.type_id in {"monopole-printed", "monopole-meander", "ifa-printed"}
-    assert best.board_mm[0] <= 40 and best.board_mm[1] <= 40
+    assert best.board_mm[0] <= 60 and best.board_mm[1] <= 60
     assert best.reasons
+
+
+def test_board_too_small_for_every_validated_family_is_infeasible():
+    with pytest.raises(AntennaError) as e:
+        recommend(Spec(freq_ghz=2.45, size_mm=(40.0, 40.0)))
+    assert e.value.subcode == "SPEC_INFEASIBLE"
 
 
 def test_28_ghz_avoids_lossy_fr4_and_picks_a_thin_stock_laminate():
@@ -32,21 +34,20 @@ def test_default_thickness_is_kept_when_valid():
     assert c[0].h_mm == 1.524
 
 
-def test_wide_bandwidth_rejects_patches():
-    c = recommend(Spec(freq_ghz=2.45, bandwidth_mhz=600.0), limit=0)
-    for cand in c:
-        if cand.type_id.startswith("patch"):
-            assert not cand.accepted
-    best = c[0]
-    # monopole-printed, the disc-UWB monopole and the antipodal Vivaldi all clear a
-    # 600 MHz requirement and tie on score; any of the three is a correct answer.
-    assert best.accepted
-    assert best.type_id in {"monopole-printed", "monopole-disc-uwb", "vivaldi-antipodal"}
+def test_wide_bandwidth_beyond_every_validated_family_is_infeasible():
+    with pytest.raises(AntennaError) as e:
+        recommend(Spec(freq_ghz=2.45, bandwidth_mhz=600.0))
+    assert e.value.subcode == "SPEC_INFEASIBLE"
+
+
+def test_moderate_bandwidth_rejects_the_plain_patch():
+    c = recommend(Spec(freq_ghz=2.45, bandwidth_mhz=150.0), limit=0)
+    accepted = {x.type_id for x in c if x.accepted}
+    assert "patch-rect" not in accepted and accepted
 
 
 def test_image_routes_to_the_matching_role():
     for role, fam in (
-        ("radiator", "image-radiator"),
         ("slot", "image-slot"),
         ("ground-cut", "image-ground-cut"),
     ):

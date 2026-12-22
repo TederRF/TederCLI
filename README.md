@@ -10,8 +10,7 @@
 TederCLI turns a requirement into a manufacturable planar antenna, runs it through HFSS,
 tunes it, and tells you exactly what the evidence supports. Every result carries an evidence
 level, a five-gate validation report and a tamper-evident run manifest. A design that did
-not converge is never reported as working, and fake-engine output is never labelled as a
-simulation.
+not converge is never reported as working. Every result comes from a real Ansys HFSS solve.
 
 > **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS and PyAEDT are separate,
 > user-licensed products and are not distributed with this project. See
@@ -21,10 +20,9 @@ simulation.
 
 - **Desktop GUI and CLI.** `antenna-gui` / `antenna gui` for interactive design, projects,
   run history, validation and reports; `antenna` for scripting and CI.
-- **Real HFSS and a safe test double.** Full Ansys Electronics Desktop 2024 R1 or later
-  and HFSS Student are auto-detected; `ANTENNA_AEDT_VERSION` picks a release (see
-  [Ansys compatibility](docs/ansys-compatibility.md)). The fake engine is deterministic,
-  clearly labelled and never reported as simulated.
+- **Real HFSS only.** Every solve runs in Ansys HFSS. Full Ansys Electronics Desktop
+  2024 R1 or later and HFSS Student are auto-detected; `ANTENNA_AEDT_VERSION` picks a
+  release (see [Ansys compatibility](docs/ansys-compatibility.md)).
 - **Evidence, not just a pass/fail.** Input, pre-solve, solve-quality, result and robustness
   gates; physics sanity checks; JSON Schema-versioned reports; SHA-256 artifact hashes.
 - **Fast iteration.** One AEDT desktop per tune session and a content-addressed solve cache.
@@ -50,7 +48,7 @@ antenna doctor --json
 ### Desktop app
 
 Download `tedercli-windows-x64.zip` from the latest release, extract it and run
-`antenna-gui/antenna-gui.exe`. No Python is needed for design, projects, the fake engine,
+`antenna-gui/antenna-gui.exe`. No Python is needed for design, projects,
 reports, cached solves or the MCP server. For real HFSS solves, set `ANTENNA_PYTHON` to a
 Python 3.12 that has `antenna-cli[hfss]` and Ansys installed.
 
@@ -66,8 +64,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-standalone.ps1
 mkdir patch-demo; cd patch-demo
 antenna init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
 antenna run --dry-run
-antenna run --engine fake        # fast workflow check, not a simulation
-antenna run --engine hfss        # real HFSS on this machine
+antenna run                      # design, tune and verify in HFSS on this machine
 antenna validate --run <run-id>
 antenna report <run-id> --out report.md
 ```
@@ -141,15 +138,23 @@ antenna compare --run A --measured board.s1p
 `--json` output is versioned (`schema_version: "2"`) and includes `request_id` and
 `duration_ms`. Exit codes are stable; see [docs/exit-codes.md](docs/exit-codes.md).
 
-## Validated and experimental families
+## Validated families
 
 The catalogue is explicit about evidence:
 
-| Status | Families |
-|---|---|
-| Real-HFSS goldens on full Ansys 2024 R1 | `patch-rect`, `patch-shorted`, `patch-u-slot` |
-| Experimental: geometry and fake-engine tests, no published real-HFSS golden | `patch-circular`, `patch-cp-truncated`, `monopole-printed`, `monopole-meander`, `monopole-disc-uwb`, `slot`, `dipole-printed`, `bowtie`, `vivaldi-antipodal`, `fractal-sierpinski`, `ifa-printed`, image families |
-| Not in the supported catalogue | `patch-triangular`, `patch-e-shaped` (failed real-HFSS validation) |
+| Family | f0 (target 2.45 GHz) | S11 at f0 | -10 dB bandwidth | Final delta-S |
+|---|---|---|---|---|
+| `patch-rect` | 2.471 GHz | -30.2 dB | 63 MHz | 0.0080 |
+| `patch-shorted` | 2.450 GHz | -16.8 dB | 42 MHz | 0.0092 |
+| `patch-u-slot` | 2.478 GHz | -31.3 dB | 56 MHz | 0.0058 |
+| `slot` | 2.450 GHz | -12.5 dB | 238 MHz | 0.0084 |
+| `dipole-printed` | 2.436 GHz | -21.4 dB | 420 MHz | 0.0057 |
+| `image-slot` | 2.478 GHz | -12.3 dB | 56 MHz | 0.0044 |
+| `image-ground-cut` | 2.471 GHz | -19.2 dB | 49 MHz | 0.0041 |
+
+Every family above is a real Ansys HFSS 2024 R1 golden on FR-4, tuned and then verified on
+the fine mesh (`tests/golden/families/`, replayed by `pytest --run-hfss`). Families that
+did not pass a golden were removed; see `CHANGELOG.md`.
 
 Goldens are in [tests/golden/families](tests/golden/families) and can be regenerated on a
 licensed Windows host:

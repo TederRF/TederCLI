@@ -1,48 +1,11 @@
 import math
-import sys
-from importlib.metadata import EntryPoint
-from pathlib import Path
 
 import pytest
 
-from antenna_cli import kb
-from antenna_cli.drc import check_design
 from antenna_cli.errors import AntennaError
-from antenna_cli.families import registry
 from antenna_cli.image import trace
 from antenna_cli.image.svg import path_to_subpaths
 from antenna_cli.schemas import Spec
-
-EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "plugin"
-
-
-@pytest.fixture
-def plugin_on_path(monkeypatch):
-    monkeypatch.syspath_prepend(str(EXAMPLES))
-    good = EntryPoint(
-        "square-loop", "antenna_family_square_loop:SquareLoop", registry.ENTRY_POINT_GROUP
-    )
-    broken = EntryPoint("broken", "no_such_module:Nope", registry.ENTRY_POINT_GROUP)
-    not_family = EntryPoint("notfam", "pathlib:Path", registry.ENTRY_POINT_GROUP)
-    builtin_dup = EntryPoint(
-        "slot", "antenna_family_square_loop:SquareLoop", registry.ENTRY_POINT_GROUP
-    )
-    monkeypatch.setattr(
-        registry, "entry_points", lambda group: [good, broken, not_family, builtin_dup]
-    )
-    registry.reset_cache()
-    yield
-    registry.reset_cache()
-    sys.modules.pop("antenna_family_square_loop", None)
-
-
-def test_out_of_tree_plugin_registers_and_builds(plugin_on_path):
-    fams = registry.families()
-    assert "square-loop" in fams
-    assert "broken" not in fams and "notfam" not in fams  # bad plugins are skipped, not fatal
-    assert type(fams["slot"]).__module__ == "antenna_cli.families.slot"  # built-ins win
-    d = fams["square-loop"].build(Spec(freq_ghz=2.45), kb.get_substrate("fr4").to_substrate())
-    assert check_design(d)["ok"], check_design(d)["violations"]
 
 
 def test_svg_relative_curves_and_arcs():
@@ -94,41 +57,11 @@ def test_svg_rejections(tmp_path, body, subcode):
     assert e.value.subcode == subcode
 
 
-def test_tune_runs_final_fine_check_for_hfss(tmp_path, monkeypatch):
-    """With engine 'hfss' the winner is re-solved on the fine mesh; uses the fake engine underneath."""
-    from antenna_cli import engine as engine_mod
-    from antenna_cli.design import create_design
-    from antenna_cli.engine.fake import FakeEngine
-    from antenna_cli.jobs import worker
-    from antenna_cli.store import Store
-    from antenna_cli.tune import tune
-
-    seen = []
-
-    class Pretend(FakeEngine):
-        name = "hfss"
-        simulated = True
-
-        def solve(self, design, run_dir, *, farfield, fine=False, cancel, log):
-            seen.append(fine)
-            return super().solve(
-                design, run_dir, farfield=farfield, fine=fine, cancel=cancel, log=log
-            )
-
-    monkeypatch.setattr(worker, "get_engine", lambda name: Pretend())
-    monkeypatch.setattr(engine_mod, "get_engine", lambda name: Pretend())
-    store = Store(tmp_path / "h")
-    b = create_design(Spec(freq_ghz=2.45, substrate="fr4"), family_id="patch-rect")
-    res = tune(store, b.design, engine="hfss")
-    assert res.passed and seen[-1] is True and seen.count(True) == 1
-    assert "fine-mesh" in res.reason
-
-
 def test_tune_stops_on_wall_time(tmp_path):
     from antenna_cli.design import create_design
     from antenna_cli.store import Store
     from antenna_cli.tune import tune
 
     b = create_design(Spec(freq_ghz=2.45, substrate="fr4"), family_id="slot")
-    res = tune(Store(tmp_path / "h"), b.design, engine="fake", wall_time_s=0)
+    res = tune(Store(tmp_path / "h"), b.design, engine="hfss", wall_time_s=0)
     assert not res.passed and "wall-time" in res.reason

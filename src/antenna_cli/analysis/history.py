@@ -55,13 +55,11 @@ def best_runs(
     target_ghz: float,
     tol_pct: float = 5.0,
     family: str | None = None,
-    simulated_only: bool = False,
     limit: int = 5,
 ) -> list[dict[str, Any]]:
     """Rank stored runs near `target_ghz`: passed first, then lowest frequency error, then S11."""
     runs = store.list_runs(family=family, target_ghz=target_ghz, tol_pct=tol_pct, limit=1000)
-    if simulated_only:
-        runs = [r for r in runs if r["simulated"]]
+    runs = [r for r in runs if r["simulated"]]
     runs.sort(
         key=lambda r: (
             not r["passed"],

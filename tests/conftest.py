@@ -5,7 +5,10 @@ import pytest
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
-        "--run-hfss", action="store_true", default=False, help="run tests that need HFSS Student"
+        "--run-hfss",
+        action="store_true",
+        default=False,
+        help="run the real Ansys HFSS tests (needs a licensed install)",
     )
 
 
@@ -21,7 +24,7 @@ def _no_accidental_real_hfss(
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if config.getoption("--run-hfss"):
         return
-    skip = pytest.mark.skip(reason="needs HFSS Student; pass --run-hfss")
+    skip = pytest.mark.skip(reason="real Ansys HFSS test; pass --run-hfss on a licensed machine")
     for item in items:
         if "hfss" in item.keywords:
             item.add_marker(skip)

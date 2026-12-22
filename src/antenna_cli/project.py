@@ -29,7 +29,7 @@ class Selection(_Strict):
 
 
 class SolverConfig(_Strict):
-    engine: Literal["hfss", "fake"] = "hfss"
+    engine: Literal["hfss"] = "hfss"
     profile: str = "auto"
     adaptive: bool = True
     farfield: bool = False

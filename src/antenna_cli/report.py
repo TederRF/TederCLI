@@ -19,8 +19,8 @@ def write_report(
     lines = ["# Antenna design report", ""]
     if verdict is not None and not verdict.simulated:
         lines += [
-            "> **NOT A SIMULATION RESULT.** These numbers came from the fake test engine.",
-            "> Re-run with `--engine hfss` before relying on any value below.",
+            "> **NOT A SIMULATION RESULT.** This run was not solved by HFSS.",
+            "> Re-run it with HFSS before relying on any value below.",
             "",
         ]
     result = "PASS" if tune["passed"] else "FAIL"
@@ -107,7 +107,7 @@ def write_run_report(
     if validation is None:
         lines += ["## Validation", "", "No validation report was recorded for this run.", ""]
     else:
-        evidence = "simulated" if validation.simulated else "analytic/fake (not simulated)"
+        evidence = "HFSS simulation" if validation.simulated else "not simulated"
         lines += [
             "## Validation",
             "",

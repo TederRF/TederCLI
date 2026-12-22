@@ -45,7 +45,7 @@ def test_family_contract(fid):
 
 def test_image_family_without_outline_is_rejected():
     with pytest.raises(AntennaError) as e:
-        get_family("image-radiator").build(SPEC, FR4)
+        get_family("image-ground-cut").build(SPEC, FR4)
     assert e.value.subcode == "OUTLINE_REQUIRED"
 
 
@@ -89,7 +89,7 @@ def test_mesh_estimate_grows_with_frequency_and_detail():
 
 
 def test_fit_to_budget_simplifies_then_stops_with_student_mesh_limit():
-    d = get_family("image-radiator").build(SPEC, FR4, outline=STAR)
+    d = get_family("image-ground-cut").build(SPEC, FR4, outline=STAR)
     base = estimate_mesh(d)
     tight = SolverProfile(
         name="tight",
@@ -120,7 +120,7 @@ def test_student_profile_defaults():
 
 
 def test_create_design_uses_recommender_and_reports_mesh():
-    b = create_design(Spec(freq_ghz=2.45, size_mm=(40.0, 40.0)))
+    b = create_design(Spec(freq_ghz=2.45, size_mm=(60.0, 60.0)))
     assert b.recommendation and b.recommendation["chosen"]["accepted"]
     assert b.mesh.within_budget and b.drc["ok"]
     again = rebuild_checked(b.design, scale=1.02)

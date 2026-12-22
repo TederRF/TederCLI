@@ -8,18 +8,11 @@ from importlib.metadata import entry_points
 
 from ..errors import not_found
 from .base import Family
-from .broadband import AntipodalVivaldi, DiscMonopole, SierpinskiMonopole
-from .compact import MeanderMonopole, PrintedIFA
-from .cp import TruncatedCornerPatch
-from .dipole import AntipodalBowtie, AntipodalDipole
-from .image_based import ImageGroundCut, ImageRadiator, ImageSlot
-from .monopole import PrintedMonopole
+from .dipole import AntipodalDipole
+from .image_based import ImageGroundCut, ImageSlot
 from .patch import (
-    CircularPatch,
-    EShapedPatch,
     RectPatch,
     ShortedPatch,
-    TriangularPatch,
     USlotPatch,
 )
 from .slot import MicrostripSlot
@@ -29,24 +22,12 @@ ENTRY_POINT_GROUP = "antenna_cli.families"
 
 _BUILTIN: tuple[type[Family], ...] = (
     RectPatch,
-    CircularPatch,
     ShortedPatch,
     USlotPatch,
-    TriangularPatch,
-    EShapedPatch,
-    PrintedMonopole,
     MicrostripSlot,
-    ImageRadiator,
     ImageSlot,
     ImageGroundCut,
     AntipodalDipole,
-    AntipodalBowtie,
-    AntipodalVivaldi,
-    DiscMonopole,
-    SierpinskiMonopole,
-    PrintedIFA,
-    MeanderMonopole,
-    TruncatedCornerPatch,
 )
 
 

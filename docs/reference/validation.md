@@ -18,7 +18,6 @@ and evidence artifact. Status is `pass`, `fail`, `warn`, `not_run` or `skipped`.
 ## Evidence level
 
 - `simulated: true` with `engine: hfss`: a real HFSS solve.
-- `simulated: false` with `engine: fake`: a synthetic test response, not a simulation.
 - `engine: pre-solve`: a design-only report from `antenna validate design.json`.
 
 ## CLI

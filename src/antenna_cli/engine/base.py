@@ -27,6 +27,12 @@ class SolveResult:
     gain_dbi: float | None = None
     efficiency: float | None = None
     axial_ratio_db: float | None = None
+    directivity_dbi: float | None = None
+    realized_gain_dbi: float | None = None
+    total_efficiency: float | None = None
+    front_to_back_db: float | None = None
+    hpbw_e_deg: float | None = None
+    hpbw_h_deg: float | None = None
     farfield: dict[str, Any] | None = None
     notes: list[str] = field(default_factory=list)
 

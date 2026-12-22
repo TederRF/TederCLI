@@ -54,20 +54,10 @@ antenna-gui = "antenna_cli.gui:main"
 
 [project.entry-points."antenna_cli.families"]
 patch-rect = "antenna_cli.families.patch:RectPatch"
-patch-circular = "antenna_cli.families.patch:CircularPatch"
 patch-shorted = "antenna_cli.families.patch:ShortedPatch"
 patch-u-slot = "antenna_cli.families.patch:USlotPatch"
-monopole-printed = "antenna_cli.families.monopole:PrintedMonopole"
 slot = "antenna_cli.families.slot:MicrostripSlot"
 dipole-printed = "antenna_cli.families.dipole:AntipodalDipole"
-bowtie = "antenna_cli.families.dipole:AntipodalBowtie"
-vivaldi-antipodal = "antenna_cli.families.broadband:AntipodalVivaldi"
-monopole-disc-uwb = "antenna_cli.families.broadband:DiscMonopole"
-fractal-sierpinski = "antenna_cli.families.broadband:SierpinskiMonopole"
-ifa-printed = "antenna_cli.families.compact:PrintedIFA"
-monopole-meander = "antenna_cli.families.compact:MeanderMonopole"
-patch-cp-truncated = "antenna_cli.families.cp:TruncatedCornerPatch"
-image-radiator = "antenna_cli.families.image_based:ImageRadiator"
 image-slot = "antenna_cli.families.image_based:ImageSlot"
 image-ground-cut = "antenna_cli.families.image_based:ImageGroundCut"
 
@@ -81,7 +71,7 @@ antenna_cli = ["py.typed", "kb/data/*.yaml"]
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 markers = [
-  "hfss: needs a local Ansys HFSS Student install; never run in public CI",
+  "hfss: real Ansys HFSS solve; runs only with --run-hfss on a licensed machine",
 ]
 
 [tool.coverage.run]

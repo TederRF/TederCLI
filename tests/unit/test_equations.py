@@ -43,13 +43,8 @@ def test_edge_resistance_is_in_expected_range():
     assert 150 < eq.patch_edge_resistance(2.45, 4.4, w, 1.524) < 700
 
 
-def test_circular_patch_radius_plausible():
-    a = eq.circular_patch_radius_mm(2.45, 4.4, 1.524)
-    assert 14 < a < 20
-
-
-def test_monopole_and_slot_scale_inversely_with_frequency():
-    assert eq.monopole_length_mm(1.0, 4.4) == pytest.approx(2 * eq.monopole_length_mm(2.0, 4.4))
+def test_slot_scales_inversely_with_frequency():
+    assert eq.slot_length_mm(1.0, 4.4) == pytest.approx(2 * eq.slot_length_mm(2.0, 4.4))
     assert eq.slot_length_mm(1.0, 4.4) > eq.slot_length_mm(2.0, 4.4)
 
 

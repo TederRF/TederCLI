@@ -196,7 +196,7 @@ def write_notes(
         "- Copper finish: a flat finish such as ENIG is preferred over HASL for RF boards.",
         "",
         "## Verification status",
-        f"- Engine: {verdict.engine} ({'electromagnetic solver' if verdict.simulated else 'TEST DOUBLE, NOT A SIMULATION'}).",
+        f"- Engine: {verdict.engine} ({'electromagnetic solver' if verdict.simulated else 'NOT AN HFSS SOLVE'}).",
         f"- Verdict: {'PASS' if verdict.passed else 'FAIL'}.",
         *[
             f"- {c.name}: {'ok' if c.passed else 'FAILED'}; achieved {c.achieved}; required {c.required}"
@@ -217,19 +217,15 @@ def export_fab(
     run_id: str,
     out_dir: Path,
     *,
-    allow_unsimulated: bool = False,
     allow_failing: bool = False,
 ) -> dict[str, Any]:
-    """Write the manufacturer package. Refuses unsimulated or failing designs unless allowed."""
+    """Write the manufacturer package. Refuses non-HFSS or failing designs (unless allowed)."""
     warnings: list[str] = []
     if not verdict.simulated:
-        if not allow_unsimulated:
-            raise invalid(
-                "this run came from the fake engine and is not a simulation; "
-                "re-run with --engine hfss or pass --allow-unsimulated",
-                "NOT_SIMULATED",
-            )
-        warnings.append("results come from a test double, not an electromagnetic solver")
+        raise invalid(
+            "this run was not solved by HFSS; only HFSS-solved runs can be fabricated",
+            "NOT_SIMULATED",
+        )
     if not verdict.passed:
         if not allow_failing:
             raise invalid(

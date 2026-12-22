@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from ..errors import invalid
+from ..errors import AntennaError, invalid
 from ..schemas import Band, Check, Metrics, Spec, Verdict
 
 FloatArr = NDArray[np.float64]
@@ -49,6 +49,12 @@ def compute_metrics(
     gain_dbi: float | None = None,
     efficiency: float | None = None,
     axial_ratio_db: float | None = None,
+    directivity_dbi: float | None = None,
+    realized_gain_dbi: float | None = None,
+    total_efficiency: float | None = None,
+    front_to_back_db: float | None = None,
+    hpbw_e_deg: float | None = None,
+    hpbw_h_deg: float | None = None,
 ) -> Metrics:
     if len(freq_ghz) < 3 or len(freq_ghz) != len(s11):
         raise invalid("S11 data needs at least 3 matching frequency points", "BAD_SPARAMS")
@@ -72,6 +78,14 @@ def compute_metrics(
             )
         )
     ]
+    q_factor = q_bw = None
+    try:
+        from .antenna_q import antenna_q, q_bandwidth_mhz
+
+        q_factor = antenna_q(freq_ghz, s11, f0)
+        q_bw = q_bandwidth_mhz(q_factor, f0)
+    except AntennaError:
+        pass  # Q is optional; the run still has its S11 metrics
     return Metrics(
         engine=engine,
         f0_ghz=f0,
@@ -86,6 +100,14 @@ def compute_metrics(
         converged_delta_s=delta_s,
         lower_edge_ghz=_lower_edge(bands, spec),
         axial_ratio_db=axial_ratio_db,
+        q_factor=q_factor,
+        q_bandwidth_mhz=q_bw,
+        directivity_dbi=directivity_dbi,
+        realized_gain_dbi=realized_gain_dbi,
+        total_efficiency=total_efficiency,
+        front_to_back_db=front_to_back_db,
+        hpbw_e_deg=hpbw_e_deg,
+        hpbw_h_deg=hpbw_h_deg,
     )
 
 
@@ -255,7 +277,7 @@ def evaluate(
     if not passed:
         suggestions.extend(_suggest(spec, metrics, checks))
     if not simulated:
-        suggestions.insert(0, "engine is a test double: this is NOT a simulation result")
+        suggestions.insert(0, "not solved by HFSS: this is NOT a simulation result")
     return Verdict(
         passed=passed,
         engine=metrics.engine,

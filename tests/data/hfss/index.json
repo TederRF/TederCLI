@@ -1,0 +1,89 @@
+{
+  "note": "Real Ansys HFSS 2024 R1 solves (PyAEDT 1.9.0, FR-4, 2.45 GHz spec) copied from the run store. Used as measured inputs for metric, verdict and validation tests.",
+  "files": {
+    "patch_rect_tuned_unconverged": {
+      "source_run": "20261221-172128-d40e77",
+      "family": "patch-rect",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 2.45,
+      "s11_at_f0_db": -35.14540162853517,
+      "bandwidth_mhz": 69.99999999999984,
+      "converged_delta_s": 0.088971,
+      "mesh_elements": 3349,
+      "design_hash": "sha256:44221289ba76642294794fb45992fd6ff5e2bc57f45d99187eebe7f0514744d8"
+    },
+    "patch_shorted_fine_converged": {
+      "source_run": "20261221-172334-304a61",
+      "family": "patch-shorted",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 2.45,
+      "s11_at_f0_db": -16.779215102334682,
+      "bandwidth_mhz": 42.000000000000256,
+      "converged_delta_s": 0.0091533,
+      "mesh_elements": 24923,
+      "design_hash": "sha256:9b7038dc47b028bb10df6a6d114c791d44f2b98490801c81bf6063ef5b8efcc0"
+    },
+    "patch_rect_off_target": {
+      "source_run": "20261221-171811-37c797",
+      "family": "patch-rect",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 2.352,
+      "s11_at_f0_db": -10.179068342545712,
+      "bandwidth_mhz": 7.000000000000117,
+      "converged_delta_s": 0.040753,
+      "mesh_elements": 3671,
+      "design_hash": "sha256:798803106dd5b6dae07578c3af02430aa5eb865136cb757e05fd96e65e3062a5"
+    },
+    "patch_cp_truncated_fine": {
+      "source_run": "20261222-074216-829d5e",
+      "family": "patch-cp-truncated",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 2.45,
+      "s11_at_f0_db": -14.775682961457166,
+      "bandwidth_mhz": 42.000000000000256,
+      "converged_delta_s": 0.009722,
+      "mesh_elements": 5721,
+      "design_hash": "sha256:cf6b60558c3751748302b36a400ba0058d3bd493c5c8d5b8990476fdcfbd6849"
+    },
+    "image_slot_no_resonance": {
+      "source_run": "20261222-095026-d67aab",
+      "family": "image-slot",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 1.533,
+      "s11_at_f0_db": -2.244400243848411,
+      "bandwidth_mhz": 0.0,
+      "converged_delta_s": 0.02676,
+      "mesh_elements": 4259,
+      "design_hash": "sha256:351f153a817b6d42703525e634fd93957380ae7a67144e1d8b6c89391e3c5b1c"
+    },
+    "slot_edge_minimum": {
+      "source_run": "20261222-075652-1927eb",
+      "family": "slot",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 3.43,
+      "s11_at_f0_db": -3.630668402696114,
+      "bandwidth_mhz": 0.0,
+      "converged_delta_s": 0.022838,
+      "mesh_elements": 1865,
+      "design_hash": "sha256:35a38c9d86d7cba5b0de700f5d2f85f45c0e0e3686acad87da76d10b20801d10"
+    },
+    "slot_wide_scan": {
+      "source_run": "20261222-111014-00a179",
+      "family": "slot",
+      "aedt": "2024.1",
+      "pyaedt": "1.9.0",
+      "f0_ghz": 6.01475,
+      "s11_at_f0_db": -14.792551416409225,
+      "bandwidth_mhz": 385.8750000000004,
+      "converged_delta_s": 0.022838,
+      "mesh_elements": 1865,
+      "design_hash": "sha256:327c371aa4db0298818ea1e92cb47e9c4d14bdcddff0e5b43e88f53ccc21b00c"
+    }
+  }
+}

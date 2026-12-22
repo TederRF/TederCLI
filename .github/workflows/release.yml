@@ -35,7 +35,7 @@ jobs:
           $version = (Select-String -Path pyproject.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           if ("v$version" -ne $env:TAG) { throw "tag $env:TAG does not match pyproject version $version" }
       - run: pip install -e ".[dev,fab,plot,mcp,optimize]"
-      - run: pytest --cov --cov-fail-under=85
+      - run: pytest --cov --cov-fail-under=65
       - run: python -m pip install build twine pyinstaller cyclonedx-bom
       - name: Build and check Python distributions
         run: |

@@ -54,7 +54,7 @@ class Family(ABC):
 
     @abstractmethod
     def f0_model(self, design: Design) -> float:
-        """Analytic estimate of the primary resonance in GHz (used by the fake engine)."""
+        """Closed-form estimate of the primary resonance in GHz (the starting-point model)."""
 
     def param_bounds(self, design: Design) -> dict[str, tuple[float, float]]:
         """Tunable parameters and bounds for the optimizer. Families may add their own."""
@@ -83,10 +83,6 @@ class Family(ABC):
         if "outline" not in design.params:
             return None
         return from_models([PolygonModel(**p) for p in design.params["outline"]])
-
-    def match_error(self, design: Design) -> float:
-        """Dimensionless mismatch (0 = ideal) used only by the fake engine."""
-        return abs(float(design.params.get("match", 1.0)) - 1.0)
 
     def rebuild(
         self, design: Design, *, scale: float | None = None, match: float | None = None

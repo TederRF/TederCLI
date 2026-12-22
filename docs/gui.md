@@ -16,12 +16,11 @@ their progress.
   open its folder.
 - **Log** — timestamped progress, cache hits, AEDT desktop reuse and errors.
 
-## Engine choice
+## Solver
 
-- `hfss`: real Ansys Electronics Desktop or HFSS Student. The active profile is auto-detected;
-  override with `--profile` or `ANTENNA_PROFILE`.
-- `fake`: a synthetic resonator model for demos and tests. It is not a simulation and is
-  labelled as such in every result.
+Every solve runs in Ansys HFSS: a full Ansys Electronics Desktop 2024 R1 or later, or HFSS
+Student. The active install is auto-detected; override it with `--profile`,
+`ANTENNA_PROFILE` or `ANTENNA_AEDT_VERSION`.
 
 ## Cancellation
 

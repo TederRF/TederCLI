@@ -25,10 +25,10 @@ contains it.
 1. Review the diff and commit in the `TederRF/TederCLI` repository.
 2. Confirm the version in `pyproject.toml`, `src/antenna_cli/__init__.py`, `CITATION.cff`
    and the top of `CHANGELOG.md`.
-3. Decide what to do with `docs/image.png` and `docs/solver-comparison-spike.md`, which are
-   local untracked files. `image.png` is not referenced by the documentation.
-4. Regenerate the family goldens on the release solver version and review their tolerance
-   bands. A fake-engine pass is not simulation evidence.
+3. Regenerate the family goldens on the release solver version
+   (`python scripts/run_family_goldens.py --report goldens.json`) and review their
+   tolerance bands. Remove any family that no longer passes.
+4. Run `pytest --run-hfss --cov` on the licensed machine.
 5. Run `python -m build`, `twine check dist/*` and install the wheel in a clean environment.
 6. Code-sign `antenna.exe` and `antenna-gui.exe` if you want to avoid SmartScreen warnings.
 

@@ -34,7 +34,7 @@ is representative, not exhaustive; always branch on `exit_code` for control flow
 ## Using this from a script or an agent
 
 ```bash
-antenna sim submit design.json --engine hfss --json
+antenna sim submit design.json --json
 echo $?            # one of the codes above
 ```
 

@@ -19,7 +19,7 @@
 3. Simulate and tune:
 
    ```powershell
-   antenna create --image logo.png --role radiator --family image-radiator --freq 2.45 --engine hfss --out runs/logo
+   antenna create --image logo.png --role radiator --family image-radiator --freq 2.45 --out runs/logo
    ```
 
 4. Review `runs/logo/REPORT.md`, `validation.json` and the run manifest. The same workflow is

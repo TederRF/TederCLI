@@ -245,10 +245,14 @@ def run_doctor(profile: SolverProfile | None = None, *, cwd: Path | None = None)
             _check(
                 "hfss:platform",
                 "warn",
-                f"{profile.label} runs on Windows; use the fake engine or control a Windows host over SSH",
+                f"{profile.label} runs on Windows; run this tool on the Windows host that has Ansys installed",
             )
         )
         hfss["ready"] = False
+    from .engine.capabilities import cached as cached_capabilities
+    from .store import default_home
+
+    hfss["capabilities"] = cached_capabilities(default_home(), profile) or {}
     hfss["profiles"] = profile_statuses()
     hfss["limits"] = {
         "max_volume_elements": profile.max_volume_elements,
