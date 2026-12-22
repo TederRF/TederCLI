@@ -5,17 +5,19 @@ versioning: [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+See [change status](docs/change-status.md) for the verified, pending and omitted scope.
+
 ### Changed
 - Removed the F1 capability probe (`antenna hfss capabilities`) and the Optimetrics
   backends. The probe hung AEDT 2024 R1 on its first optimetrics check. `antenna sweep`
   now always uses one HFSS solve per variation; `yield` has no `--hfss-parametric` mode.
 - SAR (`antenna sar`) and SBR+ (`antenna install`) are unavailable in this release. Their
   modules and tests were removed rather than shipping unverified solver paths.
+- Real-HFSS integration tests run one test file per Python process through
+  `scripts/run_hfss_suite.ps1`; AEDT 2024 R1 exhausted memory when one process launched
+  AEDT repeatedly. The temporary coverage gate is 65%.
 
 ### Added
-- `antenna hfss capabilities`: probes Optimetrics, FE-BI, PML, Floquet ports, SBR+ and
-  SAR once per AEDT version and caches the result. Licence-gated commands can refuse with
-  `FEATURE_NOT_LICENSED` before launching a solve. `antenna doctor` shows the cache.
 - Far-field metrics: directivity, gain, realized gain, radiation and total efficiency,
   front-to-back ratio and E/H-plane half-power beamwidths (IEEE 145 names), from the same
   HFSS far-field grid. Validation checks realized <= gain <= directivity.
@@ -24,29 +26,30 @@ versioning: [SemVer](https://semver.org/).
 - Design schema v2 additions: extra ports (lumped/wave/Floquet), lumped RLC and impedance
   elements with named states, and boundary recipes (radiation/PML/FE-BI, symmetry,
   lattice). v1 design files load unchanged.
-- `antenna sweep --var acli_scale=...` with `--backend auto|hfss|per-solve`. The `hfss`
-  backend uses one Optimetrics session and stores each variation as a normal run.
+- `antenna sweep --var acli_scale=...`, using one independent HFSS solve per variation.
 - Wave ports, symmetry planes, PML/FE-BI boundaries and lumped elements in the HFSS model
   builder.
 - `antenna import gerber` (exact for our own fab export, geometry for third-party folders)
   and `antenna export model --format step|sat`.
-- `docs/hfss-capabilities-plan.md`: the spec for these capabilities and the remaining
-  phases (C5 reconfigurable families, C6 arrays, C7 MIMO, C8 SAR, C11 SBR+).
+- `docs/hfss-capabilities-plan.md` and `docs/change-status.md`: the capability spec and the
+  verified/pending/omitted implementation record.
 - `slot-switched`: a microstrip slot with a series switch in the feed and named `on`/`off`
   states (`sim submit --state`), plus `mimo-patch-2` with two ports and the full S-matrix.
-- Finite-array builder (`antenna array build --grid 1x4`) with one port per element.
-- `antenna sar`: flat muscle/skin/fat phantoms with 1 g and 10 g peak SAR at a stated
-  input power.
+  Both await real-HFSS goldens.
+- Finite-array builder (`antenna array build --grid 1x4`) with one port per element. Scan
+  weighting is not implemented.
 - The HFSS model builder now creates multiple ports, lumped RLC/impedance sheets, PML,
   FE-BI and symmetry boundaries, and writes results.sNp for multi-port runs.
 
 ### Removed (breaking)
-- The `fake` engine and every `--engine` option. Ansys HFSS is the only solver; every result
-  is an HFSS solve. `antenna.yaml` `solver.engine` accepts only `hfss`.
+- The `fake` engine and solver-selecting `--engine` options. Ansys HFSS is the only solver;
+  every result is an HFSS solve. `antenna.yaml` `solver.engine` accepts only `hfss`. The
+  `runs list --engine` filter remains for stored run metadata.
 - `--allow-unsimulated` (`create`, `export fab`) and `--simulated-only` (`runs best`).
   Fabrication export refuses any run HFSS did not solve; `runs best` ranks HFSS runs only.
-- Families that did not pass a real-HFSS golden, and knowledge-base types and techniques
-  the tool does not generate. See the family table in the README for what remains.
+- Legacy families that did not pass a real-HFSS golden, and knowledge-base types and techniques
+  the tool does not generate. See the family table in the README for what remains. The newer
+  `slot-switched` and `mimo-patch-2` families are tracked as pending goldens.
 - The `examples/plugin` sample family, which had no HFSS validation.
 - Tests that mocked PyAEDT, replaced the HFSS runner or used the fake engine. Solver-free
   tests now use real HFSS 2024 R1 S11 curves recorded in `tests/data/hfss/`; everything

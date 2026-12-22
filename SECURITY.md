@@ -34,5 +34,11 @@ proprietary antenna designs, Ansys projects or credentials.
 
 ## Release security
 
-Releases use PyPI trusted publishing, Sigstore signatures, an SBOM and GitHub artifact
-attestations. Verify the release artifacts before installing in a controlled environment.
+No signed PyPI release has been published yet. The release workflow is designed to use PyPI
+trusted publishing (OIDC), Sigstore signatures, an SBOM and GitHub artifact attestations once
+configured on the repository; verify release artifacts before installing in controlled
+environments.
+
+> **Local gRPC note:** On Ansys Electronics Desktop 2024 R1, PyAEDT connects over local gRPC
+> with `grpc_secure_mode=False`. Avoid running untrusted processes as the same user on shared
+> Windows hosts while AEDT is active.

@@ -1,8 +1,11 @@
 # HFSS capabilities: compact spec
 
-Status: P1-P4 code in progress; every real-HFSS acceptance test still has to run on a licensed machine. Baseline: PyAEDT 1.9 on Ansys EDT 2024 R1, 7 planar families with
-real-HFSS goldens. Each item ships only when its real-HFSS acceptance test passes. Solver-free
-tests may use geometry, schemas and recorded HFSS files; no fake engine and no mocked PyAEDT.
+Status: implementation snapshot at `793398f`; P1-P5 code is present, but the newer capabilities
+are not accepted. See [change status](change-status.md) for completed, proposed and omitted
+work and the latest acceptance-run record. Baseline: PyAEDT 1.9 on Ansys EDT 2024 R1, 7 planar
+families with real-HFSS goldens. Each item ships only when its real-HFSS acceptance test passes.
+Solver-free tests may use geometry, schemas and recorded HFSS files; no fake engine and no
+mocked PyAEDT.
 
 ## Rules (all items)
 
@@ -29,7 +32,7 @@ tests may use geometry, schemas and recorded HFSS files; no fake engine and no m
 | C2 | Wave ports (microstrip rule: ~10x trace width, ~6x substrate height, de-embedded), coax probe feed, Floquet only for unit cells; DRC `PORT_SHEET_INVALID` | C2-T1: F3-T1; C2-T2: patch edge wave port f0 within 1 % of lumped golden; C2-T3: `patch-rect-probe` golden tuned and fine-verified | P3 | yes |
 | C5 | `assign_lumped_rlc_to_sheet` with named states, `assign_impedance_to_sheet`; `--state`, `--all-states`; per-state report | C5-T1: `slot-switched` on/off shifts f0 > 5 %; C5-T2: 377 ohm/sq sheet lowers efficiency | P3 geometry + states; family pending goldens |
 | C4 | Symmetry (mirror area < 0.1 %), PML, FE-BI; impedance multiplier; mesh estimate per recipe | C4-T1: half-model f0 within 0.5 %, S11 within 1 dB, mesh 40 % smaller; C4-T2: PML/FE-BI f0 within 0.5 %, gain within 0.5 dB | P4 | yes |
-| C9 | Gerber/DXF import through gerbonara; `export model --format step|sat|a3dcomp` | C9-T1: fab export -> import -> solve f0 within 0.5 %; C9-T2: `.a3dcomp` opens and solves within 0.5 % | P4 | yes |
+| C9 | Gerber/DXF import through gerbonara; `export model --format step|sat` | C9-T1: fab export -> import -> solve f0 within 0.5 % | P4 | yes |
 | C7 | `mimo-patch-2` (two patch elements, spacing knob); isolation, ECC from S-parameters (Blanch, Electron. Lett. 39(9), 2003) and patterns, TARC; spec `isolation_min_db`, `ecc_max` | C7-T1: 0.5 lambda spacing, |S21| < -15 dB, ECC < 0.1, pattern/S-param ECC agree within 0.05 | P5 family + N-port; pending real HFSS |
 | C6 | Finite arrays from 3D components, phased ports, Floquet unit cell, active reflection, mesh refusal | C6-T1 (full licence): 1x4 patch, 0.5 lambda, realized gain +4.5-7 dB, scanned beam within 3 deg at 20 deg; C6-T2: unit-cell active S11 within 2 dB of finite-array centre element | P5 geometry + ports; scan weighting pending |
 | C8 | SAR: unavailable in this release (the AEDT SAR path is not verified) | not scheduled | P6 | unavailable |

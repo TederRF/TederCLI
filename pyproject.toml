@@ -14,11 +14,13 @@ keywords = ["antenna", "ansys", "hfss", "pyaedt", "rf", "cli", "mcp", "gui", "el
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
-  "Environment :: X11 Applications",
-  "Intended Audience :: Science/Research",
+  "Intended Audience :: Science/Engineering",
   "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
   "Operating System :: Microsoft :: Windows",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering",
   "Typing :: Typed",
 ]

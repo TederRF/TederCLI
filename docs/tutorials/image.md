@@ -3,7 +3,7 @@
 1. Trace a silhouette. Use a high-contrast PNG/JPG or an SVG.
 
    ```powershell
-   antenna image trace logo.png --role radiator --out outline.json
+   antenna image trace logo.png --role slot --out outline.json
    ```
 
    `--role slot` cuts the shape out of the ground. `--role ground-cut` is for ground-plane
@@ -12,18 +12,18 @@
 2. Create a design with the outline:
 
    ```powershell
-   antenna design new --freq 2.45 --image logo.png --role radiator --family image-radiator --out design.json
+   antenna design new --freq 2.45 --image logo.png --role slot --family image-slot --out design.json
    antenna design validate design.json
    ```
 
 3. Simulate and tune:
 
    ```powershell
-   antenna create --image logo.png --role radiator --family image-radiator --freq 2.45 --out runs/logo
+   antenna create --image logo.png --role slot --family image-slot --freq 2.45 --out runs/logo
    ```
 
 4. Review `runs/logo/REPORT.md`, `validation.json` and the run manifest. The same workflow is
-available from the GUI's Design tab.
+available from the GUI's **Design & Tune** tab.
 
 ## Limits
 

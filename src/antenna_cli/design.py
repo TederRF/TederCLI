@@ -153,13 +153,13 @@ def submit(
     request_id: str | None = None,
     state: str | None = None,
 ) -> str:
-    if state is not None:
-        design = apply_state(design, state)
     """Queue a design. Checks rules and the mesh budget first; returns the job id.
 
     With `request_id`, an existing job is returned unchanged, so a retry never duplicates a
     solve or overwrites its inputs.
     """
+    if state is not None:
+        design = apply_state(design, state)
     if request_id:
         existing = store.find_job_by_request(request_id)
         if existing is not None:

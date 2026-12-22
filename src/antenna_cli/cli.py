@@ -30,14 +30,27 @@ class AntennaGroup(click.Group):
         except AntennaError as exc:
             _fail(ctx, exc)
         except ValidationError as exc:
+            first = exc.errors()[0]
+            loc = ".".join(str(p) for p in first.get("loc", ()))
+            msg = f"invalid input ({loc}): {first['msg']}" if loc else f"invalid input: {first['msg']}"
             _fail(
                 ctx,
                 invalid(
-                    f"invalid input: {exc.errors()[0]['msg']}",
+                    msg,
                     "BAD_INPUT",
                     errors=json.loads(exc.json()),
                 ),
             )
+        except click.ClickException as exc:
+            if (ctx.obj or {}).get("json"):
+                _fail(
+                    ctx,
+                    invalid(
+                        exc.format_message(),
+                        "USAGE_ERROR",
+                    ),
+                )
+            raise
         return None
 
 
@@ -726,7 +739,7 @@ def analyze_plot(ctx: click.Context, run_id: str, kind: str, fmt: str, out: Path
 
 
 # -- tuning and one-shot ----------------------------------------------------------------------------------------
-@main.command()
+@main.command("optimize")
 @click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--max-iter", type=int, default=8, show_default=True)
 @click.option("--wall-time", type=float, default=3600.0, show_default=True, help="seconds")
@@ -860,7 +873,7 @@ def hfss_sessions(ctx: click.Context) -> None:
     emit(ctx, service.hfss_sessions(_store(ctx)))
 
 
-@main.command()
+@main.command("optimize")
 @click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option(
     "--optimizer",

@@ -1,4 +1,4 @@
-"""Ansys HFSS Student engine (PyAEDT 1.9.x).
+"""Ansys HFSS engine (PyAEDT 1.9.x), supporting full AEDT 2024 R1+ and HFSS Student.
 
 Two layers:
 
@@ -9,10 +9,10 @@ Two layers:
   and enforces cancellation and the wall-time limit by stopping only the child and the
   AEDT process that child launched (recorded in `aedt_session.json`).
 
-Rules enforced (from this project's HFSS Student experience and PyAEDT-MCP practice):
+Rules enforced:
 
-* Every `Hfss(...)` call passes `version`, `student_version=True`, `remove_lock=True`;
-  `settings.grpc_secure_mode=False`; `settings.release_on_exception=False`.
+* Every `Hfss(...)` call passes `version`, `student_version` (from the active profile),
+  and `remove_lock=True`; `settings.grpc_secure_mode=False`.
 * One writer per project: each job builds a fresh project in its own run directory.
 * AEDT sessions the tool did not start are never stopped. If one is running, the job fails
   with `AEDT_RUNNING` unless the user attaches to it with `ANTENNA_AEDT_PID`.
@@ -457,14 +457,14 @@ class HfssSolver:
             )
         return {"substrate": substrate, "top": top, "bottom": bottom, "air_margin_mm": margin}
 
-    def validate(self, hfss: Any, run_dir: Path) -> None:
+    def validate(self, hfss: Any, run_dir: Path, *, ports: int = 1) -> None:
         log = run_dir / "validation_simple.log"
         simple_ok = True
         try:
             simple_ok = bool(hfss.validate_simple(log_file=str(log)))
         except Exception:
             simple_ok = True  # not fatal; the full validation below is authoritative
-        messages, valid = hfss.validate_full_design(output_dir=str(run_dir), ports=1)
+        messages, valid = hfss.validate_full_design(output_dir=str(run_dir), ports=ports)
         (run_dir / "validation.txt").write_text("\n".join(messages), encoding="utf-8")
         if not (valid and simple_ok):
             text = "\n".join(messages)
@@ -476,8 +476,8 @@ class HfssSolver:
                 validation=text[-2000:],
             )
 
-    def s11(self, hfss: Any) -> tuple[np.ndarray, np.ndarray]:
-        exprs = ["re(S(P1,P1))", "im(S(P1,P1))"]
+    def s11(self, hfss: Any, *, port_name: str = "P1") -> tuple[np.ndarray, np.ndarray]:
+        exprs = [f"re(S({port_name},{port_name}))", f"im(S({port_name},{port_name}))"]
         data = hfss.post.get_solution_data(
             expressions=exprs, setup_sweep_name=f"{SETUP} : {SWEEP}", primary_sweep_variable="Freq"
         )
@@ -495,7 +495,13 @@ class HfssSolver:
         return freq[order], s11[order].astype(np.complex128)
 
     def s11_or_touchstone(
-        self, hfss: Any, run_dir: Path, native: str | None, log: Callable[[str], None]
+        self,
+        hfss: Any,
+        run_dir: Path,
+        native: str | None,
+        log: Callable[[str], None],
+        *,
+        port_name: str = "P1",
     ) -> tuple[np.ndarray, np.ndarray]:
         """S11 from the report API, else from HFSS's own Touchstone export.
 
@@ -504,7 +510,7 @@ class HfssSolver:
         does not go through that path.
         """
         try:
-            return self.s11(hfss)
+            return self.s11(hfss, port_name=port_name)
         except Exception as exc:
             if native is None:
                 raise
@@ -743,7 +749,7 @@ class HfssSolver:
                 f"building model ({'fine' if fine else 'coarse'} mesh, far-field={'on' if farfield else 'off'})"
             )
             self.build(hfss, design, fine=fine, farfield=farfield)
-            self.validate(hfss, run_dir)
+            self.validate(hfss, run_dir, ports=len(design.all_ports()))
             hfss.save_project(str(project), overwrite=True)
             t_build = time.perf_counter()
             log(f"solving on {self.profile.core_count} cores, {self.profile.tasks} task")

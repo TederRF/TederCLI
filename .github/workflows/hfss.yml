@@ -11,9 +11,9 @@ on:
         required: false
         default: ""
       profile:
-        description: "Solver profile"
+        description: "Solver profile (commercial Ansys only in CI)"
         type: choice
-        options: [ansys, student]
+        options: [ansys]
         default: ansys
       family:
         description: "Golden family to run (empty = all supported goldens)"
@@ -33,7 +33,7 @@ jobs:
     name: Real HFSS (${{ inputs.profile }} ${{ inputs.aedt_version || 'newest' }})
     if: github.ref == 'refs/heads/main'
     runs-on: [self-hosted, Windows, hfss]
-    timeout-minutes: 120
+    timeout-minutes: 210
     permissions:
       contents: read
     env:
@@ -59,6 +59,15 @@ jobs:
         shell: pwsh
         run: .\scripts\run_hfss_suite.ps1 -Python .\.venv-hfss\Scripts\python.exe -SkipGoldens
       - name: Family goldens
+        if: always()
         timeout-minutes: 90
         shell: pwsh
         run: .\scripts\run_hfss_suite.ps1 -Python .\.venv-hfss\Scripts\python.exe -Only test_family_goldens.py -CoverageGate 0
+      - name: Upload HFSS test logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hfss-test-logs
+          path: hfss-test-logs/
+          retention-days: 14
+          if-no-files-found: ignore

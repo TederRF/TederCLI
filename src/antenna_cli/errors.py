@@ -26,22 +26,35 @@ class AntennaError(Exception):
         code: ExitCode = ExitCode.INVALID_INPUT,
         subcode: str = "INVALID_INPUT",
         details: dict[str, Any] | None = None,
+        hint: str | None = None,
+        retryable: bool = False,
+        next_action: str | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
         self.code = code
         self.subcode = subcode
         self.details = details or {}
+        self.hint = hint
+        self.retryable = retryable
+        self.next_action = next_action
 
     def to_dict(self) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "message": self.message,
+            "exit_code": int(self.code),
+            "subcode": self.subcode,
+            "details": self.details,
+        }
+        if self.hint is not None:
+            payload["hint"] = self.hint
+        if self.retryable:
+            payload["retryable"] = True
+        if self.next_action is not None:
+            payload["next_action"] = self.next_action
         return {
             "ok": False,
-            "error": {
-                "message": self.message,
-                "exit_code": int(self.code),
-                "subcode": self.subcode,
-                "details": self.details,
-            },
+            "error": payload,
         }
 
 

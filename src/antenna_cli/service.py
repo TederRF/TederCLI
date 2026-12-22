@@ -142,11 +142,11 @@ GAIN_CLASS_TYPICAL = {
     "high": "10 dBi or more",
 }
 
-#: What this tool's HFSS engine sets up for every planar family (see engine/hfss.py).
+#: Default HFSS recipe summary shown by `explain` (v2 designs may override ports/boundaries/lumped).
 HFSS_RECIPE = {
-    "model": "substrate box, top and bottom copper as finite-conductivity sheets, copper vias",
-    "port": "50 ohm lumped port on the board edge, integration line from the trace to ground",
-    "boundary": "air box at least lambda/4 at the lowest swept frequency, radiation boundary",
+    "model": "substrate box, top and bottom copper as finite-conductivity sheets, copper vias, optional lumped RLC/impedance sheets",
+    "port": "50 ohm lumped port (or wave/multi-port per design.ports in schema v2)",
+    "boundary": "air box at least lambda/4 at lowest swept frequency; radiation, PML, FE-BI and symmetry recipes",
     "adaptive": "adapted at max(f0, upper band edge); delta-S 0.03 coarse, 0.01 for verification",
     "sweep": "interpolating sweep from 0.6 f0 to 1.4 f_high (1.15 f_high for lower-edge designs)",
     "far_field": "infinite sphere, theta 0-180 step 5, phi 0-360 step 10, only with --farfield",

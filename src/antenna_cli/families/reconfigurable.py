@@ -40,8 +40,12 @@ class SwitchedSlot(MicrostripSlot):
         )
         p = base.params
         wf = float(p["feed_w_mm"])
+        if state not in {"on", "off"}:
+            from ..errors import invalid
+
+            raise invalid(f"unknown switch state {state!r}; use on or off", "UNKNOWN_STATE")
         ys = float(p["stub_mm"])
-        gap_y = ys + float(p["stub_mm"]) * 0.5
+        gap_y = ys * 1.5
         gap = rect(
             base.port.x_mm - wf / 2 - SWITCH_OVERLAP_MM,
             gap_y - SWITCH_GAP_MM / 2,
@@ -58,18 +62,16 @@ class SwitchedSlot(MicrostripSlot):
                 gap_y + SWITCH_GAP_MM / 2,
             )
         )
+        states = {"on": {"r_ohm": 1.0, "c_pf": 0.0}, "off": {"r_ohm": 0.0, "c_pf": 0.1}}
         lumped = LumpedElement(
             name="switch",
             polygon=PolygonModel(exterior=[list(pt) for pt in gap.exterior.coords[:-1]]),
             kind="rlc",
             connection="series",
-            r_ohm=1.0,
-            states={"on": {"r_ohm": 1.0, "c_pf": 0.0}, "off": {"r_ohm": 0.0, "c_pf": 0.1}},
+            r_ohm=states[state]["r_ohm"],
+            c_pf=states[state]["c_pf"],
+            states=states,
         )
-        if state not in {"on", "off"}:
-            from ..errors import invalid
-
-            raise invalid(f"unknown switch state {state!r}; use on or off", "UNKNOWN_STATE")
         return base.model_copy(
             update={
                 "family": self.id,

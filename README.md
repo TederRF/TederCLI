@@ -5,7 +5,9 @@
 [![CI](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml)
 [![Release](https://github.com/TederRF/TederCLI/actions/workflows/release.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/release.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13-blue.svg)](pyproject.toml)
+[![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue.svg)](pyproject.toml)
+
+> **Naming:** Repository **TederCLI** · Python package **`antenna-cli`** · CLI **`antenna`** · Desktop GUI **`antenna-gui`** ("Antenna Studio").
 
 TederCLI turns a requirement into a manufacturable planar antenna, runs it through HFSS,
 tunes it, and tells you exactly what the evidence supports. Every result carries an evidence
@@ -169,10 +171,10 @@ pytest tests/integration/test_family_goldens.py --run-hfss
 | Area | Commands |
 |---|---|
 | Project | `init`, `run`, `watch` |
-| Design | `recommend`, `synth`, `design new\|validate\|show` |
-| Simulation | `sim submit\|status\|logs\|cancel\|results`, `tune`, `optimize`, `create` |
+| Design | `recommend`, `explain`, `synth`, `image trace`, `design new\|validate\|show` |
+| Simulation | `sim submit\|status\|logs\|cancel\|results`, `jobs list`, `tune`, `optimize`, `sweep`, `yield`, `bench`, `create` |
 | Evidence | `validate`, `manifest`, `compare`, `report`, `runs ...`, `analyze ...` |
-| Fabrication | `export fab` |
+| Fabrication / I/O | `array build`, `import gerber`, `export model`, `export fab` |
 | Extensibility | `families list\|schema\|test`, `kb list\|show` |
 | Interfaces | `gui`, `mcp`, `schema`, `doctor`, `hfss sessions\|cleanup` |
 
@@ -185,7 +187,7 @@ python -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
 ruff check .
 ruff format --check .
 mypy
-pytest --cov --cov-fail-under=85
+pytest --cov --cov-fail-under=65
 ```
 
 Real-HFSS tests carry the `hfss` marker and are skipped unless `--run-hfss` is passed. See

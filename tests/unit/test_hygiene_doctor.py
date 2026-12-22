@@ -13,6 +13,7 @@ SKIP = {
     ".ruff_cache",
     ".antenna",
     "runs",
+    "hfss-test-logs",
     "site",
     "build",
     "dist",

@@ -1,5 +1,70 @@
-site_name: antenna-cli
+site_name: TederCLI (antenna-cli)
+site_description: Evidence-first, agent-safe antenna design, validation and HFSS automation harness.
+site_url: https://tederrf.github.io/TederCLI/
 repo_url: https://github.com/TederRF/TederCLI
+repo_name: TederRF/TederCLI
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  language: en
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    repo: fontawesome/brands/github
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+extra_css:
+  - assets/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/TederRF/TederCLI
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true
+
 nav:
   - Home: index.md
   - Tutorials:
@@ -16,7 +81,6 @@ nav:
       - Validation gates: reference/validation.md
       - Antenna types: antenna-types-reference.md
       - HFSS Student: hfss-student.md
-      - Roadmap: roadmap.md
       - Exit codes: exit-codes.md
       - Performance: performance.md
   - Support:
@@ -26,16 +90,8 @@ nav:
       - Upgrade guide: upgrade.md
       - Release checklist: release-checklist.md
   - Architecture:
+      - Change status: change-status.md
       - HFSS capabilities plan: hfss-capabilities-plan.md
+      - Roadmap: roadmap.md
       - Industry plan: industry-cli-plan.md
       - Enterprise architecture: enterprise-architecture.md
-theme:
-  name: material
-  features:
-    - navigation.sections
-    - content.code.copy
-markdown_extensions:
-  - admonition
-  - tables
-  - toc:
-      permalink: true

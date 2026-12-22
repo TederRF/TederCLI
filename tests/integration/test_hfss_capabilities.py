@@ -163,7 +163,8 @@ def test_switched_slot_states_change_resonance(tmp_path, clean_machine):
     for state in ("on", "off"):
         res = service.sim_submit(store, path, state=state, wait=True, timeout=1800)
         assert res["job"]["state"] == "done"
-        f0.append(res["job"]["metrics"]["f0_ghz"])
+        results = service.sim_results(store, res["job"]["id"])
+        f0.append(results["metrics"]["f0_ghz"])
     assert abs(f0[0] - f0[1]) / f0[0] * 100 > 5.0
 
 

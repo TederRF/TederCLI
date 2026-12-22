@@ -46,13 +46,12 @@ def _spec(**kw: Any) -> dict[str, Any]:
 
 def _launch(home: Path, args: list[str], out: Path) -> dict[str, Any]:
     out.mkdir(parents=True, exist_ok=True)
-    log = (out / "task.log").open("ab")
     result = out / "task_result.json"
     cmd = [*cli_cmd(), "--json", "--home", str(home), *args]
     flags = 0
     if os.name == "nt":
         flags = subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined,unused-ignore]
-    with result.open("wb") as fh:
+    with (out / "task.log").open("ab") as log, result.open("wb") as fh:
         proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
             cmd, stdout=fh, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags
         )
@@ -78,19 +77,19 @@ def build_server(home: Path) -> Any:
         srv.tool(name=fn.__name__, description=(fn.__doc__ or "").strip())(_wrap(fn))
 
     def doctor() -> dict[str, Any]:
-        """Check Python, packages, HFSS Student install, running AEDT processes and port 50051."""
+        """Check Python, packages, the active HFSS install (full or Student) and running AEDT sessions."""
         return service.doctor()
 
     def families_list() -> dict[str, Any]:
-        """List antenna families that can be generated, plus planned types not yet generated."""
+        """List registered antenna families and their validation/support status."""
         return service.families_list()
 
     def kb_list(kind: str) -> dict[str, Any]:
-        """List knowledge-base entries. kind: substrates, feeds or types."""
+        """List knowledge-base entries. kind: substrates, feeds, types or techniques."""
         return service.kb_list(kind)
 
     def kb_show(kind: str, item_id: str) -> dict[str, Any]:
-        """Show one cited knowledge-base entry (kind: substrates, feeds, types)."""
+        """Show one cited knowledge-base entry (kind: substrates, feeds, types or techniques)."""
         return service.kb_show(kind, item_id)
 
     def explain(
@@ -146,7 +145,7 @@ def build_server(home: Path) -> Any:
         bandwidth_mhz: float | None = None,
         image_path: str | None = None,
     ) -> dict[str, Any]:
-        """Create a design file (recommender picks family/substrate unless given), run DRC and the Student mesh check."""
+        """Create a design file (recommender picks family/substrate unless given), run DRC and the active-profile mesh check."""
         size = (size_w_mm, size_h_mm) if size_w_mm and size_h_mm else None
         spec = _spec(
             freq_ghz=freq_ghz,
@@ -160,16 +159,28 @@ def build_server(home: Path) -> Any:
         )
 
     def design_validate(design_path: str) -> dict[str, Any]:
-        """Run fabrication rules and the HFSS Student mesh estimate on a design file."""
+        """Run fabrication rules and the active-profile HFSS mesh estimate on a design file."""
         return service.design_validate(Path(design_path))
 
     def design_show(design_path: str) -> dict[str, Any]:
         """Show a design's parameters, port and mesh estimate."""
         return service.design_show(Path(design_path))
 
-    def sim_submit(design_path: str, farfield: bool = False) -> dict[str, Any]:
-        """Queue a design for simulation. Returns a job id immediately; poll sim_status."""
-        return service.sim_submit(store, Path(design_path), farfield=farfield, wait=False)
+    def sim_submit(
+        design_path: str,
+        farfield: bool = False,
+        request_id: str | None = None,
+        state: str | None = None,
+    ) -> dict[str, Any]:
+        """Queue a design for simulation. Pass request_id for idempotent retries and state for reconfigurable designs."""
+        return service.sim_submit(
+            store,
+            Path(design_path),
+            farfield=farfield,
+            wait=False,
+            request_id=request_id,
+            state=state,
+        )
 
     def sim_status(job_id: str) -> dict[str, Any]:
         """State of a job: queued, running, done, failed or cancelled."""
@@ -280,8 +291,14 @@ def build_server(home: Path) -> Any:
         return _launch(store.home, args, out)
 
     def task_status(task: str) -> dict[str, Any]:
-        """Status of a background create/tune task: running, or its final JSON result."""
-        folder = Path(task)
+        """Status of a background create/tune/sweep/bench/yield task: running, failed, or its final JSON result."""
+        folder = Path(task).resolve()
+        allowed = tasks_root.resolve()
+        if not (folder == allowed or allowed in folder.parents):
+            raise invalid(
+                f"task path must stay inside {allowed}",
+                "PATH_ESCAPE",
+            )
         meta = folder / "task.json"
         if not meta.exists():
             raise invalid(f"no task in {task}", "TASK_NOT_FOUND")
@@ -291,15 +308,24 @@ def build_server(home: Path) -> Any:
         result = folder / "task_result.json"
         text = result.read_text(encoding="utf-8").strip() if result.exists() else ""
         if pid_alive(pid) and not text:
-            return {"state": "running", "pid": pid}
+            return {"state": "running", "pid": pid, "poll_after_s": 10}
         if not text:
             log = (
                 (folder / "task.log").read_text(encoding="utf-8", errors="replace")[-1500:]
                 if (folder / "task.log").exists()
                 else ""
             )
-            return {"state": "failed", "log_tail": log}
-        return {"state": "finished", "result": json.loads(text.splitlines()[-1])}
+            return {"state": "failed", "subcode": "TASK_FAILED", "log_tail": log}
+        try:
+            parsed = json.loads(text.splitlines()[-1])
+        except json.JSONDecodeError:
+            log = (
+                (folder / "task.log").read_text(encoding="utf-8", errors="replace")[-1500:]
+                if (folder / "task.log").exists()
+                else ""
+            )
+            return {"state": "failed", "subcode": "TASK_CRASHED", "log_tail": log}
+        return {"state": "finished", "result": parsed}
 
     def export_fab(run_id: str, out_dir: str, allow_failing: bool = False) -> dict[str, Any]:
         """Write Gerber, DXF, BOM and fabrication notes for a finished run."""

@@ -13,7 +13,8 @@
 
 ## Known limits
 
-- Planar copper families only. No wire, aperture, DRA, SIW, array or MIMO families.
+- Seven validated planar copper families. `slot-switched`, `mimo-patch-2` and the finite-array
+  builder are present but not yet real-HFSS accepted. No wire, aperture, DRA or SIW families.
 - Far-field gain/efficiency requires a `--farfield` solve. Tuning does not request it by
   default.
 - Tolerance/yield and automated certification are not provided.
