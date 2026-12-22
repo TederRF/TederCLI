@@ -328,14 +328,14 @@ def spawn_worker(store: Store) -> int | None:
     flags = 0
     if os.name == "nt":
         flags = (
-            subprocess.DETACHED_PROCESS
-            | subprocess.CREATE_NEW_PROCESS_GROUP
-            | subprocess.CREATE_NO_WINDOW
-        )  # type: ignore[attr-defined,unused-ignore]
-    log = (store.home / "worker.log").open("ab")
-    proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
-        cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags, close_fds=True
-    )
+            subprocess.DETACHED_PROCESS  # type: ignore[attr-defined,unused-ignore]
+            | subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined,unused-ignore]
+            | subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined,unused-ignore]
+        )
+    with (store.home / "worker.log").open("ab") as log:
+        proc = subprocess.Popen(  # noqa: S603 - fixed argv, no shell
+            cmd, stdout=log, stderr=log, stdin=subprocess.DEVNULL, creationflags=flags, close_fds=True
+        )
     return proc.pid
 
 
