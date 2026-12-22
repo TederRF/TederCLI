@@ -1,0 +1,98 @@
+/* TederCLI (antenna-cli) custom MkDocs Material styling */
+
+:root {
+  --teder-card-bg: rgba(99, 102, 241, 0.04);
+  --teder-card-border: rgba(99, 102, 241, 0.18);
+  --teder-accent-soft: rgba(20, 184, 166, 0.12);
+}
+
+[data-md-color-scheme="slate"] {
+  --teder-card-bg: rgba(129, 140, 248, 0.07);
+  --teder-card-border: rgba(129, 140, 248, 0.22);
+  --teder-accent-soft: rgba(45, 212, 191, 0.12);
+}
+
+.teder-hero {
+  padding: 2rem 1.75rem;
+  margin-bottom: 1.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--teder-card-border);
+  background: linear-gradient(135deg, var(--teder-card-bg), var(--teder-accent-soft));
+}
+
+.teder-hero h1 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.teder-hero p {
+  font-size: 1.05rem;
+  margin-bottom: 1.25rem;
+  max-width: 68ch;
+}
+
+.teder-badge {
+  display: inline-block;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  vertical-align: middle;
+}
+
+.teder-badge--ok {
+  background: rgba(16, 185, 129, 0.16);
+  color: #059669;
+}
+
+[data-md-color-scheme="slate"] .teder-badge--ok {
+  color: #34d399;
+}
+
+.teder-badge--pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+[data-md-color-scheme="slate"] .teder-badge--pending {
+  color: #fbbf24;
+}
+
+.teder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 1.75rem;
+}
+
+.teder-card {
+  padding: 1.1rem 1.2rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--teder-card-border);
+  background: var(--teder-card-bg);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.teder-card:hover {
+  border-color: var(--md-accent-fg-color);
+  transform: translateY(-2px);
+}
+
+.teder-card h3 {
+  margin-top: 0;
+  margin-bottom: 0.35rem;
+  font-size: 0.98rem;
+}
+
+.teder-card p {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.88;
+}
+
+.md-typeset table:not([class]) {
+  font-size: 0.86rem;
+}

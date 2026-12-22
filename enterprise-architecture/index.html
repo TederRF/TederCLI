@@ -1,0 +1,3598 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence-first, agent-safe antenna design, validation and HFSS automation harness.">
+      
+      
+      
+        <link rel="canonical" href="https://tederrf.github.io/TederCLI/enterprise-architecture/">
+      
+      
+        <link rel="prev" href="../industry-cli-plan/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Enterprise architecture - TederCLI (antenna-cli)</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#antenna-cli-enterprise-architecture" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-header__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TederCLI (antenna-cli)
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Enterprise architecture
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/patch/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../gui/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/cli/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../troubleshooting/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Support
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../change-status/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-nav__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    TederCLI (antenna-cli)
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/patch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.45 GHz patch from zero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image to antenna
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desktop GUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/aedt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attach to AEDT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/measured/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare measured data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/mesh-limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fix mesh limit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a family plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../antenna-types-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Antenna types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-student/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exit-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exit codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Support
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../support-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ansys-compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ansys compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-capabilities-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS capabilities plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../industry-cli-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Industry plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise architecture
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-scope-interpretations-and-decisions-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Scope, interpretations and decisions needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-design-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Design principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-system-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. System context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-deployment-topologies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Deployment topologies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Component architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Component architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-layers-and-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Layers and modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-control-plane-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Control plane modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-solver-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Solver worker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-scheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Scheduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-api-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. API design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-identity-access-and-tenancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Identity, access and tenancy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-secrets-and-byok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Secrets and BYOK
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Secrets and BYOK">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-what-is-a-secret-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 What is a secret here
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-secrets-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Secrets architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-two-ways-ai-can-be-used-with-different-key-custody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Two ways AI can be used, with different key custody
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-llm-gateway-path-b-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 LLM gateway (path B only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#85-assist-features-path-b-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.5 Assist features (path B scope)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-opencode-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. OpenCode integration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. OpenCode integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-integration-surfaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 Integration surfaces
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-mcp-tool-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 MCP tool policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93-failure-modes-to-design-against" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 Failure modes to design against
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-project-measurements-and-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Project measurements and comparison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Project measurements and comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-ingestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Ingestion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-comparison-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Comparison method
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103-project-metrics-kpis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 Project metrics (KPIs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-security-and-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Security and compliance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-reliability-and-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Reliability and operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-technology-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Technology choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-extensibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Extensibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-migration-from-the-current-codebase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. Migration from the current codebase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16-delivery-plan-and-definition-of-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        16. Delivery plan and definition of done
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="16. Delivery plan and definition of done">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finished-product-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finished-product checklist
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17-decisions-and-inputs-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        17. Decisions and inputs needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        18. Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-scope-interpretations-and-decisions-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Scope, interpretations and decisions needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-design-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Design principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-system-context" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. System context
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-deployment-topologies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Deployment topologies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-component-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Component architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Component architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-layers-and-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Layers and modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-control-plane-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Control plane modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-solver-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Solver worker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-scheduler" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Scheduler
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-data-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Data model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-api-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. API design
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-identity-access-and-tenancy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Identity, access and tenancy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-secrets-and-byok" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Secrets and BYOK
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Secrets and BYOK">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-what-is-a-secret-here" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 What is a secret here
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-secrets-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Secrets architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-two-ways-ai-can-be-used-with-different-key-custody" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Two ways AI can be used, with different key custody
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-llm-gateway-path-b-only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 LLM gateway (path B only)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#85-assist-features-path-b-scope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.5 Assist features (path B scope)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-opencode-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. OpenCode integration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="9. OpenCode integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#91-integration-surfaces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.1 Integration surfaces
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#92-mcp-tool-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.2 MCP tool policy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#93-failure-modes-to-design-against" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9.3 Failure modes to design against
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-project-measurements-and-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Project measurements and comparison
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Project measurements and comparison">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#101-ingestion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.1 Ingestion
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#102-comparison-method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.2 Comparison method
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#103-project-metrics-kpis" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10.3 Project metrics (KPIs)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-security-and-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Security and compliance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-reliability-and-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Reliability and operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-technology-choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Technology choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-extensibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Extensibility
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-migration-from-the-current-codebase" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. Migration from the current codebase
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#16-delivery-plan-and-definition-of-done" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        16. Delivery plan and definition of done
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="16. Delivery plan and definition of done">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#finished-product-checklist" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Finished-product checklist
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#17-decisions-and-inputs-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        17. Decisions and inputs needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#18-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        18. Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="antenna-cli-enterprise-architecture">antenna-cli enterprise architecture<a class="headerlink" href="#antenna-cli-enterprise-architecture" title="Permanent link">&para;</a></h1>
+<p>Status: design proposal, December 2026, <strong>under review</strong>. Extends
+<a href="../industry-cli-plan/">industry-cli-plan.md</a>, which defines the single-user product
+(validation gates, manifests, type packs, project file). This document adds the multi-user,
+networked, key-managed and agent-integrated layer, and defines what "fully finished" means.</p>
+<blockquote>
+<p><strong>Review status (December 2026).</strong> An independent review found the overall structure sound
+(modular monolith, pull-based Windows workers, Postgres) but the specifics below must be
+corrected before implementation. Sections of this document that conflict with these
+corrections are superseded by them.</p>
+<ol>
+<li><strong>Student cannot back shared workers.</strong> The Ansys Student page states educational use
+   only, local solve only, and no command-line analysis. A server topology needs a
+   commercial HFSS license. The code must refuse to register a Student worker with a server.</li>
+<li><strong>A lease is not a lock.</strong> A partitioned worker can keep solving after its lease expires.
+   Use a per-job attempt counter as a fencing token on every state and artifact write, a
+   worker-side self-fence, and attempt-keyed artifacts. Delivery is at-least-once with
+   effectively-once commit.</li>
+<li><strong>License accounting needs more than a counter.</strong> Allocate a feature vector all or
+   nothing, reconcile with the license server on a timer (as Slurm does), handle external
+   checkouts and orphans after a crash, and requeue "no license" errors without counting an
+   attempt.</li>
+<li><strong>The hash chain alone is not tamper-evident.</strong> Write events to an outbox, chain and
+   batch them in one writer, sign Merkle roots with a key held in a KMS, and anchor the
+   checkpoints in an Object Lock (compliance mode) bucket. The log then proves integrity
+   only up to the last checkpoint.</li>
+<li><strong>MCP details are out of date.</strong> The 2026-07-28 revision is stateless. It requires
+   protected-resource metadata (RFC 9728) and audience binding (RFC 8707), deprecates
+   dynamic client registration, and moves long-running work to the tasks extension.</li>
+<li><strong>Path A can still leak data.</strong> Tool results reach the user's model provider. Gate results
+   server-side by project <code>data_class</code> and an approval claim in the token.</li>
+<li><strong>The OpenCode reviewer agent is not read-only</strong> unless MCP mutate tools are also denied.
+   Use a read-scoped server entry plus server-side enforcement.</li>
+<li><strong>The local MCP server needs path confinement.</strong> It currently accepts arbitrary paths.</li>
+<li><strong>Process cleanup must not kill by PID alone.</strong> Use a Windows job object per attempt,
+   record process creation time, and choose an OS-assigned port.</li>
+<li><strong>Webhooks</strong> should follow the Standard Webhooks spec. <strong>GPL solver plugins</strong> run only as
+    separate processes. <strong>"Measured" evidence</strong> is a scoped validation record, not an
+    automatic upgrade of a design.</li>
+</ol>
+<p>Smallest enterprise-credible first release: identity, projects, runs, scheduler and audit.
+The built-in LLM assist, SCIM, direct SAML, PROV and RO-Crate are deferred.</p>
+</blockquote>
+<h2 id="0-scope-interpretations-and-decisions-needed">0. Scope, interpretations and decisions needed<a class="headerlink" href="#0-scope-interpretations-and-decisions-needed" title="Permanent link">&para;</a></h2>
+<p>Some of the request is ambiguous. These interpretations drive the design. Confirm or correct
+them before implementation (section 17).</p>
+<table>
+<thead>
+<tr>
+<th>Term in the request</th>
+<th>Interpretation used here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise</td>
+<td>Multi-user and multi-project use inside an organization, with SSO, roles, audit, retention and supportable operations. A local single-user mode stays first-class.</td>
+</tr>
+<tr>
+<td>BYOK</td>
+<td>Two separate things. (1) Bring your own <strong>LLM provider key</strong> for optional AI assistance. (2) Bring your own <strong>HFSS license</strong> (the organization's license server). Neither key nor license is ever held by the vendor.</td>
+</tr>
+<tr>
+<td>OpenCode integration</td>
+<td>OpenCode (the open-source terminal coding agent) can drive antenna-cli through MCP and project agent files. OpenCode holds its own LLM key, so this path needs no key custody from us.</td>
+</tr>
+<tr>
+<td>API</td>
+<td>A versioned HTTP API (OpenAPI) for projects, designs, runs, measurements, metrics and webhooks, used by the CLI, MCP server, SDK, CI and OpenCode.</td>
+</tr>
+<tr>
+<td>Project measures</td>
+<td>Both: (a) <strong>measurement data</strong> (VNA S-parameters, chamber patterns) attached to a project and compared with simulation, and (b) <strong>project metrics</strong> (pass rates, convergence quality, solver time, license usage, cost).</td>
+</tr>
+<tr>
+<td>Fully finished product</td>
+<td>A release meeting the acceptance criteria in section 16, not a feature list.</td>
+</tr>
+</tbody>
+</table>
+<p>Hard constraint to resolve first: the Ansys Student page
+(https://ansys.synopsys.com/academic/students/ansys-electronics-desktop-student) states that
+free student downloads are "for educational use only and may only be used for self-learning,
+student instruction, student projects, and student demonstrations". It also lists "local solve
+only" and "command line analysis initialization not supported". The full license text (EULA)
+could not be loaded, so confirm the terms with Ansys or your license holder. An enterprise or
+shared deployment therefore needs a commercial HFSS license on the solver workers. The
+architecture supports Student (single user, local use) and licensed HFSS through the same
+engine interface, records the license mode in every run manifest, and must reject a Student
+worker at registration with a server.</p>
+<h2 id="1-design-principles">1. Design principles<a class="headerlink" href="#1-design-principles" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>The deterministic core decides; AI never does.</strong> Pass/fail, convergence, physics checks
+   and acceptance come from the validation gates. An LLM can propose a spec or explain a
+   result. It cannot mark anything as passing, and its output enters through the same
+   schema validation as human input.</li>
+<li><strong>Local first, server optional.</strong> <code>antenna</code> works fully offline on one machine today. The
+   server adds sharing, scale and governance. The CLI is a client of the same application
+   layer in both modes, so behavior does not diverge.</li>
+<li><strong>Solver capacity is the scarce resource.</strong> HFSS needs a Windows host and a license seat.
+   The architecture is built around leasing, queueing, metering and protecting that capacity.</li>
+<li><strong>Pull, not push, for workers.</strong> Solver workers make outbound connections to the control
+   plane. No inbound ports on engineering workstations or license hosts.</li>
+<li><strong>Keys stay where they are used.</strong> Secrets never enter manifests, logs, artifacts, error
+   payloads or MCP tool results. Workers that run HFSS never receive LLM keys.</li>
+<li><strong>Evidence over assertion.</strong> Every number shown to a user or agent carries its source run,
+   gate status and evidence level (simulated, measured, analytic, not run).</li>
+<li><strong>Modular monolith first.</strong> One deployable control plane with clear module boundaries, plus
+   solver workers. Microservices are not justified at this scale and would add failure modes.</li>
+</ol>
+<h2 id="2-system-context">2. System context<a class="headerlink" href="#2-system-context" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>  Engineers        CI pipelines        OpenCode / other MCP agents      Other tools (PLM, Jira)
+     |                  |                          |                           ^
+   antenna CLI     Python SDK / REST         MCP (stdio or HTTP)           webhooks
+     |                  |                          |                           |
+     +------------------+-------------+------------+---------------------------+
+                                      |
+                          +-----------v------------+
+                          |   Control plane (API)  |--- OIDC / SAML IdP (SSO)
+                          +-----------+------------+--- KMS / secrets manager
+                                      |
+        +-----------------+-----------+-----------+------------------+
+        |                 |                       |                  |
+   PostgreSQL        Object storage          Job queue / lease    Observability
+   (metadata,        (artifacts, S3-          (DB-backed)         (OTel, logs)
+    audit)            compatible)                  |
+                                                   | outbound pull
+                                  +----------------v----------------+
+                                  | Solver workers (Windows)        |
+                                  | antenna worker -&gt; PyAEDT -&gt; HFSS|
+                                  | license server (customer-owned) |
+                                  +---------------------------------+
+</code></pre></div>
+<p>Component view (source: <a href="../enterprise-architecture.svg">enterprise-architecture.svg</a>):</p>
+<p><img alt="antenna-cli enterprise architecture" src="../enterprise-architecture.png" /></p>
+<h2 id="3-deployment-topologies">3. Deployment topologies<a class="headerlink" href="#3-deployment-topologies" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topology</th>
+<th>Who</th>
+<th>Components</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>L1 Local</strong></td>
+<td>One engineer, student, open-source work</td>
+<td>CLI, SQLite, local files, local HFSS, optional MCP stdio</td>
+<td>Exists today. No server, no network. Works with Student.</td>
+</tr>
+<tr>
+<td><strong>L2 Team</strong></td>
+<td>A team sharing 1 to 5 solver machines</td>
+<td>Control plane + Postgres + filesystem or MinIO + N workers</td>
+<td>One Docker Compose or Windows service bundle. Needs commercial HFSS for shared use.</td>
+</tr>
+<tr>
+<td><strong>L3 Enterprise</strong></td>
+<td>Multiple teams, SSO, audit, retention</td>
+<td>L2 plus OIDC/SAML, KMS, S3, HA Postgres, Kubernetes or VM scale set for the control plane, worker pools per site</td>
+<td>Windows solver workers stay on VMs or physical hosts.</td>
+</tr>
+<tr>
+<td><strong>L4 Air-gapped</strong></td>
+<td>Defense, regulated sites</td>
+<td>L3 with offline install bundle, local model endpoint for assist, no outbound calls</td>
+<td>Same artifacts. LLM assist disabled or pointed at an on-prem endpoint.</td>
+</tr>
+</tbody>
+</table>
+<p>Control-plane code is identical across L2 to L4. L1 uses the same domain and application
+layers behind in-process adapters instead of HTTP.</p>
+<h2 id="4-component-architecture">4. Component architecture<a class="headerlink" href="#4-component-architecture" title="Permanent link">&para;</a></h2>
+<h3 id="41-layers-and-modules">4.1 Layers and modules<a class="headerlink" href="#41-layers-and-modules" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>interfaces/   cli  |  rest api  |  mcp  |  sdk  |  webhooks
+app/          use-case services (the only entry to domain logic)
+domain/       spec, design, type packs, kb, synthesis, drc, metrics, gates, manifest, optimizer
+ports/        EnginePort  StorePort  ArtifactPort  QueuePort  SecretsPort  LLMPort  IdentityPort  ClockPort
+adapters/     hfss  fake  sqlite  postgres  fs  s3  db-queue  keyring  vault  oidc  llm-gateway
+</code></pre></div>
+<p>Rules enforced by an import-linter check in CI:</p>
+<ul>
+<li><code>domain</code> imports nothing from <code>interfaces</code>, <code>app</code>, <code>adapters</code>, PyAEDT, FastAPI or an LLM SDK.</li>
+<li><code>interfaces</code> call only <code>app</code> services, never adapters.</li>
+<li>No adapter imports another adapter.</li>
+</ul>
+<h3 id="42-control-plane-modules">4.2 Control plane modules<a class="headerlink" href="#42-control-plane-modules" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>identity</code></td>
+<td>OIDC/SAML login, API tokens, service accounts, role resolution, tenant context</td>
+</tr>
+<tr>
+<td><code>projects</code></td>
+<td>Organizations, projects, members, design revisions, tags, retention policy</td>
+</tr>
+<tr>
+<td><code>designs</code></td>
+<td>Spec and design CRUD, type-pack resolution, DRC, mesh estimate, previews</td>
+</tr>
+<tr>
+<td><code>runs</code></td>
+<td>Run lifecycle, manifests, validation reports, artifact index, replay</td>
+</tr>
+<tr>
+<td><code>scheduler</code></td>
+<td>Queue, priorities, leases, worker capacity, license seat accounting, fair-share</td>
+</tr>
+<tr>
+<td><code>measurements</code></td>
+<td>Measurement ingestion, instrument metadata, comparison, uncertainty</td>
+</tr>
+<tr>
+<td><code>metrics</code></td>
+<td>Project KPIs, solver and license usage, cost allocation, trend queries</td>
+</tr>
+<tr>
+<td><code>secrets</code></td>
+<td>Provider configuration, key references, encryption, rotation, access policy</td>
+</tr>
+<tr>
+<td><code>assist</code></td>
+<td>Optional LLM features through the LLM gateway (section 9)</td>
+</tr>
+<tr>
+<td><code>audit</code></td>
+<td>Append-only, hash-chained audit events and export</td>
+</tr>
+<tr>
+<td><code>webhooks</code></td>
+<td>Event delivery with signatures and retries</td>
+</tr>
+<tr>
+<td><code>admin</code></td>
+<td>Quotas, retention jobs, health, worker registry, feature flags</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-solver-worker">4.3 Solver worker<a class="headerlink" href="#43-solver-worker" title="Permanent link">&para;</a></h3>
+<p>A worker is the existing <code>antenna worker</code> plus a registration and lease loop. It owns one
+AEDT session at a time, keeps the current safeguards (process isolation, ownership file,
+cancel/timeout, one writer per project, Student or licensed flags), and adds:</p>
+<ul>
+<li>Registration with capabilities: OS, AEDT version, PyAEDT version, license mode
+  (<code>student</code>, <code>commercial</code>), cores, memory, site, and supported engines.</li>
+<li>A <strong>lease</strong>: the worker claims a job, renews the lease on a heartbeat, and the scheduler
+  reclaims the job if the lease expires (crash recovery). A lease is a timeout, not a lock, so
+  every write carries a fencing token (<code>job_id</code>, <code>attempt</code>) and the worker kills its own solve
+  if it cannot renew in time.</li>
+<li>Artifact upload through pre-signed URLs or the API, with SHA-256 verification.</li>
+<li>A local run directory outside OneDrive-synced paths, enforced by <code>doctor</code>.</li>
+<li>No inbound listener. No access to LLM keys. Secrets it needs (license server address) come
+  from its own local configuration, not from job payloads.</li>
+</ul>
+<h3 id="44-scheduler">4.4 Scheduler<a class="headerlink" href="#44-scheduler" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Queue backed by Postgres (<code>SELECT ... FOR UPDATE SKIP LOCKED</code>). No separate broker in L2/L3,
+  which removes a component to secure and operate. A broker can replace it behind <code>QueuePort</code>
+  if throughput requires.</li>
+<li>States: <code>queued -&gt; leased -&gt; running -&gt; done | failed | cancelled | expired</code>. Every
+  transition is a database transaction that also writes an audit event.</li>
+<li>Placement rules: required AEDT version, license mode, site, minimum cores, and a tenant
+  quota. A job requiring commercial licensing never lands on a Student worker.</li>
+<li>Priorities and fair share per project and per tenant, with a hard cap on concurrent seats.</li>
+<li>Retry policy: retry transient launch or connection failures with bounded backoff and the
+  same job id. Never retry a deterministic solve or validation failure.</li>
+<li>Idempotency: <code>Idempotency-Key</code> header on every create call. A repeated key returns the
+  original job.</li>
+</ul>
+<h2 id="5-data-model">5. Data model<a class="headerlink" href="#5-data-model" title="Permanent link">&para;</a></h2>
+<p>Core entities (all carry <code>tenant_id</code>, <code>created_at</code>, <code>created_by</code>, and soft-delete only
+through the retention job):</p>
+<table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>Key fields</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organization / Tenant</td>
+<td>id, name, region, data class, retention policy</td>
+<td>Row-level isolation by tenant id</td>
+</tr>
+<tr>
+<td>Project</td>
+<td>id, name, requirement (spec), phase, owner, tags</td>
+<td>A project holds designs, runs and measurements</td>
+</tr>
+<tr>
+<td>Design revision</td>
+<td>id, project, parent, design hash, family, params, author</td>
+<td>Immutable. A change creates a new revision</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>id, revision, kind (simulate, tune, validate, replay), state, manifest id</td>
+<td>Immutable result after completion</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td>run id, tool and solver versions, license mode, spec hash, design hash, artifacts with hashes</td>
+<td>Defined in industry-cli-plan.md section 3.4</td>
+</tr>
+<tr>
+<td>Validation report</td>
+<td>run id, gates, checks, overall, warnings</td>
+<td>Never edited; a re-evaluation is a new report</td>
+</tr>
+<tr>
+<td>Artifact</td>
+<td>run id, path, sha256, bytes, media type, retention class</td>
+<td>Stored in object storage</td>
+</tr>
+<tr>
+<td>Measurement</td>
+<td>id, project, revision, instrument, calibration, setup, files, uncertainty</td>
+<td>Section 10</td>
+</tr>
+<tr>
+<td>Comparison</td>
+<td>simulation run, measurement, metrics, verdict</td>
+<td>Section 10</td>
+</tr>
+<tr>
+<td>Worker</td>
+<td>id, capabilities, state, last heartbeat, site</td>
+<td>Section 4.3</td>
+</tr>
+<tr>
+<td>Provider config</td>
+<td>id, tenant or user scope, provider, endpoint, key reference, allowed models, budget</td>
+<td>Never stores key plaintext</td>
+</tr>
+<tr>
+<td>Audit event</td>
+<td>seq, time, actor, action, target, outcome, prev hash, hash</td>
+<td>Hash chain, append-only</td>
+</tr>
+<tr>
+<td>Metric sample</td>
+<td>project, name, value, time, labels</td>
+<td>Derived and queryable</td>
+</tr>
+</tbody>
+</table>
+<p>Storage layout for artifacts: <code>tenant/project/revision/run/&lt;artifact&gt;</code>. Large solver
+projects (<code>.aedt</code>, field data) have a retention class distinct from the small, always-kept
+manifest, S-parameter and report files.</p>
+<h2 id="6-api-design">6. API design<a class="headerlink" href="#6-api-design" title="Permanent link">&para;</a></h2>
+<p>Style: REST over HTTPS, JSON, OpenAPI 3.1 generated from the same Pydantic models the CLI
+uses. Long operations are asynchronous jobs. A Python SDK and the CLI in server mode are thin
+clients of this API.</p>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Representative endpoints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Auth</td>
+<td><code>POST /v1/auth/token</code>, OIDC callback, <code>GET /v1/me</code></td>
+</tr>
+<tr>
+<td>Projects</td>
+<td><code>GET/POST /v1/projects</code>, <code>GET/PATCH /v1/projects/{id}</code>, <code>GET /v1/projects/{id}/metrics</code></td>
+</tr>
+<tr>
+<td>Designs</td>
+<td><code>POST /v1/projects/{id}/designs</code>, <code>POST /v1/designs/{id}/validate</code>, <code>GET /v1/designs/{id}/preview</code></td>
+</tr>
+<tr>
+<td>Knowledge</td>
+<td><code>GET /v1/kb/types</code>, <code>GET /v1/kb/types/{id}</code>, <code>POST /v1/recommend</code></td>
+</tr>
+<tr>
+<td>Runs</td>
+<td><code>POST /v1/runs</code>, <code>GET /v1/runs/{id}</code>, <code>GET /v1/runs/{id}/manifest</code>, <code>.../validation</code>, <code>.../artifacts</code>, <code>POST /v1/runs/{id}/cancel</code>, <code>POST /v1/runs/{id}/replay</code></td>
+</tr>
+<tr>
+<td>Streaming</td>
+<td><code>GET /v1/runs/{id}/events</code> (server-sent events with cursor), <code>GET /v1/runs/{id}/logs</code></td>
+</tr>
+<tr>
+<td>Measurements</td>
+<td><code>POST /v1/projects/{id}/measurements</code>, <code>POST /v1/comparisons</code></td>
+</tr>
+<tr>
+<td>Export</td>
+<td><code>POST /v1/runs/{id}/export/fab</code>, <code>.../report</code></td>
+</tr>
+<tr>
+<td>Workers</td>
+<td><code>POST /v1/workers/register</code>, <code>POST /v1/workers/{id}/lease</code>, heartbeat and result endpoints (worker credentials only)</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>tenants, quotas, retention, audit export, provider configs</td>
+</tr>
+<tr>
+<td>Webhooks</td>
+<td><code>POST /v1/webhooks</code>, delivery log</td>
+</tr>
+</tbody>
+</table>
+<p>Conventions:</p>
+<ul>
+<li>Errors use RFC 9457 problem details with <code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>, and the
+  existing <code>exit_code</code> and <code>subcode</code> as extension members, so CLI exit codes and HTTP errors
+  map one to one.</li>
+<li>Cursor pagination, <code>ETag</code> and <code>If-Match</code> for updates, <code>Idempotency-Key</code> for creates.</li>
+<li>Rate limits per token with <code>Retry-After</code>. Request size limits on uploads.</li>
+<li>API versioned in the path (<code>/v1</code>). Additive changes keep the version. Breaking changes
+  need <code>/v2</code> and a published sunset date of at least 6 months.</li>
+<li>Webhook payloads are signed with HMAC-SHA256 and include an event id for deduplication.
+  Event types: <code>run.completed</code>, <code>run.failed</code>, <code>validation.failed</code>, <code>measurement.added</code>,
+  <code>comparison.completed</code>, <code>worker.offline</code>, <code>quota.exceeded</code>.</li>
+<li>Every response that reports a result includes <code>evidence_level</code> and <code>gate_summary</code>, so a
+  consumer cannot present an unvalidated number as final.</li>
+</ul>
+<h2 id="7-identity-access-and-tenancy">7. Identity, access and tenancy<a class="headerlink" href="#7-identity-access-and-tenancy" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Design</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Authentication</td>
+<td>OIDC for people (authorization code with PKCE). SAML as an adapter for enterprises that require it. Service accounts for CI with scoped, expiring tokens.</td>
+</tr>
+<tr>
+<td>Authorization</td>
+<td>Role-based with project-level grants. Policy checks live in <code>app</code>, not in route handlers.</td>
+</tr>
+<tr>
+<td>Roles</td>
+<td><code>viewer</code> (read results), <code>engineer</code> (create designs, run simulations), <code>lead</code> (approve, export, manage members), <code>measurement-engineer</code> (upload and compare measurements), <code>admin</code> (tenant settings, retention, providers), <code>auditor</code> (read-only plus audit export), <code>worker</code> (machine identity).</td>
+</tr>
+<tr>
+<td>Tenancy</td>
+<td>Tenant id on every row and object path. Postgres row-level security enforced in the database, not only in code. Separate object-storage prefixes, optionally separate buckets and KMS keys per tenant.</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td>Personal access tokens carry scopes (<code>read</code>, <code>simulate</code>, <code>export</code>, <code>measure</code>, <code>admin</code>). Short-lived by default. Revocable. Shown once.</td>
+</tr>
+<tr>
+<td>Provisioning</td>
+<td>SCIM user and group sync is a planned adapter, not part of the first release.</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td>Short access tokens, refresh rotation, per-device revocation, audit of every sign-in.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-secrets-and-byok">8. Secrets and BYOK<a class="headerlink" href="#8-secrets-and-byok" title="Permanent link">&para;</a></h2>
+<h3 id="81-what-is-a-secret-here">8.1 What is a secret here<a class="headerlink" href="#81-what-is-a-secret-here" title="Permanent link">&para;</a></h3>
+<ol>
+<li>LLM provider keys (BYOK for AI assist).</li>
+<li>HFSS license server address and any license credentials (BYO license).</li>
+<li>Webhook signing secrets, API tokens, database and storage credentials.</li>
+</ol>
+<h3 id="82-secrets-architecture">8.2 Secrets architecture<a class="headerlink" href="#82-secrets-architecture" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>SecretsPort
+  |- keyring adapter   (L1: Windows Credential Manager through the OS keyring)
+  |- env adapter       (CI: {env:NAME} references, read-only)
+  |- vault adapter     (L2/L3: HashiCorp Vault, Azure Key Vault, AWS Secrets Manager, GCP Secret Manager)
+  `- kms envelope      (L3: database stores ciphertext; data key wrapped by tenant KMS key)
+</code></pre></div>
+<p>Rules:</p>
+<ul>
+<li>Configuration stores a <strong>reference</strong> (<code>secret://tenant/openai-prod</code>), never the value.</li>
+<li>Values are decrypted in memory only at the moment of use, by the component that needs
+  them. Solver workers cannot request LLM keys. The LLM gateway cannot request license data.</li>
+<li>Redaction is enforced centrally: a log filter and an error-serializer strip anything that
+  matches a registered secret or a known key pattern before output.</li>
+<li>Key rotation without downtime: provider configs support two active key versions. Rotation
+  and revocation are audited. A revoked key fails closed.</li>
+<li>Per-key controls: allowed models, monthly token or cost budget, allowed project scope, and
+  an optional approved-endpoint list (for example a company gateway or an on-prem model).</li>
+<li>Customer-managed encryption keys (BYOK in the cloud-storage sense) are supported at L3 for
+  the database and object storage through the KMS adapter. This is separate from LLM keys.</li>
+</ul>
+<h3 id="83-two-ways-ai-can-be-used-with-different-key-custody">8.3 Two ways AI can be used, with different key custody<a class="headerlink" href="#83-two-ways-ai-can-be-used-with-different-key-custody" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Who calls the model</th>
+<th>Who holds the key</th>
+<th>Our liability</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A. External agent</strong> (OpenCode, other MCP clients)</td>
+<td>The agent product</td>
+<td>The user's agent configuration (for OpenCode, its own credential store)</td>
+<td>None: antenna-cli never sees the key. Recommended default.</td>
+</tr>
+<tr>
+<td><strong>B. Built-in assist</strong> (<code>antenna assist</code>, optional)</td>
+<td>The <code>assist</code> module through the LLM gateway</td>
+<td><code>SecretsPort</code> (keyring, env, or vault)</td>
+<td>Key custody, data-egress policy and cost controls are our responsibility.</td>
+</tr>
+</tbody>
+</table>
+<p>Ship path A first. Path B is optional and disabled by default in L3 and L4 until an
+administrator enables it with an approved provider.</p>
+<h3 id="84-llm-gateway-path-b-only">8.4 LLM gateway (path B only)<a class="headerlink" href="#84-llm-gateway-path-b-only" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Single egress point for model calls. Provider adapters for any OpenAI-compatible endpoint
+  (which covers hosted models and local servers), plus provider-specific adapters where
+  needed.</li>
+<li>Policy: allow-listed endpoints and models, per-user and per-project budgets, request
+  timeout, maximum tokens, and a kill switch.</li>
+<li>Data minimization: only the fields needed for the task are sent. Geometry files,
+  measurement data and manifests are excluded unless the project policy allows them. A
+  <code>data_class</code> on a project (<code>public</code>, <code>internal</code>, <code>confidential</code>, <code>export-controlled</code>) can
+  forbid all egress.</li>
+<li>Every call logs provider, model, token counts, cost estimate, project and user, but not
+  prompt or response bodies by default. Storing bodies is an explicit, audited setting.</li>
+<li>Prompt-injection posture: file contents, KB text and tool results are passed as data.
+  Model output is parsed into typed requests (<code>Spec</code>, <code>Plan</code>) and validated. Free text is
+  never executed as a command.</li>
+</ul>
+<h3 id="85-assist-features-path-b-scope">8.5 Assist features (path B scope)<a class="headerlink" href="#85-assist-features-path-b-scope" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Output</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Natural-language requirement to <code>antenna.yaml</code></td>
+<td>A <code>Spec</code> draft shown as a diff for approval</td>
+<td>Schema validation, human confirms</td>
+</tr>
+<tr>
+<td>Failure explanation</td>
+<td>Plain-language summary of a validation report</td>
+<td>Reads the report only, cannot change it</td>
+</tr>
+<tr>
+<td>Report drafting</td>
+<td>Narrative sections of a report</td>
+<td>Numbers are inserted from the manifest, not generated</td>
+</tr>
+<tr>
+<td>Candidate suggestion</td>
+<td>Ranked types with reasons</td>
+<td>Recommender result remains the source of truth</td>
+</tr>
+</tbody>
+</table>
+<p>Not in scope: an LLM that edits geometry, changes thresholds, overrides a gate, or approves
+a design.</p>
+<h2 id="9-opencode-integration">9. OpenCode integration<a class="headerlink" href="#9-opencode-integration" title="Permanent link">&para;</a></h2>
+<p>OpenCode connects to MCP servers over stdio (local) or Streamable HTTP (remote, with OAuth)
+and loads reusable agents and rules from project files. Configuration details below follow
+the current OpenCode documentation (MCP servers: https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/mcp-servers.mdx,
+agents: https://opencode.ai/docs/agents/). The OpenCode config schema has changed between
+major versions (the current docs place servers under <code>mcp.servers</code>), so the installer must
+detect the installed version and write the matching shape.</p>
+<h3 id="91-integration-surfaces">9.1 Integration surfaces<a class="headerlink" href="#91-integration-surfaces" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Mode</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Local MCP server (<code>antenna mcp</code>)</td>
+<td>stdio, L1</td>
+<td>Agent drives the local CLI and local HFSS. No network, no auth.</td>
+</tr>
+<tr>
+<td>Remote MCP server (<code>https://&lt;host&gt;/mcp</code>)</td>
+<td>Streamable HTTP with OAuth 2.1 and PKCE, L2/L3</td>
+<td>Agent works against the team server with the user's identity and roles.</td>
+</tr>
+<tr>
+<td>Agent files</td>
+<td><code>.opencode/agents/antenna-*.md</code></td>
+<td>Preconfigured subagents: <code>antenna-designer</code>, <code>antenna-reviewer</code> (read-only), <code>antenna-measure</code>.</td>
+</tr>
+<tr>
+<td>Project rules</td>
+<td><code>AGENTS.md</code> fragment</td>
+<td>Fixed instructions: use the CLI/MCP, never invent S11 values, quote gate status, never edit validation output.</td>
+</tr>
+<tr>
+<td>Custom commands</td>
+<td><code>.opencode/commands/*.md</code></td>
+<td><code>/antenna-new</code>, <code>/antenna-run</code>, <code>/antenna-validate</code>, <code>/antenna-compare</code>.</td>
+</tr>
+<tr>
+<td>Installer</td>
+<td><code>antenna agent install opencode</code></td>
+<td>Writes the files above after showing a diff and asking for confirmation.</td>
+</tr>
+</tbody>
+</table>
+<p>Example local configuration the installer would write (shape per current docs; verify
+against the installed version):</p>
+<div class="highlight"><pre><span></span><code>{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "antenna": {
+        "type": "local",
+        "command": ["antenna", "mcp"],
+        "environment": { "ANTENNA_HOME": "{env:ANTENNA_HOME}" }
+      }
+    }
+  }
+}
+</code></pre></div>
+<p>Remote team server:</p>
+<div class="highlight"><pre><span></span><code>{
+  "mcp": {
+    "servers": {
+      "antenna-team": {
+        "type": "remote",
+        "url": "https://antenna.example.com/mcp"
+      }
+    }
+  }
+}
+</code></pre></div>
+<p>Remote servers use OAuth by default in OpenCode, so the control plane must expose
+OAuth authorization-server metadata and support PKCE. Credentials are then held by
+OpenCode outside the project configuration. No antenna-cli secret is written to a project
+file; headers that need a token use <code>{env:NAME}</code> references.</p>
+<p>Example reviewer agent (<code>.opencode/agents/antenna-reviewer.md</code>), read-only by permission:</p>
+<div class="highlight"><pre><span></span><code>---
+description: Reviews antenna runs and validation reports without changing anything
+mode: subagent
+permissions:
+<span class="w">  </span><span class="k">-</span><span class="w"> </span>action: edit
+    resource: "*"
+    effect: deny
+<span class="w">  </span><span class="k">-</span><span class="w"> </span>action: shell
+    resource: "*"
+<span class="gu">    effect: deny</span>
+<span class="gu">---</span>
+Use the antenna MCP tools to read runs and validation reports. Report every failed or
+not_run gate by id. Quote measured and expected values from the report. Never state that a
+design works unless overall is "pass" and the evidence level is "simulated" or "measured".
+</code></pre></div>
+<h3 id="92-mcp-tool-policy">9.2 MCP tool policy<a class="headerlink" href="#92-mcp-tool-policy" title="Permanent link">&para;</a></h3>
+<p>MCP tools use model context, so the tool set stays small and typed. Tools are grouped by
+risk, and the server enforces the policy regardless of what the agent requests.</p>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Tools (examples)</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read</td>
+<td><code>kb_show</code>, <code>recommend</code>, <code>runs_list</code>, <code>run_show</code>, <code>validation_show</code>, <code>metrics_get</code></td>
+<td>Always allowed for authorized roles</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>design_new</code>, <code>design_validate</code>, <code>synth</code></td>
+<td>No solver, no cost. Allowed for <code>engineer</code>.</td>
+</tr>
+<tr>
+<td>Simulate</td>
+<td><code>sim_submit</code>, <code>tune_start</code>, <code>compare</code></td>
+<td>Requires <code>engineer</code>. Subject to quota and seat limits. Returns a job id immediately.</td>
+</tr>
+<tr>
+<td>Mutate</td>
+<td><code>export_fab</code>, <code>measurement_add</code>, <code>project_update</code></td>
+<td>Requires the matching role. Large or destructive actions return a confirmation token that a human must approve in the CLI or UI.</td>
+</tr>
+<tr>
+<td>Admin</td>
+<td>provider config, retention, worker management</td>
+<td>Not exposed over MCP.</td>
+</tr>
+</tbody>
+</table>
+<p>Tool results include <code>evidence_level</code>, <code>gate_summary</code> and <code>run_id</code> so an agent has the
+facts it must quote. Tool descriptions are static and versioned. User or file content never
+becomes part of a tool description.</p>
+<h3 id="93-failure-modes-to-design-against">9.3 Failure modes to design against<a class="headerlink" href="#93-failure-modes-to-design-against" title="Permanent link">&para;</a></h3>
+<ul>
+<li>An agent reports a design as working because it read a number but not the gate status.
+  Mitigation: validation summary is attached to every result, and the reviewer agent and
+  rules require quoting it.</li>
+<li>Prompt injection through an imported image, SVG, Touchstone comment or KB text.
+  Mitigation: data/instruction separation, restricted parsers, no tool that executes
+  arbitrary shell content from data.</li>
+<li>Runaway solver use. Mitigation: per-token and per-project quotas, seat limits, and a
+  confirmation token for batches above a threshold.</li>
+</ul>
+<h2 id="10-project-measurements-and-comparison">10. Project measurements and comparison<a class="headerlink" href="#10-project-measurements-and-comparison" title="Permanent link">&para;</a></h2>
+<p>Goal: tie fabricated hardware back to the simulation that predicted it, with traceable
+uncertainty. This implements Gate 4 of the validation framework.</p>
+<h3 id="101-ingestion">10.1 Ingestion<a class="headerlink" href="#101-ingestion" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Format</th>
+<th>Parser</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VNA S-parameters</td>
+<td>Touchstone <code>.s1p</code>, <code>.s2p</code></td>
+<td>scikit-rf (BSD) or the existing reader, with passivity and reciprocity checks</td>
+</tr>
+<tr>
+<td>Antenna pattern</td>
+<td>CSV or instrument export</td>
+<td>Importer plugins per chamber format, normalized to theta/phi grids</td>
+</tr>
+<tr>
+<td>Efficiency, gain</td>
+<td>CSV with method (substitution, gain transfer)</td>
+<td>Typed record, method recorded</td>
+</tr>
+<tr>
+<td>Setup metadata</td>
+<td>YAML form</td>
+<td>Instrument model and serial, calibration kit and date, connector, cable, de-embedding, fixture photo reference, operator, date, ambient conditions</td>
+</tr>
+</tbody>
+</table>
+<p>Every measurement is immutable and linked to a <strong>design revision</strong>. A measurement without a
+revision link is rejected, because it cannot be compared honestly.</p>
+<h3 id="102-comparison-method">10.2 Comparison method<a class="headerlink" href="#102-comparison-method" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Align frequency grids by interpolation. Report both the raw and aligned values.</li>
+<li>Metrics: resonance frequency error, -10 dB bandwidth difference, minimum S11 difference,
+  RMS S11 error in dB over the band, and optionally the Feature Selective Validation
+  figure of merit. State which are reported and which were not run.</li>
+<li>Optional time-domain gating to remove the connector, recorded in the comparison.</li>
+<li>Uncertainty: the measurement's uncertainty budget (calibration, repeatability, connector)
+  is attached. A difference smaller than the combined uncertainty is reported as consistent,
+  not as a match.</li>
+<li>Output: <code>comparison.json</code>, plots, and an <code>evidence_level: measured</code> upgrade for the
+  revision only when thresholds defined in the project are met.</li>
+</ul>
+<h3 id="103-project-metrics-kpis">10.3 Project metrics (KPIs)<a class="headerlink" href="#103-project-metrics-kpis" title="Permanent link">&para;</a></h3>
+<p>Computed from runs and stored as metric samples. Available through the API, CLI
+(<code>antenna projects metrics</code>), and webhooks.</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First-pass success rate</td>
+<td>Share of designs meeting spec in the first real solve</td>
+</tr>
+<tr>
+<td>Iterations to spec</td>
+<td>Solves needed per design, by type</td>
+</tr>
+<tr>
+<td>Convergence quality</td>
+<td>Distribution of final delta S, share capped by the mesh limit</td>
+</tr>
+<tr>
+<td>Validation outcome mix</td>
+<td>pass, warn, fail and not_run by gate</td>
+</tr>
+<tr>
+<td>Simulation-to-measurement error</td>
+<td>Resonance and S11 error by type and by substrate</td>
+</tr>
+<tr>
+<td>Solver time and seat usage</td>
+<td>Wall time, queue wait, license seat-hours per project</td>
+</tr>
+<tr>
+<td>Cost allocation</td>
+<td>Seat-hours and optional LLM spend per project</td>
+</tr>
+<tr>
+<td>Reproducibility</td>
+<td>Share of runs whose replay matches artifact hashes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="11-security-and-compliance">11. Security and compliance<a class="headerlink" href="#11-security-and-compliance" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transport</td>
+<td>TLS 1.2+ everywhere. Mutual TLS or signed tokens for workers.</td>
+</tr>
+<tr>
+<td>At rest</td>
+<td>Database and object-store encryption. Customer-managed keys at L3.</td>
+</tr>
+<tr>
+<td>Isolation</td>
+<td>Row-level security by tenant. Separate worker pools per tenant where required.</td>
+</tr>
+<tr>
+<td>Input handling</td>
+<td>Strict parsers for SVG, images, Touchstone and YAML. Size and complexity limits. Safe YAML only. Path confinement.</td>
+</tr>
+<tr>
+<td>Plugins</td>
+<td>Allow-list per tenant, version pinned, run in a subprocess, capability declarations, plugin name and version in each manifest. Entry points are not a sandbox, and the docs say so.</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>SBOM (CycloneDX) per release, hash-locked dependencies, vulnerability scanning, trusted publishing and Sigstore signing, SLSA provenance.</td>
+</tr>
+<tr>
+<td>Audit</td>
+<td>Hash-chained append-only log of sign-ins, role changes, key and provider changes, project access, exports, deletions and admin actions. Export to a SIEM.</td>
+</tr>
+<tr>
+<td>Data classification</td>
+<td>Project <code>data_class</code> controls egress (assist, webhooks, exports) and storage region. <code>export-controlled</code> blocks external LLM calls and cross-region storage.</td>
+</tr>
+<tr>
+<td>Retention</td>
+<td>Policies per artifact class. Legal hold. Manifests and reports outlive bulky solver files.</td>
+</tr>
+<tr>
+<td>Vulnerability handling</td>
+<td>SECURITY.md process, advisory feed, supported-version policy.</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>No telemetry by default. Optional, documented, and disabled in L4.</td>
+</tr>
+<tr>
+<td>Compliance posture</td>
+<td>Design to support SOC 2 and ISO 27001 style controls. This design does not claim certification. Tool-qualification evidence (for example for safety-related use) is a customer-facing validation report built from the regression suite, not a certification.</td>
+</tr>
+</tbody>
+</table>
+<p>Export control: some antenna designs may be controlled. The tool provides <code>data_class</code>
+policy and egress blocking. It does not decide classification, and legal review stays with
+the customer.</p>
+<h2 id="12-reliability-and-operations">12. Reliability and operations<a class="headerlink" href="#12-reliability-and-operations" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Design</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Availability targets (L3)</td>
+<td>API 99.5% monthly, scheduler recovery under 2 minutes, no job lost on control-plane restart</td>
+</tr>
+<tr>
+<td>Recovery</td>
+<td>Postgres PITR backups, object-store versioning, documented restore drill, RPO 15 minutes, RTO 4 hours for L3</td>
+</tr>
+<tr>
+<td>Worker failure</td>
+<td>Lease expiry reclaims the job. A run interrupted mid-solve is marked <code>interrupted</code> and may be retried as a new attempt linked to the original.</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>OpenTelemetry traces and metrics, structured JSON logs with run id and tenant id, dashboards for queue depth, wait time, seat utilization, failure classes</td>
+</tr>
+<tr>
+<td>Health</td>
+<td><code>/healthz</code>, <code>/readyz</code>, worker heartbeat, <code>antenna doctor --server</code></td>
+</tr>
+<tr>
+<td>Upgrades</td>
+<td>Versioned database migrations tested from every released schema, rolling control-plane updates, worker version gating by minimum protocol version</td>
+</tr>
+<tr>
+<td>Capacity</td>
+<td>Scheduler reports seat utilization and projected queue time. Admin alerts at configurable thresholds.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-technology-choices">13. Technology choices<a class="headerlink" href="#13-technology-choices" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Choice</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Language</td>
+<td>Python 3.12+</td>
+<td>Existing code, PyAEDT</td>
+</tr>
+<tr>
+<td>API framework</td>
+<td>FastAPI with Pydantic v2</td>
+<td>Reuses existing models, generates OpenAPI</td>
+</tr>
+<tr>
+<td>Database</td>
+<td>PostgreSQL (L2+), SQLite (L1)</td>
+<td>Row-level security, <code>SKIP LOCKED</code> queue, PITR</td>
+</tr>
+<tr>
+<td>Queue</td>
+<td>Postgres-backed behind <code>QueuePort</code></td>
+<td>Fewer moving parts</td>
+</tr>
+<tr>
+<td>Object storage</td>
+<td>Filesystem (L1), S3-compatible (L2+)</td>
+<td>MinIO, S3, Azure Blob adapters</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>OIDC (authlib or equivalent), SAML adapter</td>
+<td>Standard</td>
+</tr>
+<tr>
+<td>Secrets</td>
+<td>OS keyring (L1), Vault or cloud secret managers (L2+)</td>
+<td>Reference-based</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>OpenTelemetry</td>
+<td>Vendor neutral</td>
+</tr>
+<tr>
+<td>Packaging</td>
+<td>Wheel via pipx, Docker image for control plane, Windows service installer for workers</td>
+<td>Matches deployment</td>
+</tr>
+<tr>
+<td>Docs</td>
+<td>MkDocs Material, generated reference from OpenAPI and CLI</td>
+<td>Already declared</td>
+</tr>
+</tbody>
+</table>
+<p>These are proposals. The ports isolate each choice, so substitutions do not change domain
+code.</p>
+<h2 id="14-extensibility">14. Extensibility<a class="headerlink" href="#14-extensibility" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Type packs:</strong> the six-part contract from industry-cli-plan.md section 3.3, loaded as
+  plugins, listed in manifests.</li>
+<li><strong>Engine adapters:</strong> HFSS and fake today. An adapter implements <code>EnginePort</code> and declares
+  capabilities, so the scheduler places jobs correctly. Additional solvers can be added later
+  as optional subprocess adapters, subject to license review.</li>
+<li><strong>Instrument importers:</strong> plugin interface for chamber and VNA formats.</li>
+<li><strong>Webhooks and SDK:</strong> the supported integration points for PLM, issue trackers and CI.
+  No integration is hardcoded into the core.</li>
+<li><strong>Report templates:</strong> Jinja2 templates with a versioned context schema.</li>
+</ul>
+<h2 id="15-migration-from-the-current-codebase">15. Migration from the current codebase<a class="headerlink" href="#15-migration-from-the-current-codebase" title="Permanent link">&para;</a></h2>
+<p>Existing modules map onto the layers without a rewrite:</p>
+<table>
+<thead>
+<tr>
+<th>Current</th>
+<th>Becomes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cli.py</code>, <code>mcp_server.py</code></td>
+<td><code>interfaces/cli</code>, <code>interfaces/mcp</code> (thin)</td>
+</tr>
+<tr>
+<td><code>service.py</code></td>
+<td><code>app/</code> use-case services</td>
+</tr>
+<tr>
+<td><code>schemas/models.py</code>, <code>design.py</code>, <code>drc.py</code>, <code>mesh.py</code>, <code>synth/</code>, <code>analysis/metrics.py</code></td>
+<td><code>domain/</code></td>
+</tr>
+<tr>
+<td><code>engine/hfss.py</code>, <code>engine/aedt_session.py</code>, <code>engine/hfss_runner.py</code></td>
+<td><code>adapters/hfss/</code> (split by responsibility)</td>
+</tr>
+<tr>
+<td><code>store/db.py</code></td>
+<td><code>adapters/sqlite</code> first, then <code>adapters/postgres</code> behind <code>StorePort</code></td>
+</tr>
+<tr>
+<td><code>jobs/worker.py</code></td>
+<td>Local scheduler adapter, then the lease-based worker</td>
+</tr>
+<tr>
+<td><code>families/</code>, <code>kb/</code></td>
+<td><code>families/&lt;type&gt;/</code> type packs and a schema-validated KB</td>
+</tr>
+</tbody>
+</table>
+<p>Order of work: introduce ports and move <code>service.py</code> behind them (no behavior change),
+then add the validation and manifest layers from the single-user plan, then the server.</p>
+<h2 id="16-delivery-plan-and-definition-of-done">16. Delivery plan and definition of done<a class="headerlink" href="#16-delivery-plan-and-definition-of-done" title="Permanent link">&para;</a></h2>
+<p>The enterprise layers build on phases A to E of industry-cli-plan.md. Phases G to K are
+new. Do not start a phase until the previous exit gate is met.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Deliverables</th>
+<th>Exit gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A to E</strong></td>
+<td>As in industry-cli-plan.md (trust, real-HFSS regression, optimizer and SDK, workflow, release engineering)</td>
+<td>Single-user 1.0 passes its gates</td>
+</tr>
+<tr>
+<td><strong>G Ports and server core</strong></td>
+<td>Ports, Postgres and object-store adapters, API service, tenancy with row-level security, OIDC login, audit chain, OpenAPI, CLI server mode</td>
+<td>Same project runs through CLI local mode and server mode with identical manifests and validation reports</td>
+</tr>
+<tr>
+<td><strong>H Scheduler and workers</strong></td>
+<td>Lease-based queue, worker registration and capabilities, seat accounting, quotas, crash recovery, artifact upload</td>
+<td>Killing a worker or the control plane mid-solve loses no job; seat limits never exceeded under load test</td>
+</tr>
+<tr>
+<td><strong>I Secrets and BYOK</strong></td>
+<td><code>SecretsPort</code> adapters, provider configs, redaction, key rotation, budgets, LLM gateway, <code>antenna assist</code></td>
+<td>A key in logs, errors, manifests, artifacts and MCP output is never found by an automated scan test; revoked key fails closed</td>
+</tr>
+<tr>
+<td><strong>J Agent integration</strong></td>
+<td>Remote MCP with OAuth, tool-risk policy, <code>antenna agent install opencode</code>, agent and command files, confirmation tokens</td>
+<td>Fresh OpenCode install completes the tutorial through MCP; reviewer agent cannot modify anything; injection test corpus produces no tool misuse</td>
+</tr>
+<tr>
+<td><strong>K Measurements and metrics</strong></td>
+<td>Measurement ingestion, comparison, uncertainty, project KPIs, webhooks, report templates</td>
+<td>One real fabricated board compared end to end with published error and uncertainty</td>
+</tr>
+<tr>
+<td><strong>L Hardening and GA</strong></td>
+<td>Load and soak tests, pen test, backup and restore drill, SBOM and signing, docs site, support matrix, upgrade guides</td>
+<td>All items in the finished-product checklist</td>
+</tr>
+</tbody>
+</table>
+<h3 id="finished-product-checklist">Finished-product checklist<a class="headerlink" href="#finished-product-checklist" title="Permanent link">&para;</a></h3>
+<ul>
+<li>[ ] One command from an empty project to a validated, reproducible real-HFSS result, in
+      local and server modes.</li>
+<li>[ ] No unconverged, fake, or physically inconsistent result can be reported as passing,
+      through the CLI, API, MCP or an AI agent.</li>
+<li>[ ] SSO login, role-based access, tenant isolation verified by tests, and an exportable
+      audit log.</li>
+<li>[ ] Solver workers lease jobs, survive crashes, respect license seats, and never run a job
+      on an incompatible license mode.</li>
+<li>[ ] BYOK for LLM and for HFSS license works; no secret appears in any output; rotation and
+      revocation are tested.</li>
+<li>[ ] OpenCode integration installs with one command, works over local and remote MCP, and
+      is covered by automated tests against the supported OpenCode versions.</li>
+<li>[ ] Measurements attach to design revisions, compare with uncertainty, and appear in
+      project metrics.</li>
+<li>[ ] Versioned REST API, JSON Schemas, exit codes and webhooks with a deprecation policy.</li>
+<li>[ ] Signed releases with SBOM and provenance, upgrade-tested migrations, backup and
+      restore drill passed.</li>
+<li>[ ] Documentation covers install per topology, administration, security, API, plugin SDK,
+      troubleshooting by sub-code, and a support matrix.</li>
+<li>[ ] Evidence level is visible on every result: simulated, measured, analytic or not run.</li>
+</ul>
+<h2 id="17-decisions-and-inputs-needed">17. Decisions and inputs needed<a class="headerlink" href="#17-decisions-and-inputs-needed" title="Permanent link">&para;</a></h2>
+<ol>
+<li><strong>Licensing.</strong> Confirm the Ansys terms for your intended use. Enterprise use needs a
+   commercial HFSS license on the workers. Who owns the license server and how many seats?</li>
+<li><strong>BYOK meaning.</strong> Is it LLM keys, HFSS license, customer-managed encryption keys, or all
+   three? This document covers all three.</li>
+<li><strong>AI path.</strong> Ship external-agent integration only (path A), or also built-in assist
+   (path B)? Path A is lower risk and recommended for the first release.</li>
+<li><strong>Hosting.</strong> On-premises, a single cloud, or both? Solver workers need Windows hosts with
+   HFSS installed either way.</li>
+<li><strong>Identity.</strong> Which identity provider (Entra ID, Okta, Keycloak, other), and is SAML
+   required?</li>
+<li><strong>Project measures.</strong> Confirm that "measures" means measurement data plus project KPIs.
+   Which instruments and file formats are in use?</li>
+<li><strong>Compliance targets.</strong> Is SOC 2, ISO 27001, or a customer-specific audit expected, and is
+   any work export-controlled?</li>
+<li><strong>Scale.</strong> Expected users, concurrent solves, and projects per year, to size the
+   scheduler and storage.</li>
+<li><strong>Support model.</strong> Who operates the control plane and responds to security reports?</li>
+</ol>
+<h2 id="18-sources">18. Sources<a class="headerlink" href="#18-sources" title="Permanent link">&para;</a></h2>
+<ul>
+<li>OpenCode MCP servers documentation: https://github.com/anomalyco/opencode/blob/dev/services/site/src/docs/content/mcp-servers.mdx</li>
+<li>OpenCode agents documentation: https://opencode.ai/docs/agents/</li>
+<li>OpenCode providers and credential storage (secondary summaries of <code>/connect</code> and
+  <code>auth.json</code>): https://opencode.ai/ar/docs/providers/</li>
+<li>Standards referenced: RFC 9457 (problem details), OAuth 2.1 with PKCE, OpenID Connect,
+  CycloneDX, SLSA, Sigstore, OpenTelemetry, W3C PROV, RO-Crate. See the research summary in
+  the project conversation for links and verification status.</li>
+<li>HFSS Student licensing terms: not verified. Read the Ansys EULA directly.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../industry-cli-plan/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Industry plan">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Industry plan
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/TederRF/TederCLI" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

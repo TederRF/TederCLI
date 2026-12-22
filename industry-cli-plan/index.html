@@ -1,0 +1,3456 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence-first, agent-safe antenna design, validation and HFSS automation harness.">
+      
+      
+      
+        <link rel="canonical" href="https://tederrf.github.io/TederCLI/industry-cli-plan/">
+      
+      
+        <link rel="prev" href="../roadmap/">
+      
+      
+        <link rel="next" href="../enterprise-architecture/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Industry plan - TederCLI (antenna-cli)</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#antenna-cli-industry-standard-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-header__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TederCLI (antenna-cli)
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Industry plan
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/patch/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../gui/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../reference/cli/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../troubleshooting/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Support
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../change-status/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-nav__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    TederCLI (antenna-cli)
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/patch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.45 GHz patch from zero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image to antenna
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desktop GUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/aedt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attach to AEDT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/measured/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare measured data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/mesh-limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fix mesh limit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a family plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../antenna-types-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Antenna types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-student/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exit-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exit codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Support
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../support-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ansys-compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ansys compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-capabilities-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS capabilities plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Industry plan
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Industry plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-product-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Product definition
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Product definition">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-where-the-product-stands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Where the product stands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-layered-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Layered architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-current-to-target-module-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Current-to-target module map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-type-pack-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Type pack contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-data-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Data contracts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-cli-surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. CLI surface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. CLI surface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-global-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Global contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-command-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Command tree
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Exit codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-project-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Project file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-execution-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Execution model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Execution model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-pipeline-stages-and-caching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Pipeline stages and caching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-jobs-and-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 Jobs and sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-hfss-engine-internals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 HFSS engine internals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-validation-and-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Validation and evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-extensibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Extensibility
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Extensibility">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-family-plugin-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 Family plugin SDK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-knowledge-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 Knowledge base
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-quality-security-and-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Quality, security and compliance
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Quality, security and compliance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-test-pyramid-and-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 Test pyramid and CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-reliability-and-performance-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Reliability and performance targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-versioning-and-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 Versioning and compatibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-documentation-and-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Documentation and support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-delivery-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Delivery roadmap
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Delivery roadmap">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-a-trust-and-reproducibility-highest-priority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase A: Trust and reproducibility (highest priority)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-b-real-hfss-regression-and-failing-families" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase B: Real-HFSS regression and failing families
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-c-optimizer-and-type-pack-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase C: Optimizer and type-pack SDK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-d-guided-product-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase D: Guided product workflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-e-release-engineering-and-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase E: Release engineering and 1.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-f-new-capability-only-after-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase F: New capability, only after 1.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-final-user-experience" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Final user experience
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-what-is-needed-to-execute-this-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. What is needed to execute this plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-definition-of-industry-standard-for-a-10-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Definition of "industry standard" for a 1.0 release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../enterprise-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-product-definition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Product definition
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Product definition">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#non-goals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-where-the-product-stands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Where the product stands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Architecture
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Architecture">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#31-layered-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.1 Layered architecture
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#32-current-to-target-module-map" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.2 Current-to-target module map
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#33-type-pack-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.3 Type pack contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#34-data-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Data contracts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-cli-surface" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. CLI surface
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. CLI surface">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-global-contract" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Global contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-command-tree" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Command tree
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-exit-codes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Exit codes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-project-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 Project file
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-execution-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Execution model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Execution model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51-pipeline-stages-and-caching" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 Pipeline stages and caching
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52-jobs-and-sessions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 Jobs and sessions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53-hfss-engine-internals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 HFSS engine internals
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-validation-and-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Validation and evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-extensibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Extensibility
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Extensibility">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-family-plugin-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 Family plugin SDK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-knowledge-base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 Knowledge base
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-quality-security-and-compliance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Quality, security and compliance
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Quality, security and compliance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-test-pyramid-and-ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 Test pyramid and CI
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-reliability-and-performance-targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Reliability and performance targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-versioning-and-compatibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 Versioning and compatibility
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-documentation-and-support" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Documentation and support
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-delivery-roadmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Delivery roadmap
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="10. Delivery roadmap">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#phase-a-trust-and-reproducibility-highest-priority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase A: Trust and reproducibility (highest priority)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-b-real-hfss-regression-and-failing-families" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase B: Real-HFSS regression and failing families
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-c-optimizer-and-type-pack-sdk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase C: Optimizer and type-pack SDK
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-d-guided-product-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase D: Guided product workflow
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-e-release-engineering-and-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase E: Release engineering and 1.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#phase-f-new-capability-only-after-10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Phase F: New capability, only after 1.0
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-final-user-experience" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Final user experience
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-what-is-needed-to-execute-this-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. What is needed to execute this plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-definition-of-industry-standard-for-a-10-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Definition of "industry standard" for a 1.0 release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="antenna-cli-industry-standard-plan">antenna-cli: industry-standard plan<a class="headerlink" href="#antenna-cli-industry-standard-plan" title="Permanent link">&para;</a></h1>
+<p>Target: a professional HFSS-first command-line product for antenna design, simulation,
+validation and fabrication handoff. This document is the target architecture and acceptance
+plan. It distinguishes what exists today (0.1.0.dev0) from what must be built.</p>
+<p>Companion documents: <a href="../roadmap/">roadmap.md</a> for type coverage and real-HFSS status,
+<a href="../antenna-types-reference/">antenna-types-reference.md</a> for physics and references,
+<a href="../hfss-student/">hfss-student.md</a> for solver constraints, and
+<a href="../exit-codes/">exit-codes.md</a> for the current error contract.</p>
+<h2 id="1-product-definition">1. Product definition<a class="headerlink" href="#1-product-definition" title="Permanent link">&para;</a></h2>
+<p><code>antenna</code> is a local, scriptable engineering tool. A user states a requirement, selects or
+accepts an antenna type, and receives a geometry, an HFSS simulation, a tuned result, a
+validation report and fabrication files. It is designed for interactive use, CI pipelines,
+and AI agents through the same stable contract.</p>
+<p>The product is successful when:</p>
+<ol>
+<li>A new user can go from a requirement to a first real HFSS result without reading source
+   code or knowing PyAEDT.</li>
+<li>A result says exactly which checks passed, which did not run, and what evidence supports
+   it. A failed or unconverged solve is never presented as a working antenna.</li>
+<li>Every result can be reproduced from a small project file and an immutable run manifest.</li>
+<li>Automation can rely on stable commands, JSON Schemas, exit codes, idempotent operations,
+   timeouts, cancellation, and deprecation policies.</li>
+<li>A design that works in the fake engine is not automatically accepted: each shipped type
+   has real-HFSS evidence at the stated solver version.</li>
+</ol>
+<h3 id="non-goals">Non-goals<a class="headerlink" href="#non-goals" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Not a general CAD replacement. Geometry is antenna-specific and parametric.</li>
+<li>Not a second full-wave solver. HFSS is the reference engine; the fake engine is only for
+  tests and demos and is labelled <code>simulated: false</code> everywhere.</li>
+<li>Not an automatic certification tool. It supplies simulation evidence; EMC, safety,
+  medical and regulatory certification still require appropriate review.</li>
+<li>Not a cloud service by default. No design, log or telemetry leaves the machine without an
+  explicit command.</li>
+</ul>
+<h2 id="2-where-the-product-stands">2. Where the product stands<a class="headerlink" href="#2-where-the-product-stands" title="Permanent link">&para;</a></h2>
+<p>Working today:</p>
+<ul>
+<li>Click CLI with <code>--json</code>, MCP server, doctor, knowledge base, recommender, image tracing,
+  analytic synthesis, design/DRC, job queue, run store, fake and HFSS engines, 2-knob tuning,
+  plots, Gerber/DXF export, session cleanup, stable exit codes 0 to 7.</li>
+<li>15 original geometry families plus the new patch families. All are built through one
+  planar/lumped-port HFSS path; no engine work is needed per planar family.</li>
+<li>Real HFSS Student validation: <code>patch-rect</code>, <code>patch-shorted</code> (after the inset fix), and
+  <code>patch-u-slot</code> reach their 2.45 GHz spec. <code>patch-triangular</code> and <code>patch-e-shaped</code> do not
+  yet meet their specs. The non-functional notched UWB disc was removed.</li>
+</ul>
+<p>Gaps to close, in order:</p>
+<ol>
+<li><strong>Trust:</strong> no convergence gate, no physics sanity checks, no <code>antenna validate</code>, no run
+   manifest, no simulated-vs-measured comparison, no tolerance study.</li>
+<li><strong>Reliability evidence:</strong> the real-HFSS regression suite is one integration test, not a
+   per-family golden suite. Three real defects escaped 228 unit tests.</li>
+<li><strong>Optimization:</strong> only <code>scale</code> and <code>match</code>. Complex shapes need more parameters and an
+   optimizer, not better hand-derived guesses.</li>
+<li><strong>Product surface:</strong> no project file, no guided <code>init</code>, no stage caching, no <code>run</code>/<code>watch</code>,
+   no documented plugin SDK, no release automation or package on PyPI.</li>
+<li><strong>Scope:</strong> no 3D/wire families, arrays, MIMO, pixel design, or MIMO metrics. These come
+   after the trust and reliability layers, not before.</li>
+</ol>
+<h2 id="3-architecture">3. Architecture<a class="headerlink" href="#3-architecture" title="Permanent link">&para;</a></h2>
+<h3 id="31-layered-architecture">3.1 Layered architecture<a class="headerlink" href="#31-layered-architecture" title="Permanent link">&para;</a></h3>
+<p>The CLI and MCP server are adapters over one application layer. No simulation or validation
+logic may live in a Click command or an MCP handler.</p>
+<div class="highlight"><pre><span></span><code>+-------------------- interface adapters --------------------+
+| CLI (Click)         MCP server (stdio)        Python API    |
+| human renderer      JSON-Schema tools        typed service  |
++---------------------------+--------------------------------+
+                            | same request/response models
++---------------------------v--------------------------------+
+| Application services (use cases)                           |
+| init, recommend, synthesize, validate, optimize, compare,  |
+| export, report, run_pipeline, replay, cleanup              |
++---------------------------+--------------------------------+
+                            |
++---------------------------v--------------------------------+
+| Domain (pure Python, no AEDT imports)                      |
+| Spec, Design, Geometry IR, TypePack, KB, DRC, synthesis,   |
+| Metrics, Validation gates, Optimizer policy, Manifest      |
++---------------------------+--------------------------------+
+                            | ports (Protocols / ABCs)
++-----------+---------------+---------------+----------------+
+| EnginePort| RunStorePort  | ArtifactPort  | Clock/Process  |
++-----+-----+-------+-------+-------+-------+-------+--------+
+      |             |               |               |
++-----v-----+ +-----v------+ +------v------+ +------v-------+
+| HfssEngine| | SQLite store| | filesystem | | subprocess   |
+| FakeEngine| | migrations  | | content hash| | psutil jobs  |
++-----------+ +------------+ +-------------+ +--------------+
+      |
+  child runner process -&gt; PyAEDT -&gt; AEDT/HFSS Student
+</code></pre></div>
+<p>Dependency rule: domain code imports nothing from <code>cli</code>, <code>mcp_server</code>, <code>service</code> or
+<code>engine.hfss</code>. It can be imported, tested and reused without PyAEDT installed.</p>
+<h3 id="32-current-to-target-module-map">3.2 Current-to-target module map<a class="headerlink" href="#32-current-to-target-module-map" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Current</th>
+<th>Target</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cli.py</code>, <code>mcp_server.py</code></td>
+<td><code>interfaces/cli.py</code>, <code>interfaces/mcp.py</code></td>
+<td>Thin adapters, shared command metadata, output envelopes</td>
+</tr>
+<tr>
+<td><code>service.py</code></td>
+<td><code>app/services/*.py</code></td>
+<td>One module per use case, explicit request/response models</td>
+</tr>
+<tr>
+<td><code>schemas/models.py</code></td>
+<td><code>domain/models.py</code></td>
+<td>Versioned domain models plus JSON Schema snapshots</td>
+</tr>
+<tr>
+<td><code>design.py</code>, <code>drc.py</code>, <code>synth/</code></td>
+<td><code>domain/design.py</code>, <code>domain/drc.py</code>, <code>domain/synthesis/</code></td>
+<td>Pure domain</td>
+</tr>
+<tr>
+<td><code>families/*.py</code></td>
+<td><code>families/&lt;type&gt;/</code> type packs</td>
+<td>One package per type with all six required parts</td>
+</tr>
+<tr>
+<td><code>kb/data/*.yaml</code></td>
+<td><code>kb/data/*.yaml</code> + schema validation</td>
+<td>Numeric expected ranges, source and verification flags</td>
+</tr>
+<tr>
+<td><code>engine/base.py</code></td>
+<td><code>domain/ports.py</code></td>
+<td>Protocols for engine, store, artifacts and processes</td>
+</tr>
+<tr>
+<td><code>engine/hfss.py</code> (about 700 lines)</td>
+<td><code>engine/hfss/{session,builder,setup,export,errors,supervisor}.py</code></td>
+<td>Split by responsibility; no behaviour change in the first refactor</td>
+</tr>
+<tr>
+<td><code>tune/loop.py</code></td>
+<td><code>optimize/{policy,optuna_backend,multi_fidelity}.py</code></td>
+<td>N-parameter optimizers behind one interface</td>
+</tr>
+<tr>
+<td><code>store/db.py</code></td>
+<td><code>store/sqlite.py</code> + migrations</td>
+<td>Versioned migrations, no silent schema edits</td>
+</tr>
+<tr>
+<td>new</td>
+<td><code>validate/gates.py</code>, <code>validate/report.py</code></td>
+<td>Gates 0 to 4 and the evidence model</td>
+</tr>
+<tr>
+<td>new</td>
+<td><code>manifest.py</code></td>
+<td>Run provenance and artifact hashes</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-type-pack-contract">3.3 Type pack contract<a class="headerlink" href="#33-type-pack-contract" title="Permanent link">&para;</a></h3>
+<p>An antenna type is supported only when all six parts exist and pass:</p>
+<ol>
+<li><strong>Knowledge:</strong> principle, equations, expected numeric ranges (bandwidth, gain,
+   efficiency, size), polarisation, pattern, source, and <code>verified: true|false</code>.</li>
+<li><strong>Synthesis:</strong> closed-form starting dimensions from spec and substrate.</li>
+<li><strong>Geometry:</strong> deterministic builder returning a <code>Design</code> (Geometry IR), with named
+   parameters and bounds for the optimizer.</li>
+<li><strong>Simulation recipe:</strong> excitation, boundary, air-box rule, symmetry, solution frequency,
+   sweep, mesh seeds, far-field setup, Student feasibility, and reduction strategy.</li>
+<li><strong>Validation rubric:</strong> required metrics and acceptance checks, including expected ranges.</li>
+<li><strong>Evidence:</strong> unit tests, fake-engine golden, and a real-HFSS golden run recorded on a
+   named AEDT version. A type without the last item is marked <code>unvalidated</code>, not "supported".</li>
+</ol>
+<h3 id="34-data-contracts">3.4 Data contracts<a class="headerlink" href="#34-data-contracts" title="Permanent link">&para;</a></h3>
+<p><code>Spec</code> (input), <code>Design</code> (geometry), <code>Metrics</code>, <code>Verdict</code> and <code>Job</code> keep their current role.
+The following are added.</p>
+<p><strong>Run manifest</strong> (<code>manifest.json</code>, immutable, written before the first solve):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"20261211-105912-13c275"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"tool"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"antenna-cli"</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.0.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"git_commit"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"created_utc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-12-11T10:59:12Z"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"request"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"command"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tune"</span><span class="p">,</span><span class="w"> </span><span class="nt">"argv"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"--family"</span><span class="p">,</span><span class="w"> </span><span class="s2">"patch-rect"</span><span class="p">,</span><span class="w"> </span><span class="s2">"--freq"</span><span class="p">,</span><span class="w"> </span><span class="s2">"2.45"</span><span class="p">]},</span>
+<span class="w">  </span><span class="nt">"spec_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"design_hash"</span><span class="p">:</span><span class="w"> </span><span class="s2">"sha256:..."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"family"</span><span class="p">:</span><span class="w"> </span><span class="s2">"patch-rect"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"engine"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"hfss"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"aedt_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2025.2"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"pyaedt_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.9.0"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"profile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"student"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"flags"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"student_version"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"remove_lock"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"grpc_secure_mode"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">}</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"materials"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"fr4"</span><span class="p">,</span><span class="w"> </span><span class="nt">"er"</span><span class="p">:</span><span class="w"> </span><span class="mf">4.4</span><span class="p">,</span><span class="w"> </span><span class="nt">"tand"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.02</span><span class="p">,</span><span class="w"> </span><span class="nt">"h_mm"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.524</span><span class="p">,</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"kb"</span><span class="p">}],</span>
+<span class="w">  </span><span class="nt">"mesh"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"estimated"</span><span class="p">:</span><span class="w"> </span><span class="mi">23562</span><span class="p">,</span><span class="w"> </span><span class="nt">"actual"</span><span class="p">:</span><span class="w"> </span><span class="mi">11226</span><span class="p">,</span><span class="w"> </span><span class="nt">"adaptive_passes"</span><span class="p">:</span><span class="w"> </span><span class="mi">11</span><span class="p">,</span>
+<span class="w">           </span><span class="nt">"delta_s"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.00413</span><span class="p">,</span><span class="w"> </span><span class="nt">"delta_s_target"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.01</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"artifacts"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"path"</span><span class="p">:</span><span class="w"> </span><span class="s2">"results.s1p"</span><span class="p">,</span><span class="w"> </span><span class="nt">"sha256"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"bytes"</span><span class="p">:</span><span class="w"> </span><span class="mi">18312</span><span class="p">}],</span>
+<span class="w">  </span><span class="nt">"timing"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"queued_s"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="nt">"solve_s"</span><span class="p">:</span><span class="w"> </span><span class="mf">75.3</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"validation"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"report"</span><span class="p">:</span><span class="w"> </span><span class="s2">"validation.json"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>Validation report</strong> (<code>validation.json</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"run_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"overall"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"gates"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"input"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"checks"</span><span class="p">:</span><span class="w"> </span><span class="p">[]},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pre_solve"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"checks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"drc"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"expected"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mesh_budget"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured"</span><span class="p">:</span><span class="w"> </span><span class="mi">23562</span><span class="p">,</span><span class="w"> </span><span class="nt">"expected"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;= 64000"</span><span class="p">}</span>
+<span class="w">    </span><span class="p">]},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"solve_quality"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"checks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"convergence"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.00413</span><span class="p">,</span><span class="w"> </span><span class="nt">"expected"</span><span class="p">:</span><span class="w"> </span><span class="s2">"&lt;= 0.01"</span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"energy_sanity"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"efficiency"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.49</span><span class="p">}}</span>
+<span class="w">    </span><span class="p">]},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"result"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"checks"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"f0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured_ghz"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.471</span><span class="p">,</span><span class="w"> </span><span class="nt">"target_ghz"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.45</span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"s11_at_target"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"pass"</span><span class="p">,</span><span class="w"> </span><span class="nt">"measured_db"</span><span class="p">:</span><span class="w"> </span><span class="mf">-13.81</span><span class="p">,</span><span class="w"> </span><span class="nt">"limit_db"</span><span class="p">:</span><span class="w"> </span><span class="mi">-10</span><span class="p">}</span>
+<span class="w">    </span><span class="p">]},</span>
+<span class="w">    </span><span class="p">{</span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"robustness"</span><span class="p">,</span><span class="w"> </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="s2">"not_run"</span><span class="p">,</span><span class="w"> </span><span class="nt">"checks"</span><span class="p">:</span><span class="w"> </span><span class="p">[]}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[]</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>Statuses are <code>pass</code>, <code>fail</code>, <code>warn</code>, <code>not_run</code>, <code>skipped</code>. <code>not_run</code> is never silently
+converted to <code>pass</code>: the overall result is <code>pass</code> only when all required gates are <code>pass</code>.
+A <code>warn</code> result states why (for example, a mesh cap stopped refinement) and can still be
+used if policy allows.</p>
+<p><strong>CLI JSON envelope (v2).</strong> Keep the existing top-level style for compatibility and add
+metadata; do not break the current <code>--json</code> consumers:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"ok"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"schema_version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2"</span><span class="p">,</span><span class="w"> </span><span class="nt">"request_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="nt">"duration_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">75300</span><span class="p">,</span>
+<span class="w"> </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"..."</span><span class="p">:</span><span class="w"> </span><span class="s2">"..."</span><span class="p">},</span><span class="w"> </span><span class="nt">"warnings"</span><span class="p">:</span><span class="w"> </span><span class="p">[],</span><span class="w"> </span><span class="nt">"artifacts"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"..."</span><span class="p">]}</span>
+</code></pre></div>
+<p>Errors use the existing shape: <code>ok: false</code>, <code>error.message</code>, <code>error.exit_code</code>,
+<code>error.subcode</code>, <code>error.details</code>. Human output is the default; <code>--json</code> is single-line JSON
+for machines. <code>--json</code> output is stable and covered by JSON Schema snapshots in CI.</p>
+<h2 id="4-cli-surface">4. CLI surface<a class="headerlink" href="#4-cli-surface" title="Permanent link">&para;</a></h2>
+<h3 id="41-global-contract">4.1 Global contract<a class="headerlink" href="#41-global-contract" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>antenna [--json] [--home PATH] [--quiet] [--verbose] [--no-color] [--yes] COMMAND
+</code></pre></div>
+<ul>
+<li>Human output: concise tables, aligned values, explicit units, a final PASS/FAIL line,
+  and the next command to run. Color is optional and never the only carrier of meaning.</li>
+<li><code>--json</code>: exactly one JSON object on stdout. Logs go to stderr (or the job log), never
+  into the JSON.</li>
+<li>Interactive prompts are used only when input is missing and stdin is a TTY. <code>--yes</code>
+  accepts defaults; non-interactive runs never block on a prompt.</li>
+<li>Every long operation supports <code>--timeout</code>. <code>sim cancel</code>, <code>tune</code>, <code>create</code> and <code>run</code>
+  support real cancellation.</li>
+<li><code>--dry-run</code> prints planned operations and estimated mesh without launching AEDT.</li>
+<li><code>--version</code> prints tool, schema, Python and (if present) PyAEDT/AEDT versions.</li>
+<li>Paths are resolved against the current project. Traversal outside <code>--home</code> or the
+  explicitly selected project is rejected (<code>PATH_ESCAPE</code>).</li>
+</ul>
+<h3 id="42-command-tree">4.2 Command tree<a class="headerlink" href="#42-command-tree" title="Permanent link">&para;</a></h3>
+<p>Commands marked <code>new</code> are target additions. Everything else exists in some form today and
+keeps its current meaning.</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>antenna init</code> (new)</td>
+<td>Guided project setup; writes <code>antenna.yaml</code> and validates it</td>
+</tr>
+<tr>
+<td><code>antenna doctor</code></td>
+<td>Read-only environment, license, package, port, lock and session checks</td>
+</tr>
+<tr>
+<td><code>antenna kb list|show</code></td>
+<td>Cited antenna types, feeds, substrates and techniques</td>
+</tr>
+<tr>
+<td><code>antenna recommend</code></td>
+<td>Ranked type/feed/substrate with reasons, rejections and expected ranges</td>
+</tr>
+<tr>
+<td><code>antenna synth</code></td>
+<td>Closed-form starting dimensions; no simulation</td>
+</tr>
+<tr>
+<td><code>antenna design new|validate|show|preview</code></td>
+<td>Create geometry, run pre-solve checks, inspect</td>
+</tr>
+<tr>
+<td><code>antenna validate</code> (new)</td>
+<td>All validation gates on a design and/or completed run, one report</td>
+</tr>
+<tr>
+<td><code>antenna bench</code> (new)</td>
+<td>Reference designs against analytic, fake or HFSS goldens</td>
+</tr>
+<tr>
+<td><code>antenna run</code> (new)</td>
+<td>Execute the cached project pipeline: recommend -&gt; synth -&gt; design -&gt; validate -&gt; sim -&gt; tune -&gt; validate -&gt; report</td>
+</tr>
+<tr>
+<td><code>antenna watch</code> (new)</td>
+<td>Re-run DRC, mesh estimate and preview on project file save; never solves without <code>--solve</code></td>
+</tr>
+<tr>
+<td><code>antenna sim submit|status|logs|cancel|results</code></td>
+<td>Job lifecycle; <code>--wait</code>, <code>--farfield</code>, <code>--timeout</code></td>
+</tr>
+<tr>
+<td><code>antenna tune</code></td>
+<td>Multi-parameter, multi-objective optimization with a budget and honest verdict</td>
+</tr>
+<tr>
+<td><code>antenna pixel</code> (new, later)</td>
+<td>Binary pixel design region with connectivity/DRC filtering</td>
+</tr>
+<tr>
+<td><code>antenna runs list|show|best|compare|replay|export</code></td>
+<td>History, comparison, reproduction from manifest</td>
+</tr>
+<tr>
+<td><code>antenna analyze metrics|plot</code></td>
+<td>Metrics, S11, Smith chart, 2D/3D patterns</td>
+</tr>
+<tr>
+<td><code>antenna compare</code> (new)</td>
+<td>Run vs run, coarse vs fine, simulated vs measured <code>.s1p</code>/<code>.s2p</code></td>
+</tr>
+<tr>
+<td><code>antenna export fab</code></td>
+<td>Gerber X2, drill, outline, DXF, BOM and fabrication notes</td>
+</tr>
+<tr>
+<td><code>antenna report</code> (new)</td>
+<td>Standalone HTML/PDF/Markdown report from a run manifest (PDF optional)</td>
+</tr>
+<tr>
+<td><code>antenna hfss sessions|cleanup</code></td>
+<td>Session inspection and safe cleanup of owned sessions</td>
+</tr>
+<tr>
+<td><code>antenna mcp</code></td>
+<td>MCP server with the same commands and contracts</td>
+</tr>
+<tr>
+<td><code>antenna worker --once</code></td>
+<td>Internal/explicit job worker</td>
+</tr>
+<tr>
+<td><code>antenna schema</code></td>
+<td>Current JSON Schemas for Spec, Design, Metrics, Verdict, Manifest, ValidationReport</td>
+</tr>
+</tbody>
+</table>
+<p><code>design validate</code> remains the pre-solve DRC command. <code>validate</code> is the full evidence report.
+This avoids overloading one word with two meanings.</p>
+<h3 id="43-exit-codes">4.3 Exit codes<a class="headerlink" href="#43-exit-codes" title="Permanent link">&para;</a></h3>
+<p>Keep the existing contract in <a href="../exit-codes/">exit-codes.md</a>. It is already suitable for
+CI and agent branching:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>New usage</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>OK</td>
+<td>Includes <code>warn</code> results allowed by policy; warnings are in the payload</td>
+</tr>
+<tr>
+<td>2</td>
+<td>INVALID_INPUT</td>
+<td>Bad flags, project file, schema or infeasible spec</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DRC_VIOLATION</td>
+<td>Any fabrication or geometry rule violation</td>
+</tr>
+<tr>
+<td>4</td>
+<td>SOLVER_ERROR</td>
+<td>AEDT launch/session/setup/solve failures, mesh cap, artifact export failure</td>
+</tr>
+<tr>
+<td>5</td>
+<td>NOT_FOUND</td>
+<td>Unknown run, job, family, type, substrate, artifact</td>
+</tr>
+<tr>
+<td>6</td>
+<td>BUSY_OR_CANCELLED</td>
+<td>Job running, lock held, timeout, user cancellation</td>
+</tr>
+<tr>
+<td>7</td>
+<td>SPEC_NOT_MET</td>
+<td>Valid simulation completed but acceptance criteria failed</td>
+</tr>
+</tbody>
+</table>
+<p>Do not use exit 1 for ordinary CLI failures; reserve it for unexpected internal errors and
+always include a request id and a redacted diagnostic bundle. Add new sub-codes rather than
+changing the meaning of a code. Click usage errors remain 2 for compatibility.</p>
+<h3 id="44-project-file">4.4 Project file<a class="headerlink" href="#44-project-file" title="Permanent link">&para;</a></h3>
+<p><code>antenna init</code> writes <code>antenna.yaml</code>, which is the only file a user needs to check into
+source control. Secrets and absolute machine-specific paths are not written.</p>
+<div class="highlight"><pre><span></span><code><span class="nt">schema_version</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
+<span class="nt">project</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">wifi_2450</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">freq_ghz</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2.45</span>
+<span class="w">  </span><span class="nt">bandwidth_mhz</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">100</span>
+<span class="w">  </span><span class="nt">size_mm</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">40</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">40</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">polarization</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">linear</span>
+<span class="w">  </span><span class="nt">s11_max_db</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-10</span>
+<span class="w">  </span><span class="nt">gain_min_dbi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">f0_tol_pct</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.0</span>
+<span class="w">  </span><span class="nt">fab_class</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">standard</span>
+<span class="w">  </span><span class="nt">substrate</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fr4</span>
+<span class="nt">selection</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span><span class="w">        </span><span class="c1"># or patch-rect, monopole-printed, ...</span>
+<span class="w">  </span><span class="nt">family</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span>
+<span class="w">  </span><span class="nt">allow_unvalidated</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="nt">solver</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">engine</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">hfss</span>
+<span class="w">  </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">student</span>
+<span class="w">  </span><span class="nt">adaptive</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">farfield</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">max_parallel_jobs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="w">  </span><span class="nt">timeout_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1800</span>
+<span class="nt">optimization</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">  </span><span class="nt">backend</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">auto</span><span class="w">     </span><span class="c1"># optuna (TPE/CMA-ES/NSGA-II) when installed</span>
+<span class="w">  </span><span class="nt">max_evaluations</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">25</span>
+<span class="w">  </span><span class="nt">wall_time_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3600</span>
+<span class="w">  </span><span class="nt">objectives</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">s11_over_band</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">gain</span><span class="p p-Indicator">]</span>
+<span class="nt">validation</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">convergence</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">max_delta_s</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">0.01</span>
+<span class="w">    </span><span class="nt">min_consecutive_passes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">tolerance</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">    </span><span class="nt">samples</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">40</span>
+<span class="w">  </span><span class="nt">require_gain_efficiency_checks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">fabrication</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">jlcpcb_2layer_1oz</span>
+<span class="w">  </span><span class="nt">export_on_pass</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="nt">artifacts</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">directory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">runs</span>
+</code></pre></div>
+<p>Precedence, low to high: built-in defaults &lt; <code>antenna.yaml</code> &lt; named profile &lt; command flags
+&lt; environment overrides for CI. The effective configuration is stored in the run manifest.</p>
+<h2 id="5-execution-model">5. Execution model<a class="headerlink" href="#5-execution-model" title="Permanent link">&para;</a></h2>
+<h3 id="51-pipeline-stages-and-caching">5.1 Pipeline stages and caching<a class="headerlink" href="#51-pipeline-stages-and-caching" title="Permanent link">&para;</a></h3>
+<p><code>antenna run</code> executes a dependency graph, not a hardcoded script:</p>
+<div class="highlight"><pre><span></span><code>config -&gt; recommend -&gt; synth -&gt; design -&gt; pre_solve_validate
+  -&gt; simulate -&gt; metrics -&gt; result_validate
+  -&gt; [optimize -&gt; simulate -&gt; ...]
+  -&gt; fine_verify -&gt; report -&gt; fab_export (optional)
+</code></pre></div>
+<ul>
+<li>Each stage has an input hash: effective config, upstream design hash, family code version,
+  KB version, and engine/profile. The cache key includes all of them.</li>
+<li>A cache hit reuses artifacts only if the manifest and artifact hashes verify.</li>
+<li>Changing <code>gain_min_dbi</code> reruns validation, not HFSS. Changing <code>scale</code> reruns geometry,
+  DRC, mesh estimate and simulation, but not KB loading or recommendation.</li>
+<li>A failed stage stops downstream stages and returns the relevant exit code. <code>run --resume</code>
+  continues from the first uncached failure.</li>
+<li><code>antenna replay &lt;run_id&gt;</code> reproduces from the manifest into a new run directory, never
+  overwriting the original.</li>
+</ul>
+<h3 id="52-jobs-and-sessions">5.2 Jobs and sessions<a class="headerlink" href="#52-jobs-and-sessions" title="Permanent link">&para;</a></h3>
+<p>The current design (worker process, SQLite store, child HFSS runner, per-job run directory,
+per-job <code>aedt_session.json</code>, cancel and timeout) is the right foundation. Industry-grade
+behaviour requires:</p>
+<ul>
+<li>Atomic job state transitions (<code>queued -&gt; running -&gt; done|failed|cancelled</code>), persisted
+  before the action they describe.</li>
+<li>A worker lock plus per-project writer lock. One writer per AEDT project, always.</li>
+<li>Idempotent submission via <code>--request-id</code>: the same request id returns the existing job
+  instead of starting a duplicate solve.</li>
+<li>Cancellation: stop the worker child, then the AEDT session it owns; never kill an AEDT
+  process the tool did not start.</li>
+<li>Startup recovery: jobs stuck in <code>running</code> are marked failed with <code>INTERRUPTED</code> and a
+  diagnostic tail; an orphan session is reported, not silently adopted.</li>
+<li>Log streaming with a cursor, so <code>sim logs --follow</code> reconnects without duplicates.</li>
+<li>No retry of a deterministic solver failure. Retry only transient launch/connection errors,
+  with bounded backoff and the same request id.</li>
+<li>Student limits enforced before launch: 64k volume elements, about 8k surface elements,
+  four cores, one solve at a time. <code>ANTENNA_MAX_PARALLEL_HFSS</code> can lower, never raise, the
+  safe default.</li>
+</ul>
+<h3 id="53-hfss-engine-internals">5.3 HFSS engine internals<a class="headerlink" href="#53-hfss-engine-internals" title="Permanent link">&para;</a></h3>
+<p>Split the current module along these boundaries without changing its public <code>Engine</code> API:</p>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>engine/hfss/session.py</code></td>
+<td>Process discovery, ownership, launch flags, <code>ANTENNA_AEDT_PID</code> attach, release/close</td>
+</tr>
+<tr>
+<td><code>engine/hfss/builder.py</code></td>
+<td>Design IR -&gt; AEDT geometry, vias, ports, materials, air box, symmetry</td>
+</tr>
+<tr>
+<td><code>engine/hfss/setup.py</code></td>
+<td>Solution setup, adaptive passes, sweep, far-field/infinite sphere</td>
+</tr>
+<tr>
+<td><code>engine/hfss/export.py</code></td>
+<td>Touchstone, S11 CSV, far-field grids, axial ratio, mesh stats, messages</td>
+</tr>
+<tr>
+<td><code>engine/hfss/errors.py</code></td>
+<td>Message-manager parsing, error signatures, sub-code classification</td>
+</tr>
+<tr>
+<td><code>engine/hfss/supervisor.py</code></td>
+<td>Child process, timeout, cancellation, log forwarding, result collection</td>
+</tr>
+</tbody>
+</table>
+<p>The builder is a recipe per type, not one hardcoded planar function. This is what unlocks
+3D and aperture types later: a recipe can request wave ports, coax feeds, 3D primitives,
+PML, symmetry planes and Floquet boundaries without touching the supervisor.</p>
+<p>HFSS setup defaults must be explicit and reportable:</p>
+<ul>
+<li>Adapt at the highest frequency of interest; for wideband use multi-frequency adaptation
+  when the mesh budget allows.</li>
+<li><code>MaxDeltaS &lt;= 0.01</code> for final verification, minimum converged passes 2, cap passes by
+  the Student budget. Record the actual delta S per pass.</li>
+<li>Radiation boundary at least lambda/4 at the lowest frequency, or FE-BI when available.
+  The report says which and why.</li>
+<li>2D sheet conductors by default, real thickness for final verification, finite
+  conductivity copper. Feed and reference must match the type's recipe.</li>
+<li>No symmetry for CP, asymmetric feeds, or when cross-polarization is reported.</li>
+<li>If the mesh cap is reached before the convergence target, the run is <code>warn</code> with
+  <code>STUDENT_MESH_LIMIT</code>, never a silent pass.</li>
+</ul>
+<h2 id="6-validation-and-evidence">6. Validation and evidence<a class="headerlink" href="#6-validation-and-evidence" title="Permanent link">&para;</a></h2>
+<p>This is the highest-priority new capability. It implements the roadmap's four gates as code.</p>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Checks</th>
+<th>Failure behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Input</td>
+<td>Schema, unit consistency, frequency range, stock substrate, connector/feed compatibility, type is verified or explicitly allowed</td>
+<td>Exit 2, no AEDT launch</td>
+</tr>
+<tr>
+<td>1. Pre-solve</td>
+<td>DRC against the selected fab profile, board containment, port contact, via rules, mesh estimate within profile, closed-form sizing sanity</td>
+<td>Exit 3 or 4, no solve</td>
+</tr>
+<tr>
+<td>2. Solve quality</td>
+<td>Adaptive convergence (<code>delta_s</code>, passes), energy sanity (<code>|S|&lt;=1</code>, efficiency bounds, <code>realized_gain &lt;= directivity</code>), boundary/port checks, native AEDT warnings</td>
+<td>Exit 4 if unusable, <code>warn</code> if capped</td>
+</tr>
+<tr>
+<td>3. Result</td>
+<td>S11/bandwidth/f0, gain, efficiency, axial ratio, expected range per type, spurious resonances</td>
+<td>Exit 7 if the spec is not met</td>
+</tr>
+<tr>
+<td>4. Robustness</td>
+<td>Fine-mesh repeat, tolerance/yield (optional), measured data comparison (optional), manifest completeness</td>
+<td>Exit 7 or <code>warn</code> per policy</td>
+</tr>
+</tbody>
+</table>
+<p>Rules:</p>
+<ul>
+<li>Every check has an id, measured value, expected value, units, source (KB entry or spec),
+  and evidence artifact. No check is a bare boolean.</li>
+<li><code>gain_min_dbi</code> requires far-field data. <code>tune</code> must either request far-field on the
+  candidate that is about to be judged, or mark the gain check <code>not_run</code> and keep the
+  overall result from claiming <code>pass</code>.</li>
+<li>Physics sanity examples: radiation efficiency in [0, 1], realized gain not exceeding
+  directivity, peak directivity finite and positive, no NaN/Inf in exported arrays,
+  frequency grid strictly increasing, S11 magnitude finite and passive at every point.</li>
+<li>Type-range examples: a rectangular patch claiming 12 dBi gain is a <code>physics_outlier</code>
+  warning with likely causes (wrong normalization, missing dielectric loss, bad port
+  reference, unconverged mesh), not an automatic rejection.</li>
+<li>The report always distinguishes simulated, measured, analytic and not-run evidence.
+  <code>engine: fake</code> can never produce a <code>simulated: true</code> result.</li>
+</ul>
+<p>Real-HFSS evidence policy:</p>
+<ul>
+<li>Every supported family stores a golden summary under <code>tests/golden/&lt;family&gt;/</code>: design
+  hash, AEDT/PyAEDT version, mesh, delta S, f0, S11 band, gain, efficiency, tolerances.
+  The huge solver project is not committed.</li>
+<li>The self-hosted HFSS test lane runs these goldens on release candidates and on a schedule.
+  A tolerance is allowed for solver-version differences; a deliberate solver upgrade gets
+  its own baseline review.</li>
+</ul>
+<h2 id="7-extensibility">7. Extensibility<a class="headerlink" href="#7-extensibility" title="Permanent link">&para;</a></h2>
+<h3 id="71-family-plugin-sdk">7.1 Family plugin SDK<a class="headerlink" href="#71-family-plugin-sdk" title="Permanent link">&para;</a></h3>
+<p>A third-party type is a Python package exposing a <code>Family</code> entry point. The SDK adds:</p>
+<ul>
+<li><code>antenna_cli.sdk</code> with the stable <code>TypePack</code> API and helper functions (ports, air box,
+  symmetry, DRC, mesh estimate, reports).</li>
+<li><code>api_version</code> in the plugin manifest. The host refuses an incompatible major version
+  with a clear error; minor versions are backward compatible.</li>
+<li><code>antenna families test &lt;id&gt;</code> runs the pack's self-checks and prints exactly which of the
+  six parts is missing.</li>
+<li>Plugins are installed explicitly with <code>pip install</code>. The CLI never downloads or imports a
+  plugin from a URL, and shows the plugin name/version in the run manifest.</li>
+<li>Example packs: <code>antenna-family-square-loop</code> (already exists), plus one CP type and one
+  wave-port type. Examples are tests of the SDK, not dead documentation.</li>
+</ul>
+<h3 id="72-knowledge-base">7.2 Knowledge base<a class="headerlink" href="#72-knowledge-base" title="Permanent link">&para;</a></h3>
+<ul>
+<li>YAML remains human-editable and cited. JSON Schema validation runs in CI.</li>
+<li>Each numeric range has <code>min</code>, <code>max</code>, <code>typical</code>, <code>unit</code>, <code>source</code> and <code>verified</code>. The
+  current qualitative <code>narrow/medium/wide</code> classes stay as a display convenience.</li>
+<li>A substrate with <code>verified: false</code> is never recommended by default and never silently
+  treated as fabrication-ready.</li>
+<li><code>antenna kb show &lt;id&gt;</code> prints the formula, range, source and which types use it.</li>
+</ul>
+<h2 id="8-quality-security-and-compliance">8. Quality, security and compliance<a class="headerlink" href="#8-quality-security-and-compliance" title="Permanent link">&para;</a></h2>
+<h3 id="81-test-pyramid-and-ci">8.1 Test pyramid and CI<a class="headerlink" href="#81-test-pyramid-and-ci" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>What runs</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit</td>
+<td>Domain, equations, DRC, mesh, schemas, KB validation, error classification</td>
+<td>Every push, 3 OS x Python 3.12/3.13</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>JSON Schema snapshots, CLI help, MCP tool schemas, exit-code table</td>
+<td>Every push</td>
+</tr>
+<tr>
+<td>Property/fuzz</td>
+<td>DRC invariants, polygon validity, JSON and project-file fuzz, SVG sanitization, path traversal</td>
+<td>Every push</td>
+</tr>
+<tr>
+<td>Golden (fake)</td>
+<td>Every family's deterministic geometry/metrics</td>
+<td>Every push</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>HFSS real solves, one smoke plus per-family goldens</td>
+<td>Self-hosted Windows HFSS runner, PR label + nightly</td>
+</tr>
+<tr>
+<td>Packaging</td>
+<td>Wheel/sdist, pip install, <code>antenna doctor</code>, smoke script</td>
+<td>Every release candidate</td>
+</tr>
+<tr>
+<td>Compatibility</td>
+<td>Named PyAEDT minors and AEDT 2025 R2 baseline; future versions explicitly added</td>
+<td>Scheduled</td>
+</tr>
+</tbody>
+</table>
+<p>Coverage stays at or above 85 % as a floor; new validation code targets 95 %. Coverage is a
+regression signal, not the goal: real-HFSS goldens are the correctness evidence.</p>
+<h3 id="82-security">8.2 Security<a class="headerlink" href="#82-security" title="Permanent link">&para;</a></h3>
+<ul>
+<li>No <code>shell=True</code> for project-derived values. Commands use argument arrays; paths are
+  resolved and confined before use.</li>
+<li>SVG parsing stays restricted: no external entities, no scripts, no external references,
+  size and path-count limits, <code>SVG_UNSAFE</code>/<code>SVG_MALFORMED</code> errors.</li>
+<li>Project files and plugin metadata are untrusted input. Validate before use; never eval
+  values. YAML uses a safe loader.</li>
+<li>No telemetry by default. If added, it is opt-in, documented field-by-field, and disabled
+  in CI.</li>
+<li>Logs redact environment variables and credentials, and never include full <code>.aedt</code> project
+  contents.</li>
+<li>Dependency pinning for releases, vulnerability scanning in CI, SBOM (CycloneDX), signed
+  wheels and sdist via trusted publishing, and a SECURITY.md response process.</li>
+<li>GPL engines are never bundled into the Apache-2.0 wheel. If an open solver is added later,
+  it is an optional subprocess plugin with its own license review.</li>
+</ul>
+<h3 id="83-reliability-and-performance-targets">8.3 Reliability and performance targets<a class="headerlink" href="#83-reliability-and-performance-targets" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>antenna --help</code>, <code>--version</code></td>
+<td>under 1 s on a typical laptop</td>
+</tr>
+<tr>
+<td><code>antenna doctor</code> (no solves)</td>
+<td>under 5 s, never starts/stops a process</td>
+</tr>
+<tr>
+<td><code>design new</code> fake engine</td>
+<td>under 2 s for a normal planar design</td>
+</tr>
+<tr>
+<td>Job submission to queued response</td>
+<td>under 300 ms, excluding AEDT launch</td>
+</tr>
+<tr>
+<td>Log follow latency</td>
+<td>under 2 s</td>
+</tr>
+<tr>
+<td>Ctrl-C / <code>sim cancel</code></td>
+<td>worker stopped, owned AEDT session stopped, state persisted</td>
+</tr>
+<tr>
+<td>Crash recovery</td>
+<td>next command reconciles running jobs and owned sessions deterministically</td>
+</tr>
+</tbody>
+</table>
+<h3 id="84-versioning-and-compatibility">8.4 Versioning and compatibility<a class="headerlink" href="#84-versioning-and-compatibility" title="Permanent link">&para;</a></h3>
+<ul>
+<li>SemVer for the package and for each public schema. Additive fields keep the major
+  version; removals or meaning changes require a new major and a migration guide.</li>
+<li>CLI commands are deprecated for at least one minor release, with a warning in human
+  output and a <code>deprecated</code> field in JSON. Removed only in the next major.</li>
+<li>PyAEDT and AEDT versions are part of the run manifest. A new PyAEDT minor is a tested
+  compatibility change, not an automatic dependency bump.</li>
+<li>Run store migrations are ordered and tested from every prior released schema.</li>
+</ul>
+<h2 id="9-documentation-and-support">9. Documentation and support<a class="headerlink" href="#9-documentation-and-support" title="Permanent link">&para;</a></h2>
+<p>Use the Diataxis structure, generated from the CLI where possible:</p>
+<ol>
+<li><strong>Tutorials:</strong> <code>2.45 GHz patch from zero</code>, <code>image to antenna</code>, <code>tune a custom family</code>.</li>
+<li><strong>How-to:</strong> fix <code>STUDENT_MESH_LIMIT</code>, attach to an AEDT session, compare a measured
+   <code>.s1p</code>, add a substrate, write a family plugin, run HFSS in CI.</li>
+<li><strong>Reference:</strong> every command, every JSON Schema, every exit code/sub-code, every
+   validation check, every KB entry with citation.</li>
+<li><strong>Explanation:</strong> how each antenna family works, why the simulation recipe is correct,
+  how tuning and validation make a result trustworthy.</li>
+</ol>
+<p>Also ship:</p>
+<ul>
+<li>A troubleshooting page keyed by sub-code with the exact next command to run.</li>
+<li>An example gallery with real HFSS numbers, including failures and their causes.</li>
+<li>An API reference generated from type hints and docstrings.</li>
+<li>A support matrix: OS, Python, AEDT, PyAEDT, HFSS edition, known limits.</li>
+<li>An upgrade guide per minor release and a public CHANGELOG.</li>
+</ul>
+<h2 id="10-delivery-roadmap">10. Delivery roadmap<a class="headerlink" href="#10-delivery-roadmap" title="Permanent link">&para;</a></h2>
+<p>Each phase has an exit gate. Do not start the next phase's feature work before the gate is
+met; small bug fixes can proceed in parallel.</p>
+<h3 id="phase-a-trust-and-reproducibility-highest-priority">Phase A: Trust and reproducibility (highest priority)<a class="headerlink" href="#phase-a-trust-and-reproducibility-highest-priority" title="Permanent link">&para;</a></h3>
+<p>Deliver: validation gates 0 to 3, <code>antenna validate</code>, convergence enforcement, physics
+sanity checks, run manifest with artifact hashes, <code>antenna schema</code>, JSON contract tests.</p>
+<p>Exit gate:</p>
+<ul>
+<li>A deliberately unconverged run cannot produce <code>pass</code>.</li>
+<li>A fake-engine run can never produce <code>simulated: true</code>.</li>
+<li>A real patch result reproduces from its manifest and verifies artifact hashes.</li>
+<li><code>gain_min_dbi</code> is either evaluated with far-field data or reported <code>not_run</code>.</li>
+</ul>
+<h3 id="phase-b-real-hfss-regression-and-failing-families">Phase B: Real-HFSS regression and failing families<a class="headerlink" href="#phase-b-real-hfss-regression-and-failing-families" title="Permanent link">&para;</a></h3>
+<p>Deliver: opt-in per-family real-HFSS suite (<code>--run-hfss</code>), golden summaries, CI workflow
+documentation for a self-hosted Windows runner, <code>runs</code> cleanup, release-safe fixtures.</p>
+<p>Exit gate:</p>
+<ul>
+<li><code>patch-rect</code>, <code>patch-shorted</code>, <code>patch-u-slot</code> meet their real-HFSS goldens within stated
+  tolerances. <code>patch-triangular</code> and <code>patch-e-shaped</code> are fixed and pass, or are removed
+  from the supported catalogue. A failing type is not left as an unlabelled landmine.</li>
+</ul>
+<h3 id="phase-c-optimizer-and-type-pack-sdk">Phase C: Optimizer and type-pack SDK<a class="headerlink" href="#phase-c-optimizer-and-type-pack-sdk" title="Permanent link">&para;</a></h3>
+<p>Deliver: <code>Optimizer</code> interface with Optuna backend (TPE/CMA-ES/NSGA-II), N-parameter bounds
+from type packs, multi-fidelity screening, budget/patience, run-store warm start. Extract
+the type-pack SDK and split the HFSS engine modules.</p>
+<p>Exit gate:</p>
+<ul>
+<li>A 5-parameter problem improves over the 2-knob baseline on a fixed real-HFSS budget.</li>
+<li>An example third-party family passes <code>families test</code> without importing <code>antenna_cli</code>
+  internals.</li>
+<li>Engine split has no behaviour change in the real-HFSS suite.</li>
+</ul>
+<h3 id="phase-d-guided-product-workflow">Phase D: Guided product workflow<a class="headerlink" href="#phase-d-guided-product-workflow" title="Permanent link">&para;</a></h3>
+<p>Deliver: <code>antenna.yaml</code>, <code>init</code>, <code>run</code> with stage cache, <code>watch</code> (DRC/preview only by
+default), <code>replay</code>, <code>compare</code>, <code>report</code>, <code>runs export</code>, idempotent <code>--request-id</code>.</p>
+<p>Exit gate:</p>
+<ul>
+<li>A fresh directory reaches a validated result with <code>antenna init &amp;&amp; antenna run</code>.</li>
+<li>Changing a validation threshold reuses the cached solve.</li>
+<li>Two concurrent submissions with the same request id produce one job.</li>
+<li>A second machine can reproduce the design from the project file plus manifest (same
+  solver environment), with matching artifact hashes for deterministic stages.</li>
+</ul>
+<h3 id="phase-e-release-engineering-and-10">Phase E: Release engineering and 1.0<a class="headerlink" href="#phase-e-release-engineering-and-10" title="Permanent link">&para;</a></h3>
+<p>Deliver: PyPI trusted publishing, signed artifacts, SBOM, docs site, support matrix,
+migration guide, performance targets, security review, <code>pipx</code> install path.</p>
+<p>Exit gate:</p>
+<ul>
+<li><code>pipx install "antenna-cli[hfss]"</code> works on a clean Windows machine with HFSS Student.</li>
+<li>Fresh-install tutorial completes using only documentation.</li>
+<li>All public JSON Schemas, exit codes and deprecation notes are versioned.</li>
+<li>Release candidate passes the full public CI and the self-hosted real-HFSS lane.</li>
+</ul>
+<h3 id="phase-f-new-capability-only-after-10">Phase F: New capability, only after 1.0<a class="headerlink" href="#phase-f-new-capability-only-after-10" title="Permanent link">&para;</a></h3>
+<p>Deliver in separate minor releases: T1/T2 type packs, then wave-port/3D types, arrays and
+MIMO metrics, pixel design, tolerance/yield and measured-data comparison. Each type or
+feature ships with its own validation rubric and real-HFSS evidence.</p>
+<h2 id="11-final-user-experience">11. Final user experience<a class="headerlink" href="#11-final-user-experience" title="Permanent link">&para;</a></h2>
+<p>This is the target interaction, not a claim that all commands exist today.</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>antenna<span class="w"> </span>init
+<span class="go">? Target frequency: 2.45 GHz</span>
+<span class="go">? Required bandwidth: 100 MHz</span>
+<span class="go">? Board limit: 40 x 40 mm</span>
+<span class="go">? Substrate: fr4 (verified)</span>
+<span class="go">? Polarization: linear</span>
+<span class="go">? Minimum gain: 2 dBi</span>
+<span class="go">Wrote antenna.yaml</span>
+
+<span class="gp">$ </span>antenna<span class="w"> </span>run
+<span class="go">[recommend]  patch-rect, patch-u-slot, patch-shorted (3 candidates)</span>
+<span class="go">[design]     patch-rect 46.4 x 42.2 mm exceeds 40 x 40 mm -&gt; rejected</span>
+<span class="go">[design]     selected patch-shorted, 46.4 x 27.7 mm</span>
+<span class="go">[validate]   DRC pass; mesh 19,633 / 64,000; quarter-wave sizing pass</span>
+<span class="go">[hfss]       queued job 20261211-... (Student, 4 cores)</span>
+<span class="go">[hfss]       adaptive pass 8, delta S 0.0057, 18,659 tets</span>
+<span class="go">[result]     f0 2.450 GHz, S11 -16.13 dB, band 2.429-2.471 GHz (42 MHz)</span>
+<span class="go">[farfield]   gain 2.6 dBi, efficiency 0.48, axial ratio 51 dB (linear)</span>
+<span class="go">[validate]   gates: input pass, pre-solve pass, solve-quality pass, result pass,</span>
+<span class="go">             robustness not_run (enable validation.tolerance for yield)</span>
+<span class="go">PASS  run 20261211-...  report: runs/.../report.html</span>
+
+<span class="gp">$ </span>antenna<span class="w"> </span>compare<span class="w"> </span>--measured<span class="w"> </span>board.s1p<span class="w"> </span>--run<span class="w"> </span><span class="m">20261211</span>-...
+<span class="go">delta f0: +18 MHz (+0.7 %), delta bandwidth: -5 MHz, RMS S11 error: 1.8 dB</span>
+
+<span class="gp">$ </span>antenna<span class="w"> </span><span class="nb">export</span><span class="w"> </span>fab<span class="w"> </span>--run<span class="w"> </span><span class="m">20261211</span>-...<span class="w"> </span>--out<span class="w"> </span>fab/
+<span class="go">wrote F_Cu.gbr, B_Cu.gbr, board.gbr, drill.drl, fab-notes.md</span>
+</code></pre></div>
+<p>Failure behaviour is equally important:</p>
+<div class="highlight"><pre><span></span><code><span class="gp">$ </span>antenna<span class="w"> </span>run
+<span class="go">[validate] FAIL: convergence</span>
+<span class="go">  measured: delta S 0.0650 after 10 passes (23,955 estimated tets)</span>
+<span class="go">  required: &lt;= 0.01 for 2 consecutive passes</span>
+<span class="go">  likely:   Student mesh cap or coarse setup</span>
+<span class="go">  next:     antenna design validate design.json</span>
+<span class="go">            antenna hfss sessions</span>
+<span class="go">exit 4 (SOLVER_ERROR / STUDENT_MESH_LIMIT)</span>
+</code></pre></div>
+<p>An agent sees the same information as JSON and can branch on <code>SOLVER_ERROR</code>,
+<code>STUDENT_MESH_LIMIT</code>, <code>SPEC_NOT_MET</code> or <code>DRC_VIOLATION</code> without parsing prose.</p>
+<h2 id="12-what-is-needed-to-execute-this-plan">12. What is needed to execute this plan<a class="headerlink" href="#12-what-is-needed-to-execute-this-plan" title="Permanent link">&para;</a></h2>
+<p>From the maintainer/team:</p>
+<ol>
+<li>A GitHub remote, branch protection, issue/PR templates, release ownership and a
+   decision on package name availability on PyPI.</li>
+<li>Access to the HFSS Student Windows machine for scheduled golden runs, a naming
+   convention for run storage, and a policy for keeping a small set of golden <code>.aedt</code>
+   reference projects outside git.</li>
+<li>Verified substrate datasheets and at least one fabricated/measured board for a
+   simulation-vs-measurement reference. Without this, Gate 4 remains simulation-only.</li>
+<li>A code-signing/PyPI trusted-publishing identity and a decision on telemetry (default:
+   none) and support channels.</li>
+<li>Product decisions: which families must be supported at 1.0, what the acceptance
+   tolerance is per family, and whether <code>warn</code> results are allowed in fabrication export.</li>
+</ol>
+<p>From the codebase:</p>
+<ul>
+<li>The layering refactor in section 3, without changing behaviour in one large rewrite.</li>
+<li>Validation and manifest code first; new antenna types second; pixel/3D/array work last.</li>
+<li>Every new claim backed by an artifact: a test, a golden run, a cited KB entry, or a
+  documented limitation.</li>
+</ul>
+<h2 id="13-definition-of-industry-standard-for-a-10-release">13. Definition of "industry standard" for a 1.0 release<a class="headerlink" href="#13-definition-of-industry-standard-for-a-10-release" title="Permanent link">&para;</a></h2>
+<ul>
+<li>[ ] One command from a clean project to a validated real-HFSS result.</li>
+<li>[ ] Stable, documented CLI and JSON Schemas, exit codes, deprecation policy, SemVer.</li>
+<li>[ ] Every supported family has unit, fake, and real-HFSS golden evidence.</li>
+<li>[ ] No unconverged, fake, or physically inconsistent result can be reported as passing.</li>
+<li>[ ] Run manifest makes a result reproducible and artifacts tamper-evident.</li>
+<li>[ ] Cancellation, timeout, crash recovery, idempotent submit and session ownership
+      tested.</li>
+<li>[ ] Signed wheel and sdist on PyPI, SBOM, pinned dependencies, security policy tested.</li>
+<li>[ ] Documentation covers install, tutorials, reference, troubleshooting and plugin SDK.</li>
+<li>[ ] Real measured data for at least one reference design, with the comparison published.</li>
+<li>[ ] The tool never claims certification, and every result states its evidence level.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../roadmap/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Roadmap">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Roadmap
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../enterprise-architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Enterprise architecture">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Enterprise architecture
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/TederRF/TederCLI" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

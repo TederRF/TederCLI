@@ -1,0 +1,2851 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Evidence-first, agent-safe antenna design, validation and HFSS automation harness.">
+      
+      
+      
+        <link rel="canonical" href="https://tederrf.github.io/TederCLI/antenna-types-reference/">
+      
+      
+        <link rel="prev" href="../reference/validation/">
+      
+      
+        <link rel="next" href="../hfss-student/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Antenna types - TederCLI (antenna-cli)</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#antenna-types-reference-principle-expected-characteristics-simulation-recipe" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-header__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            TederCLI (antenna-cli)
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Antenna types
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../tutorials/patch/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../gui/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../reference/cli/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../troubleshooting/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Support
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../change-status/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="TederCLI (antenna-cli)" class="md-nav__button md-logo" aria-label="TederCLI (antenna-cli)" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    TederCLI (antenna-cli)
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/TederRF/TederCLI" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    TederRF/TederCLI
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/patch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2.45 GHz patch from zero
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tutorials/image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image to antenna
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    How-to
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desktop GUI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/aedt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Attach to AEDT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/measured/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare measured data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../how-to/mesh-limit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fix mesh limit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugin-sdk/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Write a family plugin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation gates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Antenna types
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Antenna types
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-rules-shared-by-all-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Rules shared by all types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-wire-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Wire antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-printed-resonant-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Printed resonant antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-aperture-dielectric-siw-and-leaky-wave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Aperture, dielectric, SIW and leaky-wave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-uwb-cp-multiband" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. UWB, CP, multiband
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mimo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. MIMO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-arrays-and-periodic-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Arrays and periodic structures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-mmwave-metasurface-reconfigurable-fluid-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. mmWave, metasurface, reconfigurable, fluid antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-application-specific" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Application-specific
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-pixel-and-topology-optimised-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Pixel and topology-optimised antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-design-methods-and-metric-vocabulary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Design methods and metric vocabulary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-tooling-landscape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Tooling landscape
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-student/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS Student
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../exit-codes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exit codes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Support
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../support-matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Support matrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ansys-compatibility/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ansys compatibility
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../release-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../change-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Change status
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hfss-capabilities-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HFSS capabilities plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../industry-cli-plan/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Industry plan
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../enterprise-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Enterprise architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0-rules-shared-by-all-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0. Rules shared by all types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-wire-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Wire antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-printed-resonant-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Printed resonant antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-aperture-dielectric-siw-and-leaky-wave" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Aperture, dielectric, SIW and leaky-wave
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-uwb-cp-multiband" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. UWB, CP, multiband
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-mimo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. MIMO
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-arrays-and-periodic-structures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Arrays and periodic structures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-mmwave-metasurface-reconfigurable-fluid-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. mmWave, metasurface, reconfigurable, fluid antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-application-specific" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Application-specific
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-pixel-and-topology-optimised-antennas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Pixel and topology-optimised antennas
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-design-methods-and-metric-vocabulary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Design methods and metric vocabulary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-tooling-landscape" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Tooling landscape
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="antenna-types-reference-principle-expected-characteristics-simulation-recipe">Antenna types reference: principle, expected characteristics, simulation recipe<a class="headerlink" href="#antenna-types-reference-principle-expected-characteristics-simulation-recipe" title="Permanent link">&para;</a></h1>
+<p>Research compiled November 2026 for the <a href="../roadmap/">roadmap</a>. Equations are standard textbook
+forms; coefficients marked † should be checked against the cited edition before they are
+hard-coded. DOIs listed were confirmed by Crossref or the publisher page unless marked
+"unverified". IEEE Xplore pages could not be fetched directly, so some entries rely on
+abstracts and reference lists. Values without a citation are engineering rules of thumb.</p>
+<p>Abbreviations: B4 = Balanis, <em>Antenna Theory</em>, 4th ed., Wiley 2016. Garg = Garg, Bhartia,
+Bahl, Ittipiboon, <em>Microstrip Antenna Design Handbook</em>, Artech House 2001. Student column:
+Y fits in about 64k tetrahedra, M marginal (needs symmetry or reduction), N not realistic.</p>
+<h2 id="0-rules-shared-by-all-types">0. Rules shared by all types<a class="headerlink" href="#0-rules-shared-by-all-types" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Rule</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Student limits</td>
+<td>About 64,000 volume elements, about 8,000 surface elements, 2,000 2D triangles, 4 cores, no HPC. Forum statements by Ansys staff, not an official table</td>
+<td><a href="https://innovationspace.ansys.com/forum/forums/topic/hfss-frequently-goes-to-not-responding-student-version-limits/">Ansys forum</a>, <a href="https://innovationspace.ansys.com/forum/forums/topic/error-insufficient-hpc-licenses-available-at-solving_student-version/">cores</a></td>
+</tr>
+<tr>
+<td>Radiation (ABC) box</td>
+<td>Convex, at least lambda/4 from the radiator at the lowest frequency</td>
+<td><a href="https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v242/en/Subsystems/HFSS/Content/HFSS/AssigningRadiationBoundaries.htm">Ansys help</a></td>
+</tr>
+<tr>
+<td>FE-BI</td>
+<td>Can sit close to the structure (about 0.125 lambda recommended); main tool for saving mesh</td>
+<td><a href="https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v261/en/Subsystems/HFSS/Content/HFSS/BoundaryIntegralEquations.htm">Ansys help</a></td>
+</tr>
+<tr>
+<td>PML</td>
+<td>Endfire, leaky-wave, oblique incidence</td>
+<td>Ansys help</td>
+</tr>
+<tr>
+<td>SBR+, PO, IE, CMA in Student</td>
+<td>Unverified; treat large reflectors and lenses as infeasible</td>
+<td><a href="https://innovationspace.ansys.com/forum/forums/topic/hfss-sbr/">forum</a></td>
+</tr>
+<tr>
+<td>Symmetry</td>
+<td>Perfect E where E is normal to the plane, Perfect H where E is tangential; set port impedance multiplier; never for CP, asymmetric feeds or cross-pol</td>
+<td>Ansys help</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td>Lumped for printed gaps, wave port for coax, waveguide, SIW and microstrip edges, Floquet for periodic cells</td>
+<td>Ansys help</td>
+</tr>
+<tr>
+<td>Sweep</td>
+<td>Narrowband: solve at f0, Fast or Interpolating. Wideband: solve at f_high or multi-frequency, Interpolating. Delta S at most 0.02</td>
+<td><a href="https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v251/en/Subsystems/HFSS/Content/HFSS/SettingtheMaximumDeltaSPerPass.htm">Ansys help</a></td>
+</tr>
+<tr>
+<td>Mesh savings</td>
+<td>2D sheet conductors, symmetry, 6 to 8 segment via polygons, capped adaptive passes</td>
+<td>Practice</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-wire-antennas">1. Wire antennas<a class="headerlink" href="#1-wire-antennas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Principle</th>
+<th>Sizing</th>
+<th>Expected</th>
+<th>HFSS recipe</th>
+<th>Student</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Half-wave dipole</td>
+<td>Standing wave on two lambda/4 arms</td>
+<td>L about 0.47 to 0.48 lambda, R_in about 73 ohm</td>
+<td>2.15 dBi, linear, omni, BW 5 to 15 %, eff above 95 %</td>
+<td>Lumped port in gap, ABC lambda/4, quarter model by symmetry</td>
+<td>Y</td>
+<td>B4 ch4</td>
+</tr>
+<tr>
+<td>Folded dipole</td>
+<td>Antiphase line currents step up impedance</td>
+<td>Z_in about 4 x 73 = 292 ohm</td>
+<td>As dipole, slightly wider BW</td>
+<td>300 ohm lumped port or balun</td>
+<td>Y</td>
+<td>B4 ch9</td>
+</tr>
+<tr>
+<td>Quarter-wave monopole</td>
+<td>Image of dipole in ground</td>
+<td>h about 0.24 lambda, R_in about 36.5 ohm</td>
+<td>5.16 dBi infinite ground, 2 to 3 dBi finite</td>
+<td>Coax wave port under ground, ground at least lambda/2</td>
+<td>Y</td>
+<td>B4 ch4</td>
+</tr>
+<tr>
+<td>Small loop</td>
+<td>Magnetic dipole</td>
+<td>C below lambda/10, R_r = 20 pi^2 (C/lambda)^4</td>
+<td>1.76 dBi directivity, efficiency often below 10 %</td>
+<td>Finite conductivity mandatory</td>
+<td>Y</td>
+<td>B4 ch5</td>
+</tr>
+<tr>
+<td>Resonant loop</td>
+<td>Full-wave current loop</td>
+<td>C about lambda, R_in about 100 ohm†</td>
+<td>3 to 3.5 dBi, max on axis</td>
+<td>Lumped port, one symmetry plane</td>
+<td>Y</td>
+<td>B4 ch5</td>
+</tr>
+<tr>
+<td>Normal-mode helix</td>
+<td>Dipole plus loop</td>
+<td>AR = 2 S lambda/(pi D)^2</td>
+<td>Omni, narrow BW, low efficiency</td>
+<td>No symmetry</td>
+<td>Y</td>
+<td>B4 ch10, Kraus</td>
+</tr>
+<tr>
+<td>Axial-mode helix</td>
+<td>Travelling wave, endfire CP</td>
+<td>C about lambda, pitch 12 to 14 deg, D about 15 (C/lambda)^2 N S/lambda, R_in about 140 C/lambda</td>
+<td>10 to 15 dBi, CP, about 1.7:1 BW</td>
+<td>Coax wave port, ground at least 0.75 lambda, PML endfire</td>
+<td>Y up to N=8, M above</td>
+<td>Kraus and Marhefka 2002</td>
+</tr>
+<tr>
+<td>Yagi-Uda</td>
+<td>Parasitic phasing by coupling</td>
+<td>Driven 0.45 to 0.49 lambda, reflector 0.5 lambda, directors 0.38 to 0.45 lambda at 0.2 to 0.35 lambda</td>
+<td>7 dBi (3 el.) to 15 dBi, endfire, BW 2 to 10 %</td>
+<td>Quarter model by symmetry</td>
+<td>Y up to 6 el.</td>
+<td><a href="https://nvlpubs.nist.gov/nistpubs/Legacy/TN/nbstechnicalnote688.pdf">NBS TN 688</a></td>
+</tr>
+<tr>
+<td>LPDA</td>
+<td>Active region moves with frequency</td>
+<td>tau, sigma, cot alpha = 4 sigma/(1 - tau), N = 1 + ln(B B_ar)/ln(1/tau)</td>
+<td>6.5 to 10.5 dBi, up to 10:1 BW</td>
+<td>Solve at f_high, Interpolating</td>
+<td>M to N above 3:1</td>
+<td>Carrel 1961, <a href="https://apps.dtic.mil/sti/tr/pdf/AD0264558.pdf">DTIC</a></td>
+</tr>
+<tr>
+<td>Biconical</td>
+<td>Radial line from two cones</td>
+<td>Z_in = 120 ln cot(alpha/2)</td>
+<td>2 to 4 dBi, omni, multi-octave</td>
+<td>Lumped port at apex</td>
+<td>Y</td>
+<td>B4 ch9</td>
+</tr>
+<tr>
+<td>Discone</td>
+<td>Cone against disk</td>
+<td>Slant about lambda_low/4, disk about 0.7 x cone base†</td>
+<td>0 to 3 dBi, omni, up to 10:1</td>
+<td>Coax wave port</td>
+<td>Y</td>
+<td>B4 ch9</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-printed-resonant-antennas">2. Printed resonant antennas<a class="headerlink" href="#2-printed-resonant-antennas" title="Permanent link">&para;</a></h2>
+<p>Rectangular patch (TM10): <code>W = c/(2 f0) sqrt(2/(er+1))</code>;
+<code>e_eff = (er+1)/2 + (er-1)/2 (1 + 12 h/W)^-1/2</code>;
+<code>dL = 0.412 h (e_eff+0.3)(W/h+0.264)/((e_eff-0.258)(W/h+0.8))</code>;
+<code>L = c/(2 f0 sqrt(e_eff)) - 2 dL</code>; inset <code>R(y) = R_edge cos^2(pi y/L)</code>.
+Circular patch: <code>a = F/{1 + (2h/(pi er F))[ln(pi F/2h) + 1.7726]}^1/2</code>, <code>F = 8.791e9/(f0 sqrt(er))</code> (cm).</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Principle</th>
+<th>Expected</th>
+<th>HFSS recipe</th>
+<th>Student</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rectangular patch</td>
+<td>lambda_g/2 cavity, two radiating edges</td>
+<td>BW 1 to 5 % (thin FR-4) to 8 % (foam), 5 to 8 dBi, broadside</td>
+<td>Lumped or wave port, ABC lambda/4, Perfect H on E-plane mid-line, Fast sweep</td>
+<td>Y</td>
+<td>B4 ch14</td>
+</tr>
+<tr>
+<td>Circular patch</td>
+<td>TM11 cavity</td>
+<td>As rectangular, slightly smaller</td>
+<td>As above</td>
+<td>Y</td>
+<td>B4 ch14</td>
+</tr>
+<tr>
+<td>Triangular patch</td>
+<td>TM10 of equilateral cavity, f = 2c/(3a sqrt(er)) sqrt(m^2+mn+n^2)</td>
+<td>1 to 3 % BW, about 6 dBi</td>
+<td>One symmetry plane</td>
+<td>Y</td>
+<td>Garg</td>
+</tr>
+<tr>
+<td>Stacked patch</td>
+<td>Two coupled resonators</td>
+<td>10 to 30 % BW, 7 to 9 dBi</td>
+<td>Probe or aperture feed, Interpolating</td>
+<td>Y</td>
+<td>Garg</td>
+</tr>
+<tr>
+<td>U-slot patch</td>
+<td>Slot adds a second resonance on thick substrate</td>
+<td>10 to 40 % BW, 7 to 8 dBi</td>
+<td>Coax wave port</td>
+<td>Y</td>
+<td>Huynh and Lee, Electron. Lett. 1995</td>
+</tr>
+<tr>
+<td>E-shaped patch</td>
+<td>Two slots, second current path</td>
+<td>About 30 % BW</td>
+<td>As U-slot</td>
+<td>Y</td>
+<td>Yang et al., IEEE TAP 49(7) 2001, doi:10.1109/8.933489</td>
+</tr>
+<tr>
+<td>Aperture-coupled patch</td>
+<td>Slot in ground couples line to patch</td>
+<td>5 to 20 % BW, low cross-pol, back lobe</td>
+<td>Air box on both sides</td>
+<td>Y</td>
+<td>Pozar 1985, <a href="http://www.ecs.umass.edu/ece/pozar/aperture.pdf">review</a></td>
+</tr>
+<tr>
+<td>Proximity-coupled patch</td>
+<td>Buried line couples capacitively</td>
+<td>Up to about 13 % BW†</td>
+<td>Wave port on buried line</td>
+<td>Y</td>
+<td>Pozar and Kaufman 1987</td>
+</tr>
+<tr>
+<td>Shorted quarter-wave patch</td>
+<td>Short at field null halves the cavity</td>
+<td>1 to 3 % BW, 2 to 5 dBi</td>
+<td>Mesh short wall</td>
+<td>Y</td>
+<td>Garg</td>
+</tr>
+<tr>
+<td>PIFA</td>
+<td>Shorted patch with narrow short</td>
+<td>5 to 10 % BW, 1 to 4 dBi, ground is part of antenna</td>
+<td>No symmetry, chassis about 0.4 to 0.5 lambda</td>
+<td>Y</td>
+<td>Taga and Tsunekawa, IEEE JSAC 1987</td>
+</tr>
+<tr>
+<td>IFA</td>
+<td>lambda/4 arm plus short</td>
+<td>3 to 10 % BW, 0 to 3 dBi</td>
+<td>Lumped port</td>
+<td>Y</td>
+<td>B4 ch14</td>
+</tr>
+<tr>
+<td>Printed dipole</td>
+<td>Dipole with integrated balun</td>
+<td>10 to 20 % BW, about 2 dBi</td>
+<td>Lumped or wave port</td>
+<td>Y</td>
+<td>B4 ch14</td>
+</tr>
+<tr>
+<td>Microstrip-fed slot</td>
+<td>Babinet complement, Z_slot Z_dip = eta^2/4</td>
+<td>5 to 20 % BW, bidirectional</td>
+<td>Box on both sides</td>
+<td>Y</td>
+<td>B4 ch12</td>
+</tr>
+<tr>
+<td>CPW-fed slot / CPW monopole</td>
+<td>CPW couples to slot or strip</td>
+<td>10 to 40 % slot, above 100 % disc</td>
+<td>CPW wave or lumped port</td>
+<td>Y</td>
+<td>Simons 2001</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-aperture-dielectric-siw-and-leaky-wave">3. Aperture, dielectric, SIW and leaky-wave<a class="headerlink" href="#3-aperture-dielectric-siw-and-leaky-wave" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Principle and sizing</th>
+<th>Expected</th>
+<th>HFSS recipe</th>
+<th>Student</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open-ended waveguide</td>
+<td>TE10 aperture, a about 0.7 lambda</td>
+<td>5 to 7 dBi</td>
+<td>Wave port at back, quarter model</td>
+<td>Y</td>
+<td>B4 ch12</td>
+</tr>
+<tr>
+<td>Pyramidal horn</td>
+<td>Optimum A = sqrt(3 lambda rho2), B = sqrt(2 lambda rho1), G about 0.51 x 4 pi A B/lambda^2</td>
+<td>10 to 25 dBi</td>
+<td>Wave port at throat, two symmetry planes, FE-BI</td>
+<td>Y up to about 15 dBi</td>
+<td>B4 ch13</td>
+</tr>
+<tr>
+<td>Conical horn</td>
+<td>d = sqrt(3 lambda l), aperture efficiency about 0.52</td>
+<td>10 to 22 dBi</td>
+<td>Circular wave port</td>
+<td>Y up to about 15 dBi</td>
+<td>B4 ch13</td>
+</tr>
+<tr>
+<td>Corrugated horn</td>
+<td>lambda/4 corrugations, HE11 mode</td>
+<td>12 to 25 dBi, cross-pol below -30 dB</td>
+<td>Thin slots inflate mesh</td>
+<td>N</td>
+<td>Clarricoats and Olver 1984</td>
+</tr>
+<tr>
+<td>Parabolic reflector</td>
+<td>G = e_ap (pi D/lambda)^2, F/D 0.3 to 0.6, -10 dB edge taper</td>
+<td>25 to 50 dBi</td>
+<td>Needs SBR+ or PO for D above 3 lambda</td>
+<td>N</td>
+<td>B4 ch15</td>
+</tr>
+<tr>
+<td>Dielectric lens</td>
+<td>Hyperbolic, e = n = sqrt(er)</td>
+<td>15 to 35 dBi</td>
+<td>Mesh scales with (D/lambda)^3 er^1.5</td>
+<td>N above about 3 lambda</td>
+<td>Kraus</td>
+</tr>
+<tr>
+<td>Cylindrical DRA</td>
+<td>HE11d broadside, TE01d/TM01d monopole-like; HE11d f = 6.324c/(2 pi a sqrt(er+2)) [0.27 + 0.36 a/2h + 0.02 (a/2h)^2]†</td>
+<td>5 to 15 % BW, 5 to 7 dBi, efficiency above 90 %</td>
+<td>Mesh DR at lambda_d/10</td>
+<td>Y</td>
+<td>Long et al., IEEE TAP 1983, doi:10.1109/TAP.1983.1143080</td>
+</tr>
+<tr>
+<td>Rectangular DRA</td>
+<td>TEy111, dielectric waveguide model</td>
+<td>As cylindrical</td>
+<td>As cylindrical</td>
+<td>Y</td>
+<td>Mongia and Bhartia 1994</td>
+</tr>
+<tr>
+<td>SIW slot array</td>
+<td>a_eff = a - d^2/(0.95 p), d below lambda_g/5, p at most 2d, slots lambda_g/2 apart</td>
+<td>2 to 6 % BW, 4x4 about 15 to 18 dBi</td>
+<td>PEC wall approximation for pre-design</td>
+<td>Y one row, N for 4x4</td>
+<td>Yan et al., IEEE MWCL 2004</td>
+</tr>
+<tr>
+<td>SIW H-plane horn</td>
+<td>Flared SIW with dielectric transition</td>
+<td>6 to 12 dBi endfire</td>
+<td>PML on endfire face</td>
+<td>Y</td>
+<td>IEEE TAP 2014, Xplore 6891293</td>
+</tr>
+<tr>
+<td>Uniform leaky-wave</td>
+<td>sin theta = beta/k0, 90 % radiated at L/lambda0 about 0.18/(alpha/k0)</td>
+<td>Frequency-scanned fan beam, 10 to 20 dBi</td>
+<td>Wave ports both ends, PML, unit section first</td>
+<td>M</td>
+<td>Jackson, Caloz, Itoh, Proc. IEEE 2012</td>
+</tr>
+<tr>
+<td>Periodic and CRLH leaky-wave</td>
+<td>n = -1 harmonic; CRLH balanced when L_R C_L = L_L C_R</td>
+<td>Backfire to endfire scan</td>
+<td>Eigenmode unit cell then finite line (N up to about 12)</td>
+<td>Y/M</td>
+<td>Liu, Caloz, Itoh 2002</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-uwb-cp-multiband">4. UWB, CP, multiband<a class="headerlink" href="#4-uwb-cp-multiband" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Principle</th>
+<th>Expected</th>
+<th>Validate</th>
+<th>HFSS recipe</th>
+<th>Student</th>
+<th>Recent paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Printed UWB monopole</td>
+<td>Overlapping resonances over partial ground</td>
+<td>3.1 to 10.6 GHz, 2 to 6 dBi</td>
+<td>S11, gain vs f, group delay, fidelity factor</td>
+<td>Interpolating 2 to 12 GHz</td>
+<td>Y</td>
+<td></td>
+</tr>
+<tr>
+<td>Vivaldi (AVA, BAVA)</td>
+<td>Exponential taper, endfire travelling wave</td>
+<td>Up to 10:1, 5 to 12 dBi</td>
+<td>Endfire gain, cross-pol, phase centre</td>
+<td>Large endfire box</td>
+<td>M</td>
+<td>Chou and Lin, IEEE Access 2022, doi:10.1109/ACCESS.2022.3206914</td>
+</tr>
+<tr>
+<td>Band-notched UWB</td>
+<td>Slot, SRR, EBG resonators at notch</td>
+<td>1 to 3 notches</td>
+<td>VSWR above 2 and gain dip above 10 dB at notch</td>
+<td>Fine sweep per notch</td>
+<td>Y</td>
+<td>Abbas et al., IEEE Access 2021, doi:10.1109/ACCESS.2020.3047401</td>
+</tr>
+<tr>
+<td>Single-feed CP patch</td>
+<td>Two orthogonal modes in quadrature</td>
+<td>AR BW 1 to 3 %, 5 to 8 dBic</td>
+<td>AR at most 3 dB, RHCP and LHCP gain</td>
+<td>No symmetry, CP far-field basis</td>
+<td>Y</td>
+<td></td>
+</tr>
+<tr>
+<td>Crossed dipole</td>
+<td>Quadrature feed, reflector</td>
+<td>Up to 50 to 100 % AR BW</td>
+<td>AR vs angle</td>
+<td>Reflector inside box</td>
+<td>Y/M</td>
+<td>He et al., IEEE AWPL 2021, doi:10.1109/LAWP.2021.3107218</td>
+</tr>
+<tr>
+<td>Spiral</td>
+<td>Frequency-independent active ring</td>
+<td>Up to 9:1, 3 to 6 dBic</td>
+<td>AR, gain flatness</td>
+<td>Ideal lumped port then real balun</td>
+<td>M</td>
+<td>Roy et al., IEEE AWPL 2022, doi:10.1109/LAWP.2022.3169274</td>
+</tr>
+<tr>
+<td>Quadrifilar helix</td>
+<td>4 arms at 0/90/180/270 deg</td>
+<td>2 to 4 dBic, GNSS</td>
+<td>AR at low elevation</td>
+<td>4 phased lumped ports</td>
+<td>Y/M</td>
+<td>Yuan et al., IEEE AWPL 2021, doi:10.1109/LAWP.2021.3050601</td>
+</tr>
+<tr>
+<td>Sequential rotation</td>
+<td>Rotated elements cancel AR error</td>
+<td>2 to 5x AR BW</td>
+<td>Array AR</td>
+<td>4-port phased</td>
+<td>M</td>
+<td></td>
+</tr>
+<tr>
+<td>Fractal, meander</td>
+<td>Self-similar or folded length</td>
+<td>20 to 40 % smaller, low efficiency</td>
+<td>Efficiency always</td>
+<td>Sheet conductors</td>
+<td>Y</td>
+<td></td>
+</tr>
+<tr>
+<td>CSRR/SRR, ZOR/CRLH</td>
+<td>Sub-wavelength resonance, beta = 0</td>
+<td>Very small, narrow BW</td>
+<td>Dispersion diagram, efficiency</td>
+<td>Eigenmode unit cell then driven</td>
+<td>Y</td>
+<td>Zhang et al., IEEE AP Mag. 2023, doi:10.1109/MAP.2022.3201194</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-mimo">5. MIMO<a class="headerlink" href="#5-mimo" title="Permanent link">&para;</a></h2>
+<p>Decoupling: neutralisation line, DGS, EBG, decoupling surface, parasitic elements, CMA feed
+placement. Metrics (2-port; S-parameter forms assume a lossless antenna, prefer far-field ECC):</p>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Formula</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ECC (S)</td>
+<td>|S11* S12 + S21* S22|^2 / ((1 - |S11|^2 - |S21|^2)(1 - |S22|^2 - |S12|^2))</td>
+<td>below 0.5, good below 0.05</td>
+</tr>
+<tr>
+<td>ECC (far field)</td>
+<td>|integral F1 . F2* dOmega|^2 / (integral |F1|^2 integral |F2|^2)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Diversity gain</td>
+<td>10 sqrt(1 - ECC^2) (state the variant)</td>
+<td>about 10 dB</td>
+</tr>
+<tr>
+<td>TARC</td>
+<td>sqrt(|S11 + S12 e^jt|^2 + |S21 + S22 e^jt|^2)/sqrt(2) over t</td>
+<td>below -10 dB</td>
+</tr>
+<tr>
+<td>CCL</td>
+<td>-log2 det(Psi_R)</td>
+<td>below 0.4 b/s/Hz</td>
+</tr>
+<tr>
+<td>MEG</td>
+<td>0.5 (1 - sum_j |S_ij|^2) simplified</td>
+<td>about -3 dB, difference below 3 dB</td>
+</tr>
+</tbody>
+</table>
+<p>HFSS: one port per element, far field per port via Edit Sources or PyAEDT, ECC integrated
+in Python. Student: Y for 2 to 4 ports. Review: Ramos et al., IEEE Access 2023,
+doi:10.1109/ACCESS.2023.3343107.</p>
+<h2 id="6-arrays-and-periodic-structures">6. Arrays and periodic structures<a class="headerlink" href="#6-arrays-and-periodic-structures" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Key point</th>
+<th>HFSS approach</th>
+<th>Student</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear and planar arrays</td>
+<td>No grating lobes when d/lambda below 1/(1 + |sin theta_max|)</td>
+<td>Finite array or element pattern x array factor</td>
+<td>M (2x2, 4x1 Y)</td>
+</tr>
+<tr>
+<td>Unit cell</td>
+<td>Master/slave boundaries carry scan phase, Floquet port on top</td>
+<td>Gives active reflection coefficient vs scan</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Active reflection (finite)</td>
+<td>Gamma_m = sum_n S_mn a_n/a_m</td>
+<td>Post-process .sNp</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Scan blindness</td>
+<td>Floquet mode couples to surface wave, |Gamma_act| near 1</td>
+<td>Fine scan sweep</td>
+<td>Y</td>
+</tr>
+<tr>
+<td>Tightly coupled array</td>
+<td>Capacitive coupling, 5:1 BW at below lambda/10 profile</td>
+<td>Unit cell with balun</td>
+<td>Y/M</td>
+</tr>
+<tr>
+<td>Butler matrix</td>
+<td>N x N passive beamformer</td>
+<td>Circuit wave ports</td>
+<td>Y</td>
+</tr>
+</tbody>
+</table>
+<p>Papers: Sun et al., IEEE TAP 2023, doi:10.1109/TAP.2023.3249342 (TCDA); Shallah et al.,
+IEEE Access 2022, doi:10.1109/ACCESS.2022.3199739 (Butler survey);
+<a href="https://ansyshelp.ansys.com/public/Views/Secured/Electronics/v261/en/Subsystems/HFSS/Subsystems/HFSS%20Floquet%20Ports/Content/Introduction.htm">Ansys Floquet ports</a>.</p>
+<h2 id="7-mmwave-metasurface-reconfigurable-fluid-antennas">7. mmWave, metasurface, reconfigurable, fluid antennas<a class="headerlink" href="#7-mmwave-metasurface-reconfigurable-fluid-antennas" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Principle</th>
+<th>Validate</th>
+<th>HFSS approach</th>
+<th>Student</th>
+<th>Paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AiP 28/39 GHz</td>
+<td>Patch arrays in package build-up</td>
+<td>10 to 20 % BW, scan</td>
+<td>Coax-via ports, via fences, unit cell</td>
+<td>Y element, M module</td>
+<td>Gu et al., IEEE JMW 2021, doi:10.1109/JMW.2020.3032891</td>
+</tr>
+<tr>
+<td>D-band / on-chip</td>
+<td>Antennas on lossy Si, lenses or DRA to boost gain</td>
+<td>Efficiency</td>
+<td>Accurate metal thickness, GSG pad port</td>
+<td>Y</td>
+<td>de Kok et al., IEEE OJAP 2021, doi:10.1109/OJAP.2021.3089052</td>
+</tr>
+<tr>
+<td>Metasurface patch</td>
+<td>Slot-fed periodic patches, several modes</td>
+<td>20 to 50 % BW</td>
+<td>Full 4x4 or 5x5 model</td>
+<td>Y</td>
+<td>Wang et al., IEEE TAP 2020, doi:10.1109/TAP.2020.2969246</td>
+</tr>
+<tr>
+<td>Reflectarray, transmitarray</td>
+<td>Cell phase compensates feed path</td>
+<td>Phase S-curve, aperture efficiency</td>
+<td>Floquet unit cell over size and angle</td>
+<td>Y cell, N aperture</td>
+<td>Joy et al., IEEE Access 2024, doi:10.1109/ACCESS.2024.3380358</td>
+</tr>
+<tr>
+<td>RIS</td>
+<td>1-bit cells switched by PIN or varactor</td>
+<td>180 deg +/- 20 deg phase difference</td>
+<td>Floquet cell plus lumped RLC per state</td>
+<td>Y</td>
+<td>Gros et al., IEEE OJ-COMS 2021, doi:10.1109/OJCOMS.2021.3076271</td>
+</tr>
+<tr>
+<td>Reconfigurable</td>
+<td>PIN (on: R 1 to 5 ohm, L 0.1 to 0.5 nH; off: C 0.02 to 0.2 pF), varactor, MEMS, liquid metal</td>
+<td>Each state</td>
+<td>Lumped RLC boundary on a gap sheet, bias chokes as lumped L</td>
+<td>Y</td>
+<td>Ding et al., IEEE TAP 2019, doi:10.1109/TAP.2019.2920282</td>
+</tr>
+<tr>
+<td>Fluid / movable antennas</td>
+<td>Element position switched among N ports for spatial diversity</td>
+<td>Port correlation, efficiency</td>
+<td>Parametric positions or switches, export per-port patterns</td>
+<td>Y/M</td>
+<td>Wong et al., IEEE TWC 2021, doi:10.1109/TWC.2020.3037595; New et al., IEEE COMST 2025, doi:10.1109/COMST.2024.3498855</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-application-specific">8. Application-specific<a class="headerlink" href="#8-application-specific" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Validate</th>
+<th>HFSS approach</th>
+<th>Student</th>
+<th>Paper</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wearable / textile</td>
+<td>On-body detuning, bending, SAR 1.6 W/kg (1 g) or 2 W/kg (10 g)</td>
+<td>Layered skin/fat/muscle block, mass density for SAR, cylindrical bend</td>
+<td>Y/M</td>
+<td>Ali et al., IEEE Access 2023, doi:10.1109/ACCESS.2023.3243292</td>
+</tr>
+<tr>
+<td>Implantable</td>
+<td>S11 in tissue, gain -20 to -40 dBi, SAR, link budget</td>
+<td>Antenna in muscle cube</td>
+<td>M</td>
+<td>Basir et al., IEEE AP Mag. 2023, doi:10.1109/MAP.2023.3301398</td>
+</tr>
+<tr>
+<td>Transparent</td>
+<td>Efficiency vs sheet resistance</td>
+<td>Impedance boundary in ohm/sq</td>
+<td>Y</td>
+<td>Kim et al., IEEE TAP 2022, doi:10.1109/TAP.2022.3161495</td>
+</tr>
+<tr>
+<td>Flexible</td>
+<td>Shift under bending</td>
+<td>Parametric bend</td>
+<td>Y</td>
+<td></td>
+</tr>
+<tr>
+<td>RFID UHF / NFC</td>
+<td>UHF: conjugate match to chip. NFC: L, Q, k</td>
+<td>Complex port reference; NFC at low frequency or Q3D</td>
+<td>Y</td>
+<td>ST AN2972, NXP AN13219</td>
+</tr>
+<tr>
+<td>Filtenna</td>
+<td>Flat in-band realized gain, sharp skirts</td>
+<td>Fine sweep, realized gain vs f</td>
+<td>Y</td>
+<td>Hong et al., IEEE OJAP 2024, doi:10.1109/OJAP.2023.3342468</td>
+</tr>
+<tr>
+<td>Rectenna</td>
+<td>RF-DC efficiency (circuit)</td>
+<td>HFSS antenna, harmonic balance elsewhere</td>
+<td>Y</td>
+<td>Wagih et al., IEEE AP Mag. 2020, doi:10.1109/MAP.2020.3012872</td>
+</tr>
+<tr>
+<td>CubeSat</td>
+<td>AR, gain with satellite body</td>
+<td>Antenna on 1U body</td>
+<td>Y/M</td>
+<td>Abulgasem et al., IEEE Access 2021, doi:10.1109/ACCESS.2021.3066632</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-pixel-and-topology-optimised-antennas">9. Pixel and topology-optimised antennas<a class="headerlink" href="#9-pixel-and-topology-optimised-antennas" title="Permanent link">&para;</a></h2>
+<p>How it works: a design region is split into an N x M binary grid (metal or empty), on the
+radiator, ground or a parasitic layer, sometimes multilayer. Reconfigurable pixel antennas
+instead switch RF links between neighbouring pixels.</p>
+<p>Corner contacts: a diagonal single-point junction is an open circuit in MoM and a short in
+FEM/FDTD, and tiny changes flip the result (Thiel et al., arXiv:1504.05944). Fixes used:
+pixel overlap (0.25 mm in Yun et al.), cross-shaped shifted pixels (Mair et al., Electronics
+2020), connectivity to the feed as a hard constraint (Rather et al.), minimum-feature filters
+in density methods (Lu et al.).</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Representative work</th>
+<th>Cost</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Binary GA with multiport model</td>
+<td>Song and Murch, IEEE TAP 62(2) 2014</td>
+<td>1 multiport solve</td>
+<td>Switch-based pixels only</td>
+</tr>
+<tr>
+<td>BPSO</td>
+<td>Ghadimi et al., IEEE AWPL 2020 (decoupling); Ullah et al., IEEE IoT J 2023</td>
+<td>Hours to days</td>
+<td>Sensitive to tuning</td>
+</tr>
+<tr>
+<td>SEBO</td>
+<td>Shen et al., IEEE TAP 2017</td>
+<td>Cheap with multiport</td>
+<td>Local optima</td>
+</tr>
+<tr>
+<td>Surrogate-assisted EA</td>
+<td>Fu et al., IEEE TAP 70(7) 2022; Wu, Liu et al., DC-SADEA, IEEE TAP 2025 (over 2000 pixels)</td>
+<td>Hundreds to low thousands</td>
+<td>Best for high resolution</td>
+</tr>
+<tr>
+<td>Bayesian optimisation</td>
+<td>IEEE OJAP 2026, doi:10.1109/OJAP.2026.3741866 (authors unverified)</td>
+<td>Fewest solves, Pareto</td>
+<td>Hard above 100 bits</td>
+</tr>
+<tr>
+<td>CNN surrogate plus search</td>
+<td>Chen et al., Electronics 2025 (150k sims, 10x10); Wang et al., IEEE AWPL 2024</td>
+<td>10^4 to 10^5 sims upfront</td>
+<td>Not feasible on Student</td>
+</tr>
+<tr>
+<td>Tandem NN / VAE</td>
+<td>Gupta et al., IEEE TAP 71(8) 2023, doi:10.1109/TAP.2023.3276524; Gupta and Khankhoje, IEEE JMMCT 2024, doi:10.1109/JMMCT.2024.3509773</td>
+<td>10^5 dataset, transfer learning cuts 88 %</td>
+<td>One-shot inverse</td>
+</tr>
+<tr>
+<td>Diffusion / autoregressive</td>
+<td>Pang et al., IEEE AWPL 2025</td>
+<td>Large dataset</td>
+<td>Several solutions per target</td>
+</tr>
+<tr>
+<td>Reinforcement learning</td>
+<td>Dou et al., IEEE AWPL 2026</td>
+<td>Surrogate-backed hours</td>
+<td>Immature</td>
+</tr>
+<tr>
+<td>Density topology (SIMP, adjoint)</td>
+<td>Hassan, Wadbro, Berggren, IEEE TAP 2014</td>
+<td>About 4 solves per iteration</td>
+<td>Needs adjoint solver, not HFSS Student</td>
+</tr>
+</tbody>
+</table>
+<p>Reported results: dual-band 5.8/6.8 GHz on RO4350B (Yun et al.), 24.5 % and 32.5 % measured
+bandwidth (Wang et al. 2024), over 34 dB MIMO isolation (arXiv:2407.14760), 22 to 30 GHz
+mmWave (Rather et al.), pixel rectenna at 67 % RF-DC efficiency (arXiv:2407.14763).
+Asymmetric layouts can raise cross-pol; mirror symmetry and differential feed fix it.</p>
+<h2 id="10-design-methods-and-metric-vocabulary">10. Design methods and metric vocabulary<a class="headerlink" href="#10-design-methods-and-metric-vocabulary" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Characteristic mode analysis</strong>: modal significance and characteristic angle guide feed
+  placement and MIMO orthogonality. Reviews: Elias et al., IEEE Access 2021,
+  doi:10.1109/ACCESS.2021.3095422; Capek and Schab, IEEE AP Mag. 2022,
+  doi:10.1109/MAP.2021.3127527. HFSS Student availability unverified.</li>
+<li><strong>ML-assisted design</strong>: Sarker et al., IEEE Access 2023, doi:10.1109/ACCESS.2023.3317371;
+  Goudos et al., IEEE Commun. Mag. 2022, doi:10.1109/MCOM.006.2200124.</li>
+<li><strong>Metric names (IEEE Std 145-2013, paraphrased, check against the standard)</strong>:
+  directivity (excludes losses and mismatch); gain = radiation efficiency x directivity
+  (accepted power); realized gain = (1 - |Gamma|^2) x gain (incident power); partial gain
+  per polarisation; radiation efficiency = P_rad/P_accepted; total efficiency includes
+  mismatch; axial ratio in dB with stated threshold; bandwidth always with its criterion.</li>
+<li><strong>Measurement</strong>: IEEE Std 149-2021 for pattern, gain and efficiency procedure.</li>
+</ul>
+<h2 id="11-tooling-landscape">11. Tooling landscape<a class="headerlink" href="#11-tooling-landscape" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version (Nov 2026)</th>
+<th>Relevance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PyAEDT</td>
+<td>1.10.0, Python 3.10+</td>
+<td>Ports, Floquet, lattice pairs, PML/FE-BI open region, infinite sphere, FFD export, SAR setup</td>
+</tr>
+<tr>
+<td>ansys-aedt-toolkits-antenna</td>
+<td>0.9.1, MIT, AEDT 2025 R1+</td>
+<td>Bowtie, spiral, dipole, helix, horn, LPDA, monopole, patch, PIFA, slot, Vivaldi, waveguide, Yagi; Student support unverified</td>
+</tr>
+<tr>
+<td>openEMS</td>
+<td>0.37.0, GPL</td>
+<td>FDTD with Python API and NF2FF; best free second engine</td>
+</tr>
+<tr>
+<td>Palace</td>
+<td>0.20.0, Apache-2.0</td>
+<td>FEM, JSON config plus Gmsh mesh, Linux</td>
+</tr>
+<tr>
+<td>PyNEC / necpp</td>
+<td>2.4.1, GPL</td>
+<td>Wire MoM fast path</td>
+</tr>
+<tr>
+<td>MEEP, gprMax, Elmer, scuff-em</td>
+<td></td>
+<td>Weak fit for PCB antennas</td>
+</tr>
+<tr>
+<td>Optuna</td>
+<td>5.1.0, MIT</td>
+<td>TPE, CMA-ES, NSGA-II, persistent studies</td>
+</tr>
+<tr>
+<td>Ax / BoTorch</td>
+<td>1.3.1 / 0.18.1</td>
+<td>GP Bayesian, multi-objective</td>
+</tr>
+<tr>
+<td>pymoo</td>
+<td>0.6.2</td>
+<td>NSGA-II/III, MOEA/D</td>
+</tr>
+<tr>
+<td>scikit-rf</td>
+<td>2.2.0, BSD</td>
+<td>Touchstone, time gating, measured vs simulated</td>
+</tr>
+<tr>
+<td>MATLAB Antenna Toolbox</td>
+<td></td>
+<td>Feature benchmark: catalog, <code>design()</code>, CMA, arrays, PCB stack, Gerber</td>
+</tr>
+<tr>
+<td>Competing open projects</td>
+<td></td>
+<td>hfss-mcp, ansys-aedt-mcp, AedtCopilot, microsoft/AutoRF, LADS/LEAM (arXiv 2504.18271)</td>
+</tr>
+</tbody>
+</table>
+<p>Fab norms: JLCPCB minimum 3/3 mil (4 mil recommended), PCBWay 3 mil minimum (6 mil
+recommended). Default profile 0.15 mm trace and space, 0.3 mm to edge, 0.3 mm drill.
+Gerber X2 attributes with Excellon drill and outline; IPC-2581 and ODB++ optional.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../reference/validation/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Validation gates">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Validation gates
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../hfss-student/" class="md-footer__link md-footer__link--next" aria-label="Next: HFSS Student">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                HFSS Student
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://github.com/TederRF/TederCLI" target="_blank" rel="noopener" title="github.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.code.annotate", "content.tabs.link"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
