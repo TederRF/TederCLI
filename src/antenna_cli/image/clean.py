@@ -105,6 +105,43 @@ def _morph_pass(g: BaseGeometry, eff_trace: float, eff_gap: float) -> BaseGeomet
     return g_close.buffer(0)
 
 
+def _collapse_ring(coords: list[tuple[float, float]], eps: float = 1e-6) -> list[tuple[float, float]]:
+    """Remove redundant collinear mid-edge vertices without changing geometry."""
+    pts = list(coords[:-1]) if len(coords) > 1 and coords[0] == coords[-1] else list(coords)
+    if len(pts) < 3:
+        return list(coords)
+    out: list[tuple[float, float]] = []
+    n = len(pts)
+    for i in range(n):
+        p0 = pts[(i - 1) % n]
+        p1 = pts[i]
+        p2 = pts[(i + 1) % n]
+        dx1, dy1 = p1[0] - p0[0], p1[1] - p0[1]
+        dx2, dy2 = p2[0] - p1[0], p2[1] - p1[1]
+        cross = abs(dx1 * dy2 - dy1 * dx2)
+        scale_len = (dx1 * dx1 + dy1 * dy1) ** 0.5 * (dx2 * dx2 + dy2 * dy2) ** 0.5
+        if scale_len <= eps or cross > eps * scale_len:
+            out.append(p1)
+    if len(out) < 3:
+        return list(coords)
+    return [*out, out[0]]
+
+
+def collapse_collinear(geom: BaseGeometry, eps: float = 1e-6) -> BaseGeometry:
+    """Collapse collinear vertices across all exterior and hole rings."""
+    if geom.is_empty:
+        return geom
+    if isinstance(geom, Polygon):
+        ext = _collapse_ring([(float(x), float(y)) for x, y in geom.exterior.coords], eps)
+        holes = [
+            _collapse_ring([(float(x), float(y)) for x, y in r.coords], eps) for r in geom.interiors
+        ]
+        return Polygon(ext, holes).buffer(0)
+    if isinstance(geom, MultiPolygon):
+        return unary_union([collapse_collinear(p, eps) for p in geom.geoms]).buffer(0)
+    return geom
+
+
 def clean_polygon(
     geom: BaseGeometry,
     fab_class: FabClass,
@@ -113,6 +150,7 @@ def clean_polygon(
     fab_margin_mm: float = 0.0,
     keep_islands: bool = False,
     min_iou: float | None = None,
+    preserve_corners: bool = False,
 ) -> tuple[BaseGeometry, dict[str, Any]]:
     """Repair, simplify and remove features below the fab minimum trace or gap.
 
@@ -120,6 +158,8 @@ def clean_polygon(
     `fab_margin_mm` adds extra clearance (e.g. 0.1 mm for wet-etch undercut on `lab`).
     `keep_islands` bridges disconnected islands with `min_trace` copper instead of dropping them.
     `min_iou` enforces a silhouette fidelity floor, raising `IMAGE_FIDELITY_LOW` if violated.
+    `preserve_corners` skips destructive open/close and Douglas-Peucker simplification (collapsing
+    only collinear points) for crisp Manhattan pixel grids and exact vector silhouettes.
     Returns the cleaned geometry (millimetres) and a report of what changed.
     """
     min_trace, min_gap = FAB_RULES[fab_class]
@@ -129,11 +169,15 @@ def clean_polygon(
         "vertices_before": _vertex_count(geom),
         "effective_min_trace_mm": round(eff_trace, 4),
         "effective_min_gap_mm": round(eff_gap, 4),
+        "preserve_corners": preserve_corners,
     }
     g = geom.buffer(0)
-    tol = min(min_trace, min_gap) / 4 * simplify_factor
-    g = g.simplify(tol, preserve_topology=True)
-    g = _morph_pass(g, eff_trace, eff_gap)
+    tol = 0.0 if preserve_corners else min(min_trace, min_gap) / 4 * simplify_factor
+    if preserve_corners:
+        g = collapse_collinear(g)
+    else:
+        g = g.simplify(tol, preserve_topology=True)
+        g = _morph_pass(g, eff_trace, eff_gap)
     if g.is_empty:
         raise AntennaError(
             f"outline vanishes after enforcing {eff_trace:g}/{eff_gap:g} mm ({fab_class.value}); "
@@ -169,21 +213,22 @@ def clean_polygon(
         report["holes_dropped"] = len(g.interiors) - len(holes)
         g = Polygon(g.exterior, holes)
     # Run one confirmation morphological pass if residual sub-minimum features remain.
-    check_w = max(0.0, min_trace - 1e-4)
-    check_g = max(0.0, min_gap - 1e-4)
-    opened = g.buffer(-check_w / 2, join_style="mitre", mitre_limit=2.0).buffer(
-        check_w / 2, join_style="mitre", mitre_limit=2.0
-    )
-    closed = g.buffer(check_g / 2, join_style="mitre", mitre_limit=2.0).buffer(
-        -check_g / 2, join_style="mitre", mitre_limit=2.0
-    )
-    if float(g.difference(opened).area) > 0.02 or float(closed.difference(g).area) > 0.02:
-        g2 = _morph_pass(g, eff_trace, eff_gap)
-        if not g2.is_empty:
-            if isinstance(g2, MultiPolygon):
-                g2 = max(g2.geoms, key=lambda p: p.area)
-            g = g2
-            report["second_pass"] = True
+    if not preserve_corners:
+        check_w = max(0.0, min_trace - 1e-4)
+        check_g = max(0.0, min_gap - 1e-4)
+        opened = g.buffer(-check_w / 2, join_style="mitre", mitre_limit=2.0).buffer(
+            check_w / 2, join_style="mitre", mitre_limit=2.0
+        )
+        closed = g.buffer(check_g / 2, join_style="mitre", mitre_limit=2.0).buffer(
+            -check_g / 2, join_style="mitre", mitre_limit=2.0
+        )
+        if float(g.difference(opened).area) > 0.02 or float(closed.difference(g).area) > 0.02:
+            g2 = _morph_pass(g, eff_trace, eff_gap)
+            if not g2.is_empty:
+                if isinstance(g2, MultiPolygon):
+                    g2 = max(g2.geoms, key=lambda p: p.area)
+                g = g2
+                report["second_pass"] = True
     g = unary_union(g)
     fidelity = polygon_fidelity(geom, g)
     report["vertices_after"] = _vertex_count(g)

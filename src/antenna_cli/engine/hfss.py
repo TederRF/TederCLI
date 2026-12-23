@@ -163,7 +163,17 @@ def _sheet(
         rcoords = _dedup_ring(list(ring.coords)[:-1])
         if len(rcoords) < 3:
             continue
-        hp = [[float(x), float(y), _mm_expr(z)] for x, y in rcoords]
+        if expr:
+            hp = [
+                [
+                    _mm_expr(point_expr(x, y, *expr)[0]),
+                    _mm_expr(point_expr(x, y, *expr)[1]),
+                    _mm_expr(z),
+                ]
+                for x, y in rcoords
+            ]
+        else:
+            hp = [[float(x), float(y), _mm_expr(z)] for x, y in rcoords]
         try:
             h = modeler.create_polyline(
                 hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
@@ -974,21 +984,52 @@ def result_from_json(d: dict[str, Any]) -> SolveResult:
     )
 
 
-CACHE_VERSION = 2  # bump when the solver setup changes so old cached results are not reused
+CACHE_VERSION = 3  # bumped: RAM plan, tasks, and solver mode affect solved output
 CACHE_DIR_NAME = ".solve_cache"
 
 
-def cache_key(design: Design, profile: SolverProfile, *, fine: bool, farfield: bool) -> str:
+def ram_plan(
+    estimated_tets: int, *, ram_limit_gb: float = 12.0, tasks: int = 1
+) -> dict[str, Any]:
+    """Choose a RAM-safe solver configuration for <=16 GB Windows workstations."""
+    safe_tasks = 1 if estimated_tets >= 60_000 else max(1, int(tasks))
+    solver = "iterative" if estimated_tets >= 120_000 else "direct"
+    max_passes = 8 if estimated_tets >= 120_000 else 10
+    max_delta_s = 0.03 if estimated_tets >= 80_000 else 0.02
+    return {
+        "ram_limit_gb": float(ram_limit_gb),
+        "tasks": safe_tasks,
+        "solver": solver,
+        "max_passes": max_passes,
+        "max_delta_s": max_delta_s,
+    }
+
+
+def cache_key(
+    design: Design,
+    profile: SolverProfile,
+    *,
+    fine: bool,
+    farfield: bool,
+    solver_plan: dict[str, Any] | None = None,
+) -> str:
     """Stable hash of everything that changes the solved answer."""
     blob = json.dumps(
         {
             "v": CACHE_VERSION,
             "design": json.loads(design.model_dump_json()),
-            "profile": [profile.name, profile.version, profile.student_version, profile.core_count],
+            "profile": [
+                profile.name,
+                profile.version,
+                profile.student_version,
+                profile.core_count,
+                profile.tasks,
+            ],
             "fine": fine,
             "farfield": farfield,
             "sweep_points": SWEEP_POINTS,
             "mesh": FINE if fine else COARSE,
+            "solver_plan": solver_plan or {},
         },
         sort_keys=True,
         default=str,

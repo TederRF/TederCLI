@@ -59,6 +59,32 @@ class MeshEstimate:
         }
 
 
+def _geometry_complexity(design: Design) -> tuple[int, int]:
+    """Return `(total_vertices, total_holes)` across copper layers."""
+    verts = 0
+    holes = 0
+    for layer in ("top", "bottom"):
+        g = from_models(design.layers.get(layer, []))
+        polys = list(getattr(g, "geoms", [g])) if not g.is_empty else []
+        for p in polys:
+            if hasattr(p, "exterior"):
+                verts += len(p.exterior.coords)
+                for r in p.interiors:
+                    verts += len(r.coords)
+                    holes += 1
+    return verts, holes
+
+
+def estimate_ram_gb(design: Design, est: MeshEstimate, *, tasks: int = 1) -> float:
+    """Conservative peak host-RAM estimate (GB) accounting for mesh, vertices, and holes."""
+    verts, holes = _geometry_complexity(design)
+    # Anchored on measured runs: ~22.5k tets -> ~1.6 GB, ~172k tets / 374 holes -> ~15.1 GB sweep.
+    base_gb = 0.8 + (est.volume_elements / 120_000.0) * 3.8
+    hole_gb = holes * 0.008 + verts * 0.00012
+    task_mult = 1.0 + 0.55 * max(0, int(tasks) - 1)
+    return round((base_gb + hole_gb) * task_mult, 2)
+
+
 def _perimeter(design: Design) -> float:
     total = 0.0
     for layer in ("top", "bottom"):
@@ -94,6 +120,12 @@ def estimate_mesh(
         max_surface=profile.max_surface_elements,
         air_margin_mm=margin,
     )
+    verts, holes = _geometry_complexity(design)
+    if holes >= 100 or verts >= 4000:
+        est.warnings.append(
+            f"complex copper geometry ({verts} vertices, {holes} holes); "
+            f"estimated peak RAM ~{estimate_ram_gb(design, est, tasks=profile.tasks):.1f} GB"
+        )
     if est.within_budget and (
         n_vol > profile.warn_fraction * profile.max_volume_elements
         or n_surf > profile.warn_fraction * profile.max_surface_elements

@@ -136,6 +136,16 @@ def _preprocess(im: Image.Image, input_size: int) -> np.ndarray:
     return np.transpose(arr, (2, 0, 1))[None, ...]
 
 
+_SESSION_CACHE: dict[tuple[str, int], tuple[Any, str]] = {}
+_SALIENCY_CACHE: dict[tuple[str, str], tuple[np.ndarray, int, int, int, int]] = {}
+
+
+def clear_caches() -> None:
+    """Clear in-memory ONNX session and saliency caches."""
+    _SESSION_CACHE.clear()
+    _SALIENCY_CACHE.clear()
+
+
 def segment_mask(
     image_path: Path,
     *,
@@ -181,22 +191,35 @@ def segment_mask(
 
     meta = MODELS.get(model_name, {"input_size": 320})
     in_size = int(meta["input_size"])
-    with Image.open(image_path) as im:
-        im.load()
-        orig_w, orig_h = im.size
-        scale_f = max(64, max_side) / max(orig_w, orig_h)
-        work_w = max(1, round(orig_w * scale_f)) if scale_f < 1 else orig_w
-        work_h = max(1, round(orig_h * scale_f)) if scale_f < 1 else orig_h
-        tensor = _preprocess(im, in_size)
+    mtime_ns = resolved.stat().st_mtime_ns
+    sess_key = (str(resolved), mtime_ns)
+    if sess_key in _SESSION_CACHE:
+        sess, model_sha = _SESSION_CACHE[sess_key]
+    else:
+        sess = ort.InferenceSession(str(resolved), providers=["CPUExecutionProvider"])
+        model_sha = sha256_file(resolved)
+        _SESSION_CACHE[sess_key] = (sess, model_sha)
 
-    sess = ort.InferenceSession(str(resolved), providers=["CPUExecutionProvider"])
-    input_name = sess.get_inputs()[0].name
-    outputs = sess.run(None, {input_name: tensor})
-    pred = np.squeeze(np.asarray(outputs[0], dtype=np.float32))
-    if pred.ndim > 2:
-        pred = pred[0]
-    pmin, pmax = float(pred.min()), float(pred.max())
-    norm = (pred - pmin) / (pmax - pmin + 1e-8)
+    img_sha = sha256_file(image_path)
+    sal_key = (img_sha, model_sha)
+    if sal_key in _SALIENCY_CACHE:
+        norm, orig_w, orig_h, work_w, work_h = _SALIENCY_CACHE[sal_key]
+    else:
+        with Image.open(image_path) as im:
+            im.load()
+            orig_w, orig_h = im.size
+            scale_f = max(64, max_side) / max(orig_w, orig_h)
+            work_w = max(1, round(orig_w * scale_f)) if scale_f < 1 else orig_w
+            work_h = max(1, round(orig_h * scale_f)) if scale_f < 1 else orig_h
+            tensor = _preprocess(im, in_size)
+        input_name = sess.get_inputs()[0].name
+        outputs = sess.run(None, {input_name: tensor})
+        pred = np.squeeze(np.asarray(outputs[0], dtype=np.float32))
+        if pred.ndim > 2:
+            pred = pred[0]
+        pmin, pmax = float(pred.min()), float(pred.max())
+        norm = (pred - pmin) / (pmax - pmin + 1e-8)
+        _SALIENCY_CACHE[sal_key] = (norm, orig_w, orig_h, work_w, work_h)
     sal_im = Image.fromarray((norm * 255.0).astype(np.uint8), mode="L").resize(
         (work_w, work_h), Image.Resampling.BILINEAR
     )
@@ -208,7 +231,7 @@ def segment_mask(
         "mask_source": "onnx",
         "model": model_name,
         "model_path": str(resolved),
-        "model_sha256": sha256_file(resolved),
+        "model_sha256": model_sha,
         "input_size": in_size,
         "threshold": float(threshold),
         "provider": "CPUExecutionProvider",

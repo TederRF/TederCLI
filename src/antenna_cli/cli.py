@@ -426,8 +426,31 @@ def image() -> None:
 @click.option("--keep", type=click.Choice(["largest", "all"]), default="largest")
 @click.option("--invert", is_flag=True, help="invert foreground/background mask")
 @click.option("--threshold", type=int, default=None, help="manual grayscale threshold (0-255)")
+@click.option(
+    "--threshold-mode",
+    type=click.Choice(["otsu", "manual", "adaptive"]),
+    default="otsu",
+    show_default=True,
+    help="use adaptive local threshold for uneven paper/shadow lighting",
+)
+@click.option("--adaptive-block", type=int, default=31, show_default=True)
+@click.option("--adaptive-offset", type=float, default=8.0, show_default=True)
+@click.option("--crop", type=str, default=None, help="crop box x0,y0,x1,y1 in pixels")
+@click.option(
+    "--drop-islands",
+    type=str,
+    default=None,
+    help="comma-separated component IDs to drop before bridging (e.g. 1,2)",
+)
+@click.option("--grid", type=str, default=None, help="snap pixel antenna to RxC grid (e.g. 12x12)")
+@click.option("--manhattan", is_flag=True, help="emit exact axis-aligned rectangles (no bevels)")
+@click.option(
+    "--preserve-corners",
+    is_flag=True,
+    help="skip destructive open/close smoothing (collapse collinear points only)",
+)
 @click.option("--bg", type=click.Choice(["auto", "light", "dark"]), default="auto")
-@click.option("--backend", type=click.Choice(["auto", "otsu", "vtracer", "onnx"]), default="auto")
+@click.option("--backend", type=click.Choice(["auto", "otsu", "onnx"]), default="auto")
 @click.option("--model", "model_name", default="u2netp", show_default=True, help="ONNX model id")
 @click.option(
     "--model-path",
@@ -457,6 +480,14 @@ def image_trace(
     keep: str,
     invert: bool,
     threshold: int | None,
+    threshold_mode: str,
+    adaptive_block: int,
+    adaptive_offset: float,
+    crop: str | None,
+    drop_islands: str | None,
+    grid: str | None,
+    manhattan: bool,
+    preserve_corners: bool,
     bg: str,
     backend: str,
     model_name: str,
@@ -468,6 +499,21 @@ def image_trace(
     out: Path | None,
 ) -> None:
     """Trace a silhouette or logo into a clean outline."""
+    crop_box: tuple[int, int, int, int] | None = None
+    if crop:
+        parts = [int(p.strip()) for p in crop.split(",") if p.strip()]
+        if len(parts) != 4:
+            raise invalid("--crop must be x0,y0,x1,y1 in pixels", "BAD_CROP")
+        crop_box = (parts[0], parts[1], parts[2], parts[3])
+    dropped: tuple[int, ...] = ()
+    if drop_islands:
+        dropped = tuple(int(p.strip()) for p in drop_islands.split(",") if p.strip())
+    grid_sz: tuple[int, int] | None = None
+    if grid:
+        gp = [int(p.strip()) for p in grid.lower().split("x") if p.strip()]
+        if len(gp) != 2:
+            raise invalid("--grid must be ROWSxCOLS (e.g. 12x12)", "BAD_GRID")
+        grid_sz = (gp[0], gp[1])
     interactive = not bool(ctx.obj.get("json")) and sys.stdin.isatty()
     confirm_fn = (
         (lambda msg: bool(ctx.obj.get("yes")) or click.confirm(msg, default=False))
@@ -484,12 +530,20 @@ def image_trace(
             keep=keep,
             invert=invert,
             threshold=threshold,
+            threshold_mode=threshold_mode,
+            adaptive_block_px=adaptive_block,
+            adaptive_offset=adaptive_offset,
             bg=bg,
             backend=backend,
             model_name=model_name,
             model_path=model_path,
             allow_download=download_model or bool(ctx.obj.get("yes")),
             confirm_download=confirm_fn,
+            crop_xyxy_px=crop_box,
+            drop_components=dropped,
+            grid_size=grid_sz,
+            manhattan=manhattan,
+            preserve_corners=preserve_corners,
             fab_margin_mm=fab_margin_mm,
             keep_islands=keep_islands,
             min_iou=min_iou,
