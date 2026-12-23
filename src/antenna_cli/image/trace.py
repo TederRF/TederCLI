@@ -214,8 +214,8 @@ def _mask_to_grid_rects(
     rects: list[Polygon] = []
     for r in range(gh):
         row = work[r]
-        y0 = float(gh - 1 - r)
-        y1 = float(gh - r)
+        ry0 = float(gh - 1 - r)
+        ry1 = float(gh - r)
         c = 0
         while c < gw:
             if not row[c]:
@@ -224,7 +224,7 @@ def _mask_to_grid_rects(
             start = c
             while c < gw and row[c]:
                 c += 1
-            rects.append(box(float(start), y0, float(c), y1))
+            rects.append(box(float(start), ry0, float(c), ry1))
     if not rects:
         return []
     merged = unary_union(rects).buffer(0)

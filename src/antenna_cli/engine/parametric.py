@@ -54,7 +54,7 @@ def apply_variables(design: Design, values: dict[str, float]) -> Design:
             w, h = design.board_mm
             board = rect(0.0, 0.0, w, h)
             origin = (float(design.port.x_mm), 0.0)
-            scaled_layers = {}
+            scaled_layers: dict[str, list[Any]] = {}
             for name, polys in design.layers.items():
                 if not polys:
                     scaled_layers[name] = []

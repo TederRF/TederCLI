@@ -362,7 +362,7 @@ class HfssSolver:
             from ..geometry import to_models as _to_models
 
             clip = _rect(px, -1.0, w + 1.0, hb + 1.0)
-            clipped_layers = {}
+            clipped_layers: dict[str, list[Any]] = {}
             for lname, lpolys in design.layers.items():
                 if not lpolys:
                     clipped_layers[lname] = []
