@@ -4,18 +4,27 @@ hide:
 ---
 
 <div class="teder-hero" markdown>
-# TederCLI (`antenna-cli`)
+# TederCLI
 
-Evidence-first antenna design, validation, and automation harness for **Ansys HFSS** — shared across a CLI (`antenna`), desktop GUI (`antenna-gui`), and MCP server (`antenna mcp`).
+From **spec or image** to verified **Ansys HFSS** antenna — shared across a CLI (`tedercli` / `antenna`), desktop GUI (`antenna-gui`), and MCP server (`tedercli mcp`).
 
-[Get started](tutorials/patch.md){ .md-button .md-button--primary }
+[Install via pip](#quickstart){ .md-button .md-button--primary }
+[Image to antenna (Beta)](tutorials/image.md){ .md-button }
 [CLI reference](reference/cli.md){ .md-button }
-[Change status](change-status.md){ .md-button }
 </div>
 
-> **Status:** Supervised engineering prototype (`0.1.0`). Seven planar PCB families have passing real-HFSS 2024 R1 goldens. Newer schema v2 capabilities remain under acceptance testing; see [Change status](change-status.md) for the exact record.
+> **Status:** `tedercli 0.1.1` on [PyPI](https://pypi.org/project/tedercli/). Seven planar PCB families have passing real-HFSS 2024 R1 goldens. `image-radiator` is flagged **`experimental`** until a real-HFSS golden passes. See [Change status](change-status.md) for the exact record.
 >
-> **Naming:** Repository **TederCLI** · Python package **`antenna-cli`** · CLI command **`antenna`** · Desktop GUI **`antenna-gui`** ("Antenna Studio").
+> **Naming:** Repository **TederCLI** · PyPI package **`tedercli`** · CLI **`tedercli`** (alias `antenna`) · Desktop GUI **`antenna-gui`** ("Antenna Studio") · Python import **`antenna_cli`**.
+
+## Bring Your Image → Patch Antenna (Beta)
+
+| Original Image | DRC-Clean Copper Patch (2.45 GHz, FR-4) |
+| :---: | :---: |
+| ![Original wolf head silhouette](assets/wolf-input.png){ width="220" } | ![Wolf head microstrip patch antenna layout](assets/wolf-patch.png){ width="320" } |
+| `517 × 562` PNG | **`IoU = 0.9923`** · **`38 / 38` holes** · **`0` DRC violations** · `42.1 × 53.5 mm` |
+
+> **Honest status:** This wolf layout is a **pre-solve geometry demo (beta)** — DRC clean and ready for HFSS, but resonance tuning to `2.45 GHz` requires a full HFSS solve (no S11/gain claim is made before solving).
 
 ## Why TederCLI
 
@@ -48,33 +57,41 @@ Compare simulated Touchstone curves directly against measured VNA `.s1p` files w
 
 ## Quickstart
 
-=== "Install from source"
+=== "Windows (PowerShell)"
 
     ```powershell
-    git clone https://github.com/TederRF/TederCLI.git
-    cd TederCLI
-    python -m pip install -e ".[hfss,fab,plot,mcp,optimize]"
-    antenna doctor --json
+    pip install "tedercli[all]"
+    tedercli --json doctor
+    ```
+
+=== "macOS & Linux"
+
+    ```bash
+    pip install "tedercli[fab,plot,mcp,optimize,image-seg]"
+    tedercli --json doctor
     ```
 
 === "First project"
 
-    ```powershell
-    mkdir patch-demo; cd patch-demo
-    antenna init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
-    antenna run --dry-run          # design, DRC and mesh estimate only
-    antenna run                    # tune and verify in HFSS
-    antenna runs list              # copy the <run-id>
-    antenna validate --run <run-id>
-    antenna report <run-id> --out report.md
+    ```bash
+    tedercli demo --out ./my-demo
+    tedercli design validate ./my-demo/design.json
+
+    # Full HFSS workflow (licensed Windows)
+    mkdir patch-demo && cd patch-demo
+    tedercli init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
+    tedercli run --dry-run
+    tedercli run
+    tedercli validate --run <run-id>
+    tedercli report <run-id> --out report.md
     ```
 
 === "Verify & compare"
 
-    ```powershell
-    antenna manifest <run-id>
-    antenna compare --run-a <id-a> --run-b <id-b>
-    antenna compare --run <run-id> --measured board.s1p
+    ```bash
+    tedercli manifest <run-id>
+    tedercli compare --run-a <id-a> --run-b <id-b>
+    tedercli compare --run <run-id> --measured board.s1p
     ```
 
 ## Family Validation Status
@@ -88,6 +105,7 @@ Compare simulated Touchstone curves directly against measured VNA `.s1p` files w
 | `dipole-printed` | <span class="teder-badge teder-badge--ok">Golden pass</span> | 2.436 | -21.44 | 420 |
 | `image-slot` | <span class="teder-badge teder-badge--ok">Golden pass</span> | 2.478 | -12.29 | 56 |
 | `image-ground-cut` | <span class="teder-badge teder-badge--ok">Golden pass</span> | 2.471 | -19.19 | 49 |
+| `image-radiator` | <span class="teder-badge teder-badge--pending">Experimental</span> | — | — | — |
 | `slot-switched` | <span class="teder-badge teder-badge--pending">Pending golden</span> | — | — | — |
 | `mimo-patch-2` | <span class="teder-badge teder-badge--pending">Pending golden</span> | — | — | — |
 
