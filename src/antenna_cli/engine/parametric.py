@@ -20,7 +20,7 @@ VARIABLES = (SCALE, ER, TAND, H)
 
 def scale_expr(value: float, origin: float, variable: str = SCALE, fmt: str = ".6f") -> str:
     """`value` scaled about `origin`: (value-origin)*variable+origin."""
-    return f"({value:{fmt}}{origin:+{fmt}})*{variable}{origin:+{fmt}}"
+    return f"({value - origin:{fmt}})*{variable}+{origin:{fmt}}"
 
 
 def point_expr(x: float, y: float, cx: float, cy: float) -> tuple[str, str]:
@@ -42,8 +42,24 @@ def apply_variables(design: Design, values: dict[str, float]) -> Design:
     if unknown:
         raise ValueError(f"unknown HFSS variables {sorted(unknown)}; known {list(VARIABLES)}")
     params = dict(design.params)
+    layers = design.layers
     if SCALE in values:
-        params["scale"] = float(values[SCALE])
+        factor = float(values[SCALE])
+        params["scale"] = factor
+        if abs(factor - 1.0) > 1e-9:
+            from shapely.affinity import scale as shp_scale
+
+            from ..geometry import from_models, to_models
+
+            origin = (float(design.port.x_mm), 0.0)
+            scaled_layers = {}
+            for name, polys in design.layers.items():
+                if not polys:
+                    scaled_layers[name] = []
+                    continue
+                geom = shp_scale(from_models(polys), xfact=factor, yfact=factor, origin=origin)
+                scaled_layers[name] = to_models(geom)
+            layers = scaled_layers
     sub = design.substrate.model_copy(
         update={
             k: float(values[name])
@@ -51,7 +67,7 @@ def apply_variables(design: Design, values: dict[str, float]) -> Design:
             if name in values
         }
     )
-    return design.model_copy(update={"params": params, "substrate": sub})
+    return design.model_copy(update={"params": params, "substrate": sub, "layers": layers})
 
 
 def parse_sweep(spec: str) -> tuple[str, list[float]]:

@@ -101,11 +101,15 @@ def test_symmetry_boundary_matches_full_model(tmp_path, clean_machine):
 def test_alternate_boundaries_are_close_to_radiation(tmp_path, clean_machine, boundary):
     """C4-T2: PML and FE-BI keep the resonance within 0.5 % of the radiation boundary."""
     base = _design()
+    rad = HfssSolver(ANS_YS).run(
+        base, tmp_path / "rad", farfield=False, fine=False, log=lambda _m: None
+    )
+    rad_m = compute_metrics(rad.freq_ghz, rad.s11, base.spec, engine="hfss")
     other = base.model_copy(update={"boundary": BoundaryRecipe(type=boundary)})
     run_dir = tmp_path / boundary
     result = HfssSolver(ANS_YS).run(other, run_dir, farfield=False, fine=False, log=lambda _m: None)
     metrics = compute_metrics(result.freq_ghz, result.s11, other.spec, engine="hfss")
-    assert abs(metrics.f0_ghz - 2.471) / 2.471 * 100 <= 0.5
+    assert abs(metrics.f0_ghz - rad_m.f0_ghz) / rad_m.f0_ghz * 100 <= 0.5
 
 
 def test_sweep_scale_moves_resonance(tmp_path, clean_machine):

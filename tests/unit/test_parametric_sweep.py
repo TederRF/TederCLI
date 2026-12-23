@@ -16,10 +16,10 @@ def design():
 
 
 def test_scale_expressions_are_identity_at_one():
-    assert p.scale_expr(10.0, 2.0) == "(10.000000+2.000000)*acli_scale+2.000000"
+    assert p.scale_expr(10.0, 2.0) == "(8.000000)*acli_scale+2.000000"
     assert p.point_expr(10.0, 5.0, 0.0, 0.0) == (
-        "(10.000000+0.000000)*acli_scale+0.000000",
-        "(5.000000+0.000000)*acli_scale+0.000000",
+        "(10.000000)*acli_scale+0.000000",
+        "(5.000000)*acli_scale+0.000000",
     )
 
 

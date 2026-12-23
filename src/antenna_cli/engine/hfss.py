@@ -390,9 +390,9 @@ class HfssSolver:
                     sheet.name,
                     name=f"RLC_{el.name}",
                     rlc_type=el.connection.capitalize(),
-                    resistance=el.r_ohm or None,
-                    inductance=(el.l_nh * 1e-9) if el.l_nh else None,
-                    capacitance=(el.c_pf * 1e-12) if el.c_pf else None,
+                    resistance=f"{el.r_ohm}ohm" if el.r_ohm else None,
+                    inductance=f"{el.l_nh}nH" if el.l_nh else None,
+                    capacitance=f"{el.c_pf}pF" if el.c_pf else None,
                 )
         for port_def in design.all_ports():
             if port_def is primary:
@@ -793,6 +793,10 @@ class HfssSolver:
             if farfield:
                 gain, eff, ff = self.farfield(hfss, log, run_dir=run_dir)
                 ar = self.axial_ratio(hfss, log)
+                if ff is not None:
+                    (run_dir / "farfield.json").write_text(
+                        json.dumps(ff, indent=2, default=str), encoding="utf-8"
+                    )
             notes = [f"native touchstone: {native}"] if native else []
             summary = (ff or {}).get("summary", {})
             log(f"solved: {freq.size} points, mesh={mesh}, deltaS={delta}")
