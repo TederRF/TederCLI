@@ -44,8 +44,10 @@ class SwitchedSlot(MicrostripSlot):
             from ..errors import invalid
 
             raise invalid(f"unknown switch state {state!r}; use on or off", "UNKNOWN_STATE")
-        ys = float(p["stub_mm"])
-        gap_y = ys * 1.5
+        from .base import FEED_MIN_LENGTH_MM
+
+        lf = max(FEED_MIN_LENGTH_MM, 3.0 * wf)
+        gap_y = lf * 0.5
         gap = rect(
             base.port.x_mm - wf / 2 - SWITCH_OVERLAP_MM,
             gap_y - SWITCH_GAP_MM / 2,
