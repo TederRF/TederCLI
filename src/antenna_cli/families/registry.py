@@ -46,6 +46,15 @@ def families() -> dict[str, Family]:
             inst = cls()
             if not isinstance(inst, Family):
                 raise TypeError(f"{ep.value} is not a Family")
+            api_ver = getattr(cls, "api_version", None)
+            if api_ver is not None:
+                from ..sdk import API_VERSION
+
+                if int(api_ver) != int(API_VERSION):
+                    raise ValueError(
+                        f"INCOMPATIBLE_PLUGIN_API: {ep.name} targets API {api_ver}, "
+                        f"host supports API {API_VERSION}"
+                    )
             found[inst.id] = inst
         except Exception:  # a broken plugin must not break the CLI
             log.warning("could not load family plugin %s", ep.name, exc_info=True)

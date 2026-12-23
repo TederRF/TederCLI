@@ -1057,7 +1057,19 @@ def runs_export(store: Store, run_id: str, out: Path) -> dict[str, Any]:
     if not run_dir.is_dir():
         raise not_found(f"no run {run_id!r}", "RUN_NOT_FOUND")
     out.mkdir(parents=True, exist_ok=True)
-    names = set(manifest_mod.ARTIFACT_NAMES) | {"manifest.json", "manifest.input.json", "REPORT.md"}
+    names = set(manifest_mod.ARTIFACT_NAMES) | {
+        "manifest.json",
+        "manifest.input.json",
+        "REPORT.md",
+        "tolerance_yield.json",
+        "measured_comparison.json",
+    }
+    for extra in run_dir.iterdir():
+        if extra.is_file() and (
+            (extra.suffix.lower().startswith(".s") and extra.suffix.lower().endswith("p"))
+            or extra.name.startswith("plot_")
+        ):
+            names.add(extra.name)
     copied = []
     for name in sorted(names):
         src = run_dir / name
@@ -1221,6 +1233,7 @@ def create(
     family: str | None = None,
     max_iter: int = 8,
     wall_time_s: float = 3600.0,
+    farfield: bool = False,
     export: bool = False,
     progress: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
@@ -1240,6 +1253,7 @@ def create(
         engine=engine,
         max_iter=max_iter,
         wall_time_s=wall_time_s,
+        farfield=farfield,
         profile=resolve_profile(),
         progress=progress,
     )

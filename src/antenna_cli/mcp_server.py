@@ -261,7 +261,8 @@ def build_server(home: Path) -> Any:
                 args += [flag, val]
         if export_fab:
             args.append("--export-fab")
-        return _launch(store.home, args, Path(out_dir))
+        task_dir = tasks_root / f"create-{new_id()}"
+        return _launch(store.home, args, task_dir)
 
     def tune_start(
         design_path: str,
@@ -312,7 +313,9 @@ def build_server(home: Path) -> Any:
         return _launch(store.home, ["bench"], out)
 
     def yield_start(run_id: str, samples: int = 20, min_yield: float = 0.9) -> dict[str, Any]:
-        """Start a tolerance/yield study of a completed run in the background (er, h, tan d, etch). Poll task_status."""
+        """Start a tolerance/yield study of a completed run in the background (samples 1..50). Poll task_status."""
+        if not 1 <= samples <= 50:
+            raise invalid("samples must be between 1 and 50", "BUDGET_EXCEEDED")
         out = tasks_root / f"yield-{new_id()}"
         args = [
             "yield",

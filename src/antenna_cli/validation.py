@@ -436,6 +436,15 @@ def build_report(
             simulated=verdict.simulated, fine=fine, measured=measured, tolerance=tolerance
         ),
     ]
+    sq_pass = gates[2].status in ("pass", "warn")
+    if measured:
+        tier = "vna_measured"
+    elif verdict.simulated and metrics.engine == "hfss":
+        tier = "hfss_verified" if (fine and sq_pass) else "hfss_coarse"
+    elif verdict.simulated:
+        tier = "open_em"
+    else:
+        tier = "unverified"
     return ValidationReport(
         run_id=run_id,
         overall=_overall(gates),
@@ -443,6 +452,7 @@ def build_report(
         warnings=_warnings(gates),
         engine=metrics.engine,
         simulated=verdict.simulated,
+        evidence_tier=tier,  # type: ignore[arg-type]
     )
 
 
@@ -506,4 +516,5 @@ def design_report(design: Design, profile: SolverProfile) -> ValidationReport:
         warnings=[c.message for g in gates for c in g.checks if c.status == "warn" and c.message],
         engine="pre-solve",
         simulated=False,
+        evidence_tier="unverified",
     )

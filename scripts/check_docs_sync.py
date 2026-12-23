@@ -87,8 +87,10 @@ def main() -> int:
         if head not in cli_md:
             errors.append(f"docs/reference/cli.md: missing CLI command '{cmd}'")
 
-    # 5. Ensure optimize command is explicitly named in src/antenna_cli/cli.py.
+    # 5. Ensure tune and optimize commands are explicitly named and not shadowed in cli.py.
     cli_py = (ROOT / "src" / "antenna_cli" / "cli.py").read_text(encoding="utf-8")
+    if '@main.command("tune")' not in cli_py:
+        errors.append('src/antenna_cli/cli.py: tune must use @main.command("tune")')
     if '@main.command("optimize")' not in cli_py:
         errors.append('src/antenna_cli/cli.py: optimize_cmd must use @main.command("optimize")')
 

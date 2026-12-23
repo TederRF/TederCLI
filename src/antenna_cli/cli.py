@@ -757,7 +757,7 @@ def analyze_plot(ctx: click.Context, run_id: str, kind: str, fmt: str, out: Path
 
 
 # -- tuning and one-shot ----------------------------------------------------------------------------------------
-@main.command("optimize")
+@main.command("tune")
 @click.argument("design_path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
 @click.option("--max-iter", type=int, default=8, show_default=True)
 @click.option("--wall-time", type=float, default=3600.0, show_default=True, help="seconds")

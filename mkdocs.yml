@@ -4,6 +4,8 @@ site_url: https://tederrf.github.io/TederCLI/
 repo_url: https://github.com/TederRF/TederCLI
 repo_name: TederRF/TederCLI
 edit_uri: edit/main/docs/
+exclude_docs: |
+  internal-product-strategy-roadmap.md
 
 theme:
   name: material

@@ -29,7 +29,9 @@ def test_read_two_port_and_isolation(tmp_path):
     assert m["ports"][0]["return_loss_db"] == pytest.approx(-14.0, abs=0.1)
     assert m["ports"][0]["worst_return_loss_db"] == pytest.approx(-10.5, abs=0.1)
     assert m["ports"][1]["return_loss_db"] == pytest.approx(-14.0, abs=0.1)
-    assert m["ports"][1]["return_loss_db"] == pytest.approx(-14.0, abs=0.1)
+    assert 0.0 <= m["ecc_sparam_max"] <= 1.0
+    assert 0.0 <= m["diversity_gain_db_min"] <= 10.0
+    assert m["tarc_db_max"] < 0.0
 
 
 def test_round_trip_full_matrix(tmp_path):

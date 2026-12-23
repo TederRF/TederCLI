@@ -19,10 +19,12 @@ def _peak(values: FloatArr) -> tuple[float, int, int]:
     return float(values[idx]), int(idx[0]), int(idx[1])
 
 
-def hpbw_deg(angles_deg: FloatArr, cut_db: FloatArr) -> float | None:
-    """Half-power beamwidth of one cut, linearly interpolated, with wrap-around.
+def hpbw_deg(angles_deg: FloatArr, cut_db: FloatArr, *, periodic: bool = True) -> float | None:
+    """Half-power beamwidth of one cut, linearly interpolated.
 
-    `angles_deg` must be evenly spaced (1-D). The beam may straddle the 0/360 seam.
+    `angles_deg` must be evenly spaced (1-D). When `periodic=True` (e.g. phi 0..360),
+    the search wraps around the seam; when `periodic=False` (e.g. theta 0..180), it stops
+    at the boundaries instead of wrapping across zenith/nadir.
     """
     a = np.asarray(angles_deg, dtype=float)
     v = np.asarray(cut_db, dtype=float)
@@ -34,13 +36,18 @@ def hpbw_deg(angles_deg: FloatArr, cut_db: FloatArr) -> float | None:
     peak_idx = int(np.argmax(v))
     threshold = v[peak_idx] - 3.0103
     n = a.size
-    # Walk both ways from the peak on a periodic grid.
     left = right = 0.0
     for direction, sign in ((-1, -1.0), (1, 1.0)):
         prev_v = v[peak_idx]
         dist = 0.0
         for k in range(1, n):
-            j = (peak_idx + direction * k) % n
+            j_raw = peak_idx + direction * k
+            if periodic:
+                j = j_raw % n
+            elif not 0 <= j_raw < n:
+                break
+            else:
+                j = j_raw
             dist += step
             if v[j] <= threshold:
                 frac = (prev_v - threshold) / (prev_v - v[j]) if prev_v > v[j] else 0.0
@@ -88,8 +95,8 @@ def pattern_summary(
         "radiation_efficiency": float(np.clip(g_peak / d_peak, 0.0, 1.0)) if d_peak > 0 else None,
         "total_efficiency": float(np.clip(r_peak / d_peak, 0.0, 1.0)) if d_peak > 0 else None,
         "front_to_back_db": d_peak_db - back_db,
-        "hpbw_e_deg": hpbw_deg(theta, d_db[ip, :]),
-        "hpbw_h_deg": hpbw_deg(phi, d_db[:, it]),
+        "hpbw_e_deg": hpbw_deg(theta, d_db[ip, :], periodic=False),
+        "hpbw_h_deg": hpbw_deg(phi, d_db[:, it], periodic=True),
         "peak_theta_deg": float(theta[it]),
         "peak_phi_deg": float(phi[ip]),
     }

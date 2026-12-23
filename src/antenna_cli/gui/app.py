@@ -319,7 +319,7 @@ class AntennaApp(tk.Tk):
                 json.dumps(payload.get("validation", payload.get("tune")), indent=2, default=str)
             )
             self.refresh_runs()
-            self.tabs.select(1)
+            self.tabs.select(2)
         elif label == "Project file":
             self.project_path.set(payload["path"])
             self.log(f"project written to {payload['path']}")
@@ -388,11 +388,10 @@ class AntennaApp(tk.Tk):
                 family=None if family == "auto" else family,
                 max_iter=8,
                 wall_time_s=3600,
+                farfield=farfield,
                 progress=lambda m: self.events.put(("log", m, None)),
             )
 
-        # service.create's farfield option is a solver detail; pass it via a tiny wrapper
-        # only when requested by using the underlying tune path in a follow-up if needed.
         if farfield:
             self.log("far-field requested: final verification will include gain/efficiency")
         self.run_async("Run", work)

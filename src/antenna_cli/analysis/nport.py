@@ -115,4 +115,22 @@ def nport_metrics(
                 if i != j:
                     worst = max(worst, float(db[i, j, mask].max()))
         out["isolation_db"] = round(worst, 3)
+        if n == 2:
+            s11 = s[0, 0, mask]
+            s12 = s[0, 1, mask]
+            s21 = s[1, 0, mask]
+            s22 = s[1, 1, mask]
+            num = np.abs(np.conj(s11) * s12 + np.conj(s21) * s22) ** 2
+            den = (1.0 - np.abs(s11) ** 2 - np.abs(s21) ** 2) * (
+                1.0 - np.abs(s22) ** 2 - np.abs(s12) ** 2
+            )
+            valid = den > 1e-12
+            if valid.any():
+                ecc = np.clip(num[valid] / den[valid], 0.0, 1.0)
+                ecc_max = float(np.max(ecc))
+                out["ecc_sparam_max"] = round(ecc_max, 5)
+                out["diversity_gain_db_min"] = round(float(10.0 * np.sqrt(1.0 - ecc_max**2)), 3)
+            tarc = np.sqrt((np.abs(s11 + s12) ** 2 + np.abs(s21 + s22) ** 2) / 2.0)
+            tarc_db = 20.0 * np.log10(np.maximum(tarc, 1e-12))
+            out["tarc_db_max"] = round(float(np.max(tarc_db)), 3)
     return out

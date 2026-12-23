@@ -22,6 +22,7 @@ OPTIONAL = {
     "ezdxf": "fab (DXF export)",
     "matplotlib": "plot (PNG/SVG plots)",
     "mcp": "mcp (agent server)",
+    "optuna": "optimize (Optuna TPE backend)",
     "ansys.aedt.core": "hfss (PyAEDT)",
 }
 GRPC_PORT = 50051
