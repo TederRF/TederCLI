@@ -1,218 +1,225 @@
 # TederCLI
 
-**Evidence-first antenna design for Ansys HFSS, with a CLI and a desktop studio.**
+**Evidence-first antenna design, image-to-antenna synthesis, and Ansys HFSS validation — CLI, desktop GUI, and MCP server.**
 
+[![PyPI](https://img.shields.io/pypi/v/tedercli.svg)](https://pypi.org/project/tedercli/)
 [![CI](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml)
-[![Release](https://github.com/TederRF/TederCLI/actions/workflows/release.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/release.yml)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue.svg)](https://tederrf.github.io/TederCLI/)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue.svg)](pyproject.toml)
 
-> **Naming:** Repository **TederCLI** · Python package **`antenna-cli`** · CLI **`antenna`** · Desktop GUI **`antenna-gui`** ("Antenna Studio").
+> **Naming:** PyPI package **`tedercli`** · CLI commands **`tedercli`** (alias **`antenna`**) · Desktop GUI **`antenna-gui`** · Python import **`antenna_cli`**.
 
-TederCLI turns a requirement into a manufacturable planar antenna, runs it through HFSS,
-tunes it, and tells you exactly what the evidence supports. Every result carries an evidence
-level, a five-gate validation report and a tamper-evident run manifest. A design that did
-not converge is never reported as working. Every result comes from a real Ansys HFSS solve.
+TederCLI turns a specification or image (pixel grid, logo, SVG, or photo) into a DRC-checked planar antenna, runs it in **Ansys HFSS**, tunes it, and outputs a five-gate validation report and SHA-256 run manifest. A design that did not converge is never reported as working.
 
-> **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS and PyAEDT are separate,
-> user-licensed products and are not distributed with this project. See
-> [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+> **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS, and PyAEDT are separate user-licensed products and are not bundled with TederCLI. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-## Highlights
+---
 
-- **Desktop GUI and CLI.** `antenna-gui` / `antenna gui` for interactive design, projects,
-  run history, validation and reports; `antenna` for scripting and CI.
-- **Real HFSS only.** Every solve runs in Ansys HFSS. Full Ansys Electronics Desktop
-  2024 R1 or later and HFSS Student are auto-detected; `ANTENNA_AEDT_VERSION` picks a
-  release (see [Ansys compatibility](docs/ansys-compatibility.md)).
-- **Evidence, not just a pass/fail.** Input, pre-solve, solve-quality, result and robustness
-  gates; physics sanity checks; JSON Schema-versioned reports; SHA-256 artifact hashes.
-- **Fast iteration.** One AEDT desktop per tune session and a content-addressed solve cache.
-  Repeating an identical solve returns in about a second instead of re-running HFSS.
-- **Optimisation.** Two-knob `tune`, plus N-parameter `optimize` with a built-in
-  Nelder-Mead backend and optional Optuna TPE.
-- **Fabrication handoff.** Gerber, drill, DXF, BOM and fabrication notes, gated on a real
-  passing verdict.
-- **Extensible.** Knowledge base with citations, family plugins through a stable
-  `antenna_cli.sdk`, and an MCP server for agents.
+## Install on Any System (`pip`)
 
-## Quick start
+Requires **Python 3.12, 3.13, or 3.14**.
 
-### Install from source
-
+### Windows (PowerShell — required for real Ansys HFSS solves)
 ```powershell
-git clone https://github.com/TederRF/TederCLI.git
-cd TederCLI
-python -m pip install -e ".[hfss,fab,plot,mcp,optimize]"
-antenna doctor --json
+python -m pip install --upgrade pip
+pip install "tedercli[hfss,fab,plot,mcp,optimize,image-seg]"
+tedercli --json doctor
 ```
 
-### Desktop app
-
-Download `tedercli-windows-x64.zip` from the latest release, extract it and run
-`antenna-gui/antenna-gui.exe`. No Python is needed for design, projects,
-reports, cached solves or the MCP server. For real HFSS solves, set `ANTENNA_PYTHON` to a
-Python 3.12 that has `antenna-cli[hfss]` and Ansys installed.
-
-Build it yourself:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\build-standalone.ps1
+### macOS & Linux (design, image tracing, DRC, plots, Gerber/DXF, MCP)
+```bash
+python3 -m pip install --upgrade pip
+pip install "tedercli[fab,plot,mcp,optimize,image-seg]"
+tedercli --json doctor
 ```
 
-### First design
+*(Real 3D EM solves require native licensed Ansys HFSS on Windows. Pre-solve design, image-to-antenna tracing, DRC maps, fabrication export, and MCP inspection run on Windows, macOS, and Linux.)*
 
-```powershell
-mkdir patch-demo; cd patch-demo
-antenna init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
-antenna run --dry-run
-antenna run                      # design, tune and verify in HFSS on this machine
-antenna validate --run <run-id>
-antenna report <run-id> --out report.md
+### Optional Extras
+
+| Extra | Installs | Purpose |
+|---|---|---|
+| `tedercli` | Core dependencies only | CLI, DRC, image tracing (`otsu`, adaptive, Manhattan grid), GUI, validation |
+| `tedercli[image-seg]` | `onnxruntime` | Opt-in CPU segmentation (`u2netp`, ~4.7 MB) for messy photos |
+| `tedercli[image]` | `vtracer`, `pyclipr` | Optional vector/polygon-offset libraries |
+| `tedercli[hfss]` | `pyaedt`, `psutil` | Ansys HFSS solver integration (Windows) |
+| `tedercli[fab]` | `gerbonara`, `ezdxf` | Gerber, Excellon drill, and DXF export |
+| `tedercli[plot]` | `matplotlib` | S11, Smith chart, and 2D/3D pattern plots |
+| `tedercli[mcp]` | `mcp` | MCP server for AI assistants |
+| `tedercli[optimize]` | `optuna` | Optuna TPE optimizer backend |
+
+---
+
+## Quick Start
+
+### 1. Create a zero-license demo bundle
+```bash
+tedercli demo --out ./my-demo
+tedercli design validate ./my-demo/design.json
 ```
 
-## GUI
-
-`antenna-gui` has four tabs:
-
-| Tab | What it does |
-|---|---|
-| **Design & Tune** | Frequency, bandwidth, board size, substrate, family, engine, tolerance and far-field; recommend, preview and run/tune with live progress and cancel |
-| **Project** | Create or open `antenna.yaml`, then run the full design-to-report pipeline |
-| **Runs & Evidence** | Run history, five-gate validation, manifest integrity, Markdown reports, evidence export |
-| **Log** | Timestamped progress, cache hits, desktop reuse and errors |
-
-The GUI calls the same service layer as the CLI and never launches AEDT on the UI thread.
-See [docs/gui.md](docs/gui.md).
-
-## Project file
-
-`antenna init` writes the only file you need to commit:
-
-```yaml
-schema_version: "2"
-project: wifi_2450
-spec:
-  freq_ghz: 2.45
-  bandwidth_mhz: 100
-  size_mm: [50, 50]
-  substrate: fr4
-  s11_max_db: -10
-  f0_tol_pct: 1.0
-selection:
-  type: patch-rect
-  family: patch-rect
-solver:
-  engine: hfss
-  profile: auto
-  farfield: false
-optimization:
-  enabled: true
-  max_evaluations: 8
-validation:
-  convergence:
-    max_delta_s: 0.01
-artifacts:
-  directory: runs
+### 2. Design a standard antenna project
+```bash
+mkdir patch-demo && cd patch-demo
+tedercli init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
+tedercli run --dry-run
+tedercli run                      # builds, tunes, and solves in local Windows HFSS
+tedercli validate --run <run-id>
+tedercli report <run-id> --out report.md
 ```
 
-`antenna run` executes design -> tune -> validate -> report. `--dry-run` stops after design,
-DRC and mesh estimation. `antenna watch` re-runs DRC and the preview when the file changes
-and never solves unless `--solve` is given.
+### 3. Image-to-Antenna (`image-radiator`)
+```bash
+# Crisp pixelated / binary grid antenna (zero rounded corners)
+tedercli image trace pixel_patch.png --grid 12x12 --preserve-corners --keep all --bridge --fab-class lab --out outline.json
 
-## Validation and reproducibility
+# Clean logo or SVG (keeps interior cutouts and slots)
+tedercli image trace logo.png --backend otsu --fab-class standard --min-iou 0.90 --out outline.json
 
-Every run writes:
+# Messy photo with background/watermark (asks before downloading u2netp ~4.7 MB once)
+tedercli image model download u2netp
+tedercli image trace photo.jpg --backend onnx --role radiator --fab-class standard --out outline.json
 
-- `manifest.input.json` before the solve and `manifest.json` after it, with tool, solver,
-  profile, material, design hash, mesh, timing and artifact hashes.
-- `validation.json` with the five gates and an explicit evidence level.
-- `metrics.json`, `verdict.json`, `s11.csv`, `results.s1p`, `hfss_native.s1p` and solver
-  diagnostics.
-
-```powershell
-antenna validate --run <run-id>      # gates and evidence level
-antenna manifest <run-id>            # recompute artifact hashes
-antenna compare --run-a A --run-b B
-antenna compare --run A --measured board.s1p
+# Build, inspect DRC map, and solve
+tedercli design new --freq 2.45 --image outline.json --role radiator --family image-radiator --fab-class standard --out design.json
+tedercli design drc-map design.json
+tedercli sim submit design.json --farfield --wait
 ```
 
-`--json` output is versioned (`schema_version: "2"`) and includes `request_id` and
-`duration_ms`. Exit codes are stable; see [docs/exit-codes.md](docs/exit-codes.md).
+---
 
-## Validated families
+## Connect to AI Assistants (MCP Onboarding)
 
-The catalogue is explicit about evidence:
+TederCLI includes a built-in **MCP server** (`tedercli mcp`) that exposes structured, schema-validated antenna design, DRC, image tracing, and HFSS job tools — with **zero raw PyAEDT scripts** exposed to the AI agent.
 
-| Family | f0 (target 2.45 GHz) | S11 at f0 | -10 dB bandwidth | Final delta-S |
-|---|---|---|---|---|
-| `patch-rect` | 2.471 GHz | -30.2 dB | 63 MHz | 0.0080 |
-| `patch-shorted` | 2.450 GHz | -16.8 dB | 42 MHz | 0.0092 |
-| `patch-u-slot` | 2.478 GHz | -31.3 dB | 56 MHz | 0.0058 |
-| `slot` | 2.450 GHz | -12.5 dB | 238 MHz | 0.0084 |
-| `dipole-printed` | 2.436 GHz | -21.4 dB | 420 MHz | 0.0057 |
-| `image-slot` | 2.478 GHz | -12.3 dB | 56 MHz | 0.0044 |
-| `image-ground-cut` | 2.471 GHz | -19.2 dB | 49 MHz | 0.0041 |
-
-Every family above is a real Ansys HFSS 2024 R1 golden on FR-4, tuned and then verified on
-the fine mesh (`tests/golden/families/`, replayed by `pytest --run-hfss`). Families that
-did not pass a golden were removed; see `CHANGELOG.md`.
-
-Goldens are in [tests/golden/families](tests/golden/families) and can be regenerated on a
-licensed Windows host:
-
-```powershell
-python scripts/run_family_goldens.py --only patch-rect
-pytest tests/integration/test_family_goldens.py --run-hfss
+Install MCP support first:
+```bash
+pip install "tedercli[mcp]"
 ```
 
-## Commands
+Find your full command path (use this if an app cannot find `tedercli` on `PATH`):
+- **Windows:** `where tedercli`
+- **macOS/Linux:** `which tedercli`
 
-| Area | Commands |
-|---|---|
-| Project | `init`, `run`, `watch` |
-| Design | `recommend`, `explain`, `synth`, `image trace`, `design new\|validate\|show` |
-| Simulation | `sim submit\|status\|logs\|cancel\|results`, `jobs list`, `tune`, `optimize`, `sweep`, `yield`, `bench`, `create` |
-| Evidence | `validate`, `manifest`, `compare`, `report`, `runs ...`, `analyze ...` |
-| Fabrication / I/O | `array build`, `import gerber`, `export model`, `export fab` |
-| Extensibility | `families list\|schema\|test`, `kb list\|show` |
-| Interfaces | `gui`, `mcp`, `schema`, `doctor`, `hfss sessions\|cleanup` |
+### Google Antigravity
+1. Open **Settings → MCP Servers → Add / Edit config** (`mcp_config.json`).
+2. Add:
+   ```json
+   {
+     "mcpServers": {
+       "tedercli": {
+         "command": "tedercli",
+         "args": ["mcp"]
+       }
+     }
+   }
+   ```
+3. Restart / reload Antigravity. Confirm tools like `doctor`, `image_trace`, `design_new`, and `design_drc_map` appear.
+- **Remove:** Delete the `"tedercli"` block from `mcp_config.json` and reload.
 
-Full reference: [docs/reference/cli.md](docs/reference/cli.md).
+### Claude Code
+```bash
+# Add
+claude mcp add tedercli -- tedercli mcp
+
+# Verify
+claude mcp list
+
+# Remove
+claude mcp remove tedercli
+```
+
+### Claude Desktop
+1. Open the config file:
+   - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+   - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+2. Add the same `"tedercli"` block under `"mcpServers"`:
+   ```json
+   {
+     "mcpServers": {
+       "tedercli": {
+         "command": "tedercli",
+         "args": ["mcp"]
+       }
+     }
+   }
+   ```
+3. Restart Claude Desktop.
+- **Remove:** Delete the `"tedercli"` block and restart Claude Desktop.
+
+### VS Code / OpenCode / ChatGPT-Compatible MCP Clients
+- **VS Code (`.vscode/mcp.json`):**
+  ```json
+  {
+    "servers": {
+      "tedercli": {
+        "command": "tedercli",
+        "args": ["mcp"]
+      }
+    }
+  }
+  ```
+- **OpenCode (`opencode.json`):**
+  ```json
+  {
+    "mcp": {
+      "tedercli": {
+        "type": "local",
+        "command": ["tedercli", "mcp"],
+        "enabled": true
+      }
+    }
+  }
+  ```
+- **ChatGPT / Remote MCP Clients:** Run TederCLI locally on your machine with an MCP-compatible host/connector pointing to `tedercli mcp`. (Never expose an unauthenticated HFSS server directly to the public internet.)
+- **Remove:** Delete the `"tedercli"` entry from your client config file.
+
+---
+
+## Clean Uninstall
+
+```bash
+pip uninstall tedercli
+# Optional: remove cached ONNX segmentation model (~4.7 MB)
+# Windows PowerShell: Remove-Item -Recurse -Force "$HOME\.tedercli"
+# macOS/Linux:        rm -rf ~/.tedercli
+```
+
+---
+
+## Key Features
+
+- **Real HFSS only:** Auto-detects licensed Ansys Electronics Desktop 2024 R1+ and HFSS Student on Windows (`ANTENNA_AEDT_VERSION` selects a specific version).
+- **Five-gate validation & provenance:** Input, pre-solve, solve-quality, result, and robustness gates with JSON Schema reports and SHA-256 artifact hashes.
+- **RAM-safe solver planning:** Estimates peak RAM from mesh elements, vertex count, and hole count, with `tasks=1` serial sweep planning and cache v3 invalidation.
+- **Desktop GUI (`antenna-gui`):** Design & Tune, Project, Runs & Evidence, and Log tabs — plus a Tkinter pre-trace crop/route editor (`EditRecipe` JSON).
+- **Fast iteration:** Warm AEDT desktop reuse per tune session and content-addressed solve cache.
+- **Fabrication handoff:** Gerber, drill, DXF, BOM, and fab notes gated on a passing verdict.
+
+## Documentation & Links
+
+- **Full Documentation:** https://tederrf.github.io/TederCLI/
+- **AI Integrations Guide:** https://tederrf.github.io/TederCLI/integrations/
+- **Researcher Guide:** https://tederrf.github.io/TederCLI/researcher-guide/
+- **Image-to-Antenna Tutorial:** [docs/tutorials/image.md](docs/tutorials/image.md)
+- **Ansys Compatibility:** [docs/ansys-compatibility.md](docs/ansys-compatibility.md)
+- **GUI Guide:** [docs/gui.md](docs/gui.md)
+- **PyPI:** https://pypi.org/project/tedercli/
+- **Issues:** https://github.com/TederRF/TederCLI/issues
+- **Security:** [SECURITY.md](SECURITY.md)
 
 ## Development
 
-```powershell
-python -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
+```bash
+git clone https://github.com/TederRF/TederCLI.git
+cd TederCLI
+python -m pip install -e ".[dev,fab,plot,mcp,optimize,docs]"
 ruff check .
 ruff format --check .
 mypy
-pytest --cov --cov-fail-under=65
+pytest -m "not hfss"
+python scripts/check_docs_sync.py
 ```
 
-Real-HFSS tests carry the `hfss` marker and are skipped unless `--run-hfss` is passed. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [docs/support-matrix.md](docs/support-matrix.md).
-
-## Documentation
-
-- [GitHub Pages site](https://tederrf.github.io/TederCLI/)
-- [AI & IDE integrations (Antigravity, VS Code, OpenCode, Kiro)](docs/integrations.md)
-- [Tutorials](docs/tutorials/patch.md)
-- [Desktop GUI](docs/gui.md)
-- [Validation gates](docs/reference/validation.md)
-- [Family plugin SDK](docs/plugin-sdk.md)
-- [Troubleshooting](docs/troubleshooting.md)
-- [Performance](docs/performance.md)
-- [Support matrix](docs/support-matrix.md)
-- [Release checklist](docs/release-checklist.md)
-
-## Contributing
-
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and our
-[Code of Conduct](CODE_OF_CONDUCT.md). For security issues, follow
-[SECURITY.md](SECURITY.md) and do not open a public issue.
-
-## License
-
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Simulation evidence supports
-engineering review; it is not certification.
+Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
