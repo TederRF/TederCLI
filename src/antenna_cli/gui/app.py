@@ -54,6 +54,8 @@ class AntennaApp(tk.Tk):
         self.events: queue.Queue[tuple[str, Any, Any]] = queue.Queue()
         self.busy = False
         self.current_design: Path | None = None
+        self.image_path: Path | None = None
+        self.image_recipe: Any = None
         self._preview_image: ImageTk.PhotoImage | None = None
         self._build_style()
         self._build_ui()
@@ -381,9 +383,9 @@ class AntennaApp(tk.Tk):
         if not picked:
             return
         img_path = Path(picked)
-        recipe = open_pretrace_dialog(self.root, img_path)
+        recipe = open_pretrace_dialog(self, img_path)
         if recipe is not None:
-            self.image_path: Path | None = img_path
+            self.image_path = img_path
             self.image_recipe = recipe
             self.log(f"pre-trace recipe ready for {img_path.name} (route={recipe.route})")
 
@@ -395,13 +397,15 @@ class AntennaApp(tk.Tk):
         engine = str(self.vars["engine"].get())
         farfield = bool(self.vars["farfield"].get())
         out = self.work / f"run_{int(time.time())}"
-        selected_image = getattr(self, "image_path", None)
+        selected_image = self.image_path
+        selected_recipe = self.image_recipe
 
         def work() -> Any:
             return service.create(
                 self.store,
                 spec,
                 image=selected_image,
+                image_recipe=selected_recipe,
                 engine=engine,
                 out=out,
                 family=None if family == "auto" else family,

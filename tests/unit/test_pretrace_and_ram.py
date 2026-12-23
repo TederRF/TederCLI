@@ -188,3 +188,56 @@ def test_roast_fixes_json_hoist_experimental_drc_and_env_aliases(
     monkeypatch.setenv("ANTENNA_PROFILE", "ansys")
     monkeypatch.setenv("TEDERCLI_PROFILE", "student")
     assert profile.resolve_profile().name == "student"
+
+
+def test_service_create_applies_image_recipe(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from antenna_cli import service
+    from antenna_cli.store import Store
+
+    png = _make_grid_png(tmp_path / "grid.png")
+    recipe = EditRecipe(
+        route="grid",
+        grid_rows=12,
+        grid_cols=12,
+        keep="all",
+        drop_components=(1,),
+        preserve_corners=True,
+    )
+    called: dict[str, object] = {}
+
+    def fake_tune(
+        _store: object,
+        design: object,
+        **_kw: object,
+    ) -> object:
+        called["design"] = design
+
+        class _Dummy:
+            best_design = None
+            verdict = None
+            best_job_id = None
+            metrics = None
+
+            def to_dict(self) -> dict[str, object]:
+                return {
+                    "passed": False,
+                    "reason": "dummy",
+                    "iterations": 0,
+                    "history": [],
+                }
+
+        return _Dummy()
+
+    monkeypatch.setattr(service, "tune_loop", fake_tune)
+    spec = Spec(freq_ghz=2.45, substrate="fr4", fab_class=FabClass.LAB, size_mm=(80.0, 80.0))
+    service.create(
+        Store(tmp_path / "home"),
+        spec,
+        image=png,
+        image_recipe=recipe,
+        family="image-radiator",
+        out=tmp_path / "out",
+    )
+    assert "design" in called

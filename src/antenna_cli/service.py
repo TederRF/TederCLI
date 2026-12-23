@@ -1312,6 +1312,7 @@ def create(
     spec: dict[str, Any] | Spec,
     *,
     image: Path | None,
+    image_recipe: EditRecipe | None = None,
     engine: str = "hfss",
     out: Path,
     family: str | None = None,
@@ -1324,7 +1325,25 @@ def create(
     """Image (optional) + spec -> design -> tune -> report (-> fabrication files)."""
     started = time.time()
     s = _spec(spec)
-    outline = load_outline(image) if image else None
+    if image and image_recipe is not None and image.suffix.lower() != ".json":
+        r = image_recipe
+        grid_size = (r.grid_rows, r.grid_cols) if (r.grid_rows and r.grid_cols) else None
+        outline: BaseGeometry | None = trace(
+            image,
+            keep=r.keep,
+            invert=r.invert,
+            threshold=r.threshold,
+            threshold_mode=r.threshold_mode,
+            adaptive_block_px=r.adaptive_block_px,
+            adaptive_offset=r.adaptive_offset,
+            bg=r.bg,
+            crop_xyxy_px=r.crop_xyxy_px,
+            drop_components=r.drop_components,
+            grid_size=grid_size,
+            manhattan=(r.route == "grid"),
+        ).geometry
+    else:
+        outline = load_outline(image) if image else None
     bundle = design_mod.create_design(
         s, outline=outline, family_id=family, profile=resolve_profile()
     )
