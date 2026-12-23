@@ -14,7 +14,7 @@ keywords = ["antenna", "ansys", "hfss", "pyaedt", "rf", "cli", "mcp", "gui", "el
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Console",
-  "Intended Audience :: Science/Engineering",
+  "Intended Audience :: Science/Research",
   "License :: OSI Approved :: Apache Software License",
   "Operating System :: OS Independent",
   "Operating System :: Microsoft :: Windows",

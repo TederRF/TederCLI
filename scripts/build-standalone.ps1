@@ -34,7 +34,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "PyInstaller GUI failed with $LASTEXITCODE" }
     $exe = if ($OneFile) { "$OutDir\antenna.exe" } else { "$OutDir\antenna\antenna.exe" }
     & $exe --version
-    & $exe doctor --json | Out-Null
+    & $exe --json doctor | Out-Null
     Write-Host "Built $exe and the antenna-gui launcher"
 } finally {
     Pop-Location

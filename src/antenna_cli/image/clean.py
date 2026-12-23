@@ -8,7 +8,7 @@ from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import nearest_points, unary_union
 
-from ..errors import AntennaError, ExitCode, invalid
+from ..errors import AntennaError, ExitCode
 from ..schemas import FAB_RULES, FabClass
 
 

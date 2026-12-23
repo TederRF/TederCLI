@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import subprocess
@@ -45,8 +46,9 @@ from ..profile import SolverProfile, resolve_profile
 from ..schemas import Design
 from . import aedt_session as sess
 from .base import Cancelled, Engine, SolveResult
-from .parametric import ER, TAND, H, point_expr, variable_values
+from .parametric import H, point_expr, variable_values
 
+logger = logging.getLogger(__name__)
 DESIGN_NAME = "AntennaCLI"
 SETUP = "Setup1"
 SWEEP = "Sweep1"
@@ -178,7 +180,8 @@ def _sheet(
             h = modeler.create_polyline(
                 hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
             )
-        except Exception:
+        except Exception as exc:
+            logger.debug("skipping degenerate hole %s_hole%d: %s", name, k, exc)
             continue
         if h:
             holes.append(h)
