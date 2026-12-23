@@ -49,15 +49,19 @@ def apply_variables(design: Design, values: dict[str, float]) -> Design:
         if abs(factor - 1.0) > 1e-9:
             from shapely.affinity import scale as shp_scale
 
-            from ..geometry import from_models, to_models
+            from ..geometry import from_models, rect, to_models
 
+            w, h = design.board_mm
+            board = rect(0.0, 0.0, w, h)
             origin = (float(design.port.x_mm), 0.0)
             scaled_layers = {}
             for name, polys in design.layers.items():
                 if not polys:
                     scaled_layers[name] = []
                     continue
-                geom = shp_scale(from_models(polys), xfact=factor, yfact=factor, origin=origin)
+                geom = shp_scale(
+                    from_models(polys), xfact=factor, yfact=factor, origin=origin
+                ).intersection(board)
                 scaled_layers[name] = to_models(geom)
             layers = scaled_layers
     sub = design.substrate.model_copy(

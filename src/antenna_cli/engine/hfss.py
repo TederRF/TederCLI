@@ -388,11 +388,12 @@ class HfssSolver:
             else:
                 hfss.assign_lumped_rlc_to_sheet(
                     sheet.name,
+                    start_direction=hfss.axis_directions.YPos,
                     name=f"RLC_{el.name}",
-                    rlc_type=el.connection.capitalize(),
-                    resistance=f"{el.r_ohm}ohm" if el.r_ohm else None,
-                    inductance=f"{el.l_nh}nH" if el.l_nh else None,
-                    capacitance=f"{el.c_pf}pF" if el.c_pf else None,
+                    rlc_type="Serial" if el.connection == "series" else "Parallel",
+                    resistance=el.r_ohm or None,
+                    inductance=(el.l_nh * 1e-9) if el.l_nh else None,
+                    capacitance=(el.c_pf * 1e-12) if el.c_pf else None,
                 )
         for port_def in design.all_ports():
             if port_def is primary:
