@@ -42,7 +42,6 @@ tedercli --json doctor
 |---|---|---|
 | `tedercli` | Core dependencies only | CLI, DRC, image tracing (`otsu`, adaptive, Manhattan grid), GUI, validation |
 | `tedercli[image-seg]` | `onnxruntime` | Opt-in CPU segmentation (`u2netp`, ~4.7 MB) for messy photos |
-| `tedercli[image]` | `vtracer`, `pyclipr` | Optional vector/polygon-offset libraries |
 | `tedercli[hfss]` | `pyaedt`, `psutil` | Ansys HFSS solver integration (Windows) |
 | `tedercli[fab]` | `gerbonara`, `ezdxf` | Gerber, Excellon drill, and DXF export |
 | `tedercli[plot]` | `matplotlib` | S11, Smith chart, and 2D/3D pattern plots |

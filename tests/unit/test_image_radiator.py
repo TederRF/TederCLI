@@ -147,6 +147,6 @@ def test_service_image_trace_returns_fidelity_and_drc_map(tmp_path: Path) -> Non
     dn = service.design_new(spec, image=out_json, family="image-radiator", out=design_out)
     assert dn["family"] == "image-radiator"
     dm = service.design_drc_map(design_out)
-    assert dm["ok"] is True
+    assert dm["drc_ok"] is True
     assert "regions" in dm
     assert np.isfinite(float(dn["board_mm"][0]))

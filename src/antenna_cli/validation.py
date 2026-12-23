@@ -228,8 +228,9 @@ def input_gate(design: Design) -> ValidationGate:
                 message="custom substrate: use the datasheet and verify it",
             )
         )
+    lookup_type = design.family if design.spec.type == "auto" else design.spec.type
     try:
-        entry = kb.get_type(design.spec.type)
+        entry = kb.get_type(lookup_type)
         mapped = entry.family == design.family
         checks.append(
             _check(
@@ -246,7 +247,7 @@ def input_gate(design: Design) -> ValidationGate:
             _check(
                 "type_verified",
                 "warn",
-                design.spec.type,
+                lookup_type,
                 "type in the knowledge base",
                 message="plugin/custom type: no knowledge-base entry",
             )

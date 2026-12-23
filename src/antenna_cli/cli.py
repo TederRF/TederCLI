@@ -469,6 +469,12 @@ def image() -> None:
 )
 @click.option("--min-iou", type=float, default=None, help="minimum IoU fidelity floor (0..1)")
 @click.option(
+    "--recipe",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="EditRecipe JSON exported by the GUI pre-trace editor",
+)
+@click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
     help="write outline.json and a preview PNG",
@@ -498,6 +504,7 @@ def image_trace(
     fab_margin_mm: float,
     keep_islands: bool,
     min_iou: float | None,
+    recipe: Path | None,
     out: Path | None,
 ) -> None:
     """Trace a silhouette or logo into a clean outline."""
@@ -549,6 +556,7 @@ def image_trace(
             fab_margin_mm=fab_margin_mm,
             keep_islands=keep_islands,
             min_iou=min_iou,
+            recipe=recipe,
         ),
     )
 

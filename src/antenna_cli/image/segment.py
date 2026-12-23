@@ -136,6 +136,7 @@ def _preprocess(im: Image.Image, input_size: int) -> np.ndarray:
     return np.transpose(arr, (2, 0, 1))[None, ...]
 
 
+MAX_SALIENCY_CACHE = 8
 _SESSION_CACHE: dict[tuple[str, int], tuple[Any, str]] = {}
 _SALIENCY_CACHE: dict[tuple[str, str], tuple[np.ndarray, int, int, int, int]] = {}
 
@@ -219,6 +220,8 @@ def segment_mask(
             pred = pred[0]
         pmin, pmax = float(pred.min()), float(pred.max())
         norm = (pred - pmin) / (pmax - pmin + 1e-8)
+        if len(_SALIENCY_CACHE) >= MAX_SALIENCY_CACHE:
+            _SALIENCY_CACHE.pop(next(iter(_SALIENCY_CACHE)))
         _SALIENCY_CACHE[sal_key] = (norm, orig_w, orig_h, work_w, work_h)
     sal_im = Image.fromarray((norm * 255.0).astype(np.uint8), mode="L").resize(
         (work_w, work_h), Image.Resampling.BILINEAR

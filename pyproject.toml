@@ -37,7 +37,6 @@ dependencies = [
 [project.optional-dependencies]
 hfss = ["pyaedt>=1.9,<2", "psutil>=5.9.4"]
 fab = ["gerbonara>=1.6", "ezdxf>=1.3"]
-image = ["vtracer>=0.6", "pyclipr>=0.1"]
 image-seg = ["onnxruntime>=1.18"]
 plot = ["matplotlib>=3.8"]
 mcp = ["mcp>=2.0"]

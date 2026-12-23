@@ -29,7 +29,7 @@ from .drc import diagnose_design, require_valid
 from .errors import AntennaError, ExitCode, invalid, not_found
 from .families import families, get_family
 from .geometry import from_models, to_models
-from .image import clean_polygon, download_model, fit_to_extent, model_status, trace
+from .image import EditRecipe, clean_polygon, download_model, fit_to_extent, model_status, trace
 from .jobs import spawn_worker, wait_for_job
 from .mesh import estimate_mesh, fit_to_budget
 from .optimize import optimize_design as optimize_design_impl
@@ -316,7 +316,24 @@ def image_trace(
     fab_margin_mm: float = 0.0,
     keep_islands: bool = False,
     min_iou: float | None = None,
+    recipe: Path | None = None,
 ) -> dict[str, Any]:
+    if recipe is not None:
+        r = EditRecipe.from_json(recipe.read_text(encoding="utf-8"))
+        crop_xyxy_px = r.crop_xyxy_px if crop_xyxy_px is None else crop_xyxy_px
+        threshold_mode = r.threshold_mode if threshold_mode == "otsu" else threshold_mode
+        threshold = r.threshold if threshold is None else threshold
+        adaptive_block_px = r.adaptive_block_px
+        adaptive_offset = r.adaptive_offset
+        bg = r.bg if bg == "auto" else bg
+        invert = invert or r.invert
+        keep = r.keep if keep == "largest" else keep
+        drop_components = drop_components or r.drop_components
+        if grid_size is None and r.grid_rows and r.grid_cols:
+            grid_size = (r.grid_rows, r.grid_cols)
+        manhattan = manhattan or (r.route == "grid")
+        preserve_corners = preserve_corners or r.preserve_corners
+        keep_islands = keep_islands or r.bridge
     res = trace(
         image,
         keep=keep,
@@ -429,7 +446,9 @@ def design_new(
 def design_drc_map(path: Path) -> dict[str, Any]:
     """Return spatial DRC bounding-box maps for thin features and narrow gaps."""
     d = design_mod.load_design(path)
-    return {"design": d.name, **diagnose_design(d)}
+    diag = diagnose_design(d)
+    drc_ok = bool(diag.pop("ok", False))
+    return {"design": d.name, "drc_ok": drc_ok, **diag}
 
 
 def design_validate(path: Path) -> dict[str, Any]:

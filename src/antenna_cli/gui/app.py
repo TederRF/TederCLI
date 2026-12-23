@@ -132,6 +132,9 @@ class AntennaApp(tk.Tk):
         buttons = ttk.Frame(form)
         buttons.grid(row=r + 1, column=0, columnspan=2, pady=(PAD, 0))
         ttk.Button(buttons, text="Recommend", command=self.recommend).pack(fill="x", pady=2)
+        ttk.Button(buttons, text="Image / Pre-Trace...", command=self.open_pretrace).pack(
+            fill="x", pady=2
+        )
         ttk.Button(buttons, text="Design && Preview", command=self.design_preview).pack(
             fill="x", pady=2
         )
@@ -369,6 +372,21 @@ class AntennaApp(tk.Tk):
             ),
         )
 
+    def open_pretrace(self) -> None:
+        from .pretrace import open_pretrace_dialog
+
+        picked = filedialog.askopenfilename(
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.svg"), ("All files", "*.*")]
+        )
+        if not picked:
+            return
+        img_path = Path(picked)
+        recipe = open_pretrace_dialog(self.root, img_path)
+        if recipe is not None:
+            self.image_path: Path | None = img_path
+            self.image_recipe = recipe
+            self.log(f"pre-trace recipe ready for {img_path.name} (route={recipe.route})")
+
     def run_design(self) -> None:
         spec = self._spec_or_error()
         if spec is None:
@@ -377,12 +395,13 @@ class AntennaApp(tk.Tk):
         engine = str(self.vars["engine"].get())
         farfield = bool(self.vars["farfield"].get())
         out = self.work / f"run_{int(time.time())}"
+        selected_image = getattr(self, "image_path", None)
 
         def work() -> Any:
             return service.create(
                 self.store,
                 spec,
-                image=None,
+                image=selected_image,
                 engine=engine,
                 out=out,
                 family=None if family == "auto" else family,

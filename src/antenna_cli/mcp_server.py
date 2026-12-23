@@ -123,11 +123,49 @@ def build_server(home: Path) -> Any:
         return service.recommend_for(spec, Path(image_path) if image_path else None)
 
     def image_trace(
-        image_path: str, out_path: str, role: str = "radiator", fab_class: str = "standard"
+        image_path: str,
+        out_path: str,
+        role: str = "radiator",
+        fab_class: str = "standard",
+        keep: str = "largest",
+        backend: str = "auto",
+        threshold_mode: str = "otsu",
+        threshold: int | None = None,
+        crop_xyxy_px: list[int] | None = None,
+        drop_components: list[int] | None = None,
+        grid_size: list[int] | None = None,
+        manhattan: bool = False,
+        preserve_corners: bool = False,
+        keep_islands: bool = False,
+        fab_margin_mm: float = 0.0,
+        min_iou: float | None = None,
+        recipe_path: str | None = None,
     ) -> dict[str, Any]:
-        """Trace a PNG/JPG/SVG silhouette into outline JSON (out_path) and a preview PNG."""
+        """Trace a PNG/JPG/SVG silhouette or pixel grid into outline JSON and preview PNG."""
+        crop = (
+            (crop_xyxy_px[0], crop_xyxy_px[1], crop_xyxy_px[2], crop_xyxy_px[3])
+            if crop_xyxy_px and len(crop_xyxy_px) == 4
+            else None
+        )
+        grid = (grid_size[0], grid_size[1]) if grid_size and len(grid_size) == 2 else None
         return service.image_trace(
-            Path(image_path), role=role, fab_class=fab_class, out=Path(out_path)
+            Path(image_path),
+            role=role,
+            fab_class=fab_class,
+            out=Path(out_path),
+            keep=keep,
+            backend=backend,
+            threshold_mode=threshold_mode,
+            threshold=threshold,
+            crop_xyxy_px=crop,
+            drop_components=tuple(drop_components or ()),
+            grid_size=grid,
+            manhattan=manhattan,
+            preserve_corners=preserve_corners,
+            keep_islands=keep_islands,
+            fab_margin_mm=fab_margin_mm,
+            min_iou=min_iou,
+            recipe=Path(recipe_path) if recipe_path else None,
         )
 
     def synth(family: str, freq_ghz: float, substrate: str = "fr4") -> dict[str, Any]:

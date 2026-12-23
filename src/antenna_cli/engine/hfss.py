@@ -41,7 +41,7 @@ from .._proc import python_cmd
 from ..analysis.metrics import read_touchstone
 from ..errors import AntennaError, ExitCode
 from ..geometry import from_models
-from ..mesh import estimate_mesh
+from ..mesh import estimate_mesh, estimate_ram_gb
 from ..profile import SolverProfile, resolve_profile
 from ..schemas import Design
 from . import aedt_session as sess
@@ -835,9 +835,14 @@ class HfssSolver:
             self.validate(hfss, run_dir, ports=len(design.all_ports()))
             hfss.save_project(str(project), overwrite=True)
             t_build = time.perf_counter()
-            log(f"solving on {self.profile.core_count} cores, {self.profile.tasks} task")
+            plan = ram_plan(est.volume_elements, tasks=self.profile.tasks)
+            est_ram = estimate_ram_gb(design, est, tasks=int(plan["tasks"]))
+            log(
+                f"solving on {self.profile.core_count} cores, {plan['tasks']} task(s) "
+                f"(plan={plan['solver']}, est peak RAM ~{est_ram:.1f} GB)"
+            )
             ok = hfss.analyze_setup(
-                SETUP, cores=self.profile.core_count, tasks=self.profile.tasks, blocking=True
+                SETUP, cores=self.profile.core_count, tasks=int(plan["tasks"]), blocking=True
             )
             t_solve = time.perf_counter()
             messages = sess.native_messages(hfss)
