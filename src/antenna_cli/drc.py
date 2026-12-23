@@ -38,9 +38,10 @@ def _significant_area(diff: BaseGeometry) -> float:
     if isinstance(diff, Polygon):
         return float(diff.area) if diff.area >= MIN_FEATURE_SLIVER_MM2 else 0.0
     geoms = getattr(diff, "geoms", ())
-    return float(
-        sum(g.area for g in geoms if isinstance(g, Polygon) and g.area >= MIN_FEATURE_SLIVER_MM2)
-    )
+    areas = [g.area for g in geoms if isinstance(g, Polygon) and g.area >= MIN_FEATURE_SLIVER_MM2]
+    # Check the worst single violation region so hundreds of tiny corner tips on dense
+    # multi-hole polygons do not accumulate into a false violation while any real thin trace fails.
+    return float(max(areas)) if areas else 0.0
 
 
 def _thin_area(g: BaseGeometry, min_width: float) -> float:
