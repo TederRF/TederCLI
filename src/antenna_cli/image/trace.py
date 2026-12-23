@@ -54,7 +54,14 @@ def _otsu(gray: np.ndarray) -> int:
     return thresh
 
 
-def _load_mask(path: Path) -> tuple[np.ndarray, dict[str, Any]]:
+def _load_mask(
+    path: Path,
+    *,
+    invert: bool = False,
+    threshold: int | None = None,
+    bg: str = "auto",
+    max_side: int = MAX_TRACE_SIDE,
+) -> tuple[np.ndarray, dict[str, Any]]:
     try:
         with Image.open(path) as im:
             im.load()
@@ -64,7 +71,7 @@ def _load_mask(path: Path) -> tuple[np.ndarray, dict[str, Any]]:
                     f"image has {width * height} pixels; limit is {MAX_PIXELS}", "IMAGE_TOO_LARGE"
                 )
             info: dict[str, Any] = {"source_size_px": [width, height], "mode": im.mode}
-            scale_f = MAX_TRACE_SIDE / max(width, height)
+            scale_f = max(64, max_side) / max(width, height)
             work: Image.Image = im
             if scale_f < 1:
                 work = im.resize(
@@ -79,18 +86,27 @@ def _load_mask(path: Path) -> tuple[np.ndarray, dict[str, Any]]:
 
     arr = np.asarray(rgba)
     alpha = arr[..., 3]
-    if alpha.min() < 250:  # real transparency: the shape is the opaque part
+    if threshold is None and bg == "auto" and alpha.min() < 250:
         mask = alpha > 127
         info["mask_source"] = "alpha"
     else:
         gray = np.asarray(rgba.convert("L"))
-        t = _otsu(gray)
-        border = np.concatenate([gray[0], gray[-1], gray[:, 0], gray[:, -1]])
-        background_is_light = float(border.mean()) > t
+        t = int(threshold) if threshold is not None else _otsu(gray)
+        t = max(0, min(255, t))
+        if bg == "light":
+            background_is_light = True
+        elif bg == "dark":
+            background_is_light = False
+        else:
+            border = np.concatenate([gray[0], gray[-1], gray[:, 0], gray[:, -1]])
+            background_is_light = float(border.mean()) > t
         mask = gray <= t if background_is_light else gray > t
-        info["mask_source"] = "otsu"
+        info["mask_source"] = "manual" if threshold is not None else "otsu"
         info["otsu_threshold"] = int(t)
         info["background"] = "light" if background_is_light else "dark"
+    if invert:
+        mask = ~mask
+        info["inverted"] = True
     return mask, info
 
 
@@ -118,14 +134,55 @@ def _contours_to_polygons(mask: np.ndarray) -> list[Polygon]:
     return polys
 
 
-def trace(path: Path, *, keep: str = "largest") -> TraceResult:
+def _check_backend(backend: str) -> str:
+    if backend in ("auto", "otsu"):
+        return "otsu"
+    if backend == "vtracer":
+        try:
+            import vtracer  # noqa: F401
+        except ImportError as exc:
+            raise invalid(
+                "optional package 'vtracer' is not installed; install with `pip install antenna-cli[image]`",
+                "MISSING_DEPENDENCY",
+            ) from exc
+        return "vtracer"
+    if backend == "onnx":
+        try:
+            import onnxruntime  # noqa: F401
+        except ImportError as exc:
+            raise invalid(
+                "optional package 'onnxruntime' is not installed; install with `pip install antenna-cli[image-seg]`",
+                "MISSING_DEPENDENCY",
+            ) from exc
+        return "onnx"
+    raise invalid(
+        f"unknown tracing backend {backend!r}; use auto, otsu, vtracer, or onnx",
+        "UNKNOWN_BACKEND",
+    )
+
+
+def trace(
+    path: Path,
+    *,
+    keep: str = "largest",
+    invert: bool = False,
+    threshold: int | None = None,
+    bg: str = "auto",
+    max_side: int = MAX_TRACE_SIDE,
+    backend: str = "auto",
+) -> TraceResult:
     """Trace `path` into a polygon. `keep` is 'largest' or 'all' connected components."""
     if not path.is_file():
         raise invalid(f"image not found: {path}", "IMAGE_NOT_FOUND")
     if path.stat().st_size > MAX_FILE_BYTES:
         raise invalid(f"image larger than {MAX_FILE_BYTES} bytes", "IMAGE_TOO_LARGE")
+    selected_backend = _check_backend(backend)
     suffix = path.suffix.lower()
-    report: dict[str, Any] = {"source": path.name, "type": suffix.lstrip(".")}
+    report: dict[str, Any] = {
+        "source": path.name,
+        "type": suffix.lstrip("."),
+        "backend": selected_backend,
+    }
     if suffix == ".svg":
         geom = read_svg(path)
         polys = [
@@ -135,10 +192,15 @@ def trace(path: Path, *, keep: str = "largest") -> TraceResult:
         ]
         report["mask_source"] = "svg"
     elif suffix in RASTER_SUFFIXES:
-        mask, info = _load_mask(path)
+        mask, info = _load_mask(
+            path, invert=invert, threshold=threshold, bg=bg, max_side=max_side
+        )
         report.update(info)
         if not mask.any():
-            raise invalid("no foreground shape found in image", "NO_SHAPE")
+            raise invalid(
+                "no foreground shape found in image; try --invert, --bg dark/light, or --threshold",
+                "NO_SHAPE",
+            )
         polys = _contours_to_polygons(mask)
     else:
         raise invalid(
@@ -147,7 +209,10 @@ def trace(path: Path, *, keep: str = "largest") -> TraceResult:
 
     polys = [p for p in polys if p.area > 0]
     if not polys:
-        raise invalid("no usable outline found in image", "NO_SHAPE")
+        raise invalid(
+            "no usable outline found in image; for SVGs convert stroke-only paths to filled shapes",
+            "NO_SHAPE",
+        )
     polys.sort(key=lambda p: p.area, reverse=True)
     total_area = sum(p.area for p in polys)
     kept = (

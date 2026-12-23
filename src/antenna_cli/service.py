@@ -25,7 +25,7 @@ from .analysis import preview
 from .analysis.history import best_runs, compare_runs
 from .analysis.metrics import read_touchstone, s11_db
 from .doctor import run_doctor
-from .drc import require_valid
+from .drc import diagnose_design, require_valid
 from .errors import AntennaError, ExitCode, invalid, not_found
 from .families import families, get_family
 from .geometry import from_models, to_models
@@ -284,17 +284,38 @@ def image_trace(
     fab_class: str = "standard",
     out: Path | None = None,
     keep: str = "largest",
+    invert: bool = False,
+    threshold: int | None = None,
+    bg: str = "auto",
+    backend: str = "auto",
+    fab_margin_mm: float = 0.0,
+    keep_islands: bool = False,
+    min_iou: float | None = None,
 ) -> dict[str, Any]:
-    res = trace(image, keep=keep)
+    res = trace(
+        image,
+        keep=keep,
+        invert=invert,
+        threshold=threshold,
+        bg=bg,
+        backend=backend,
+    )
     fc = FabClass(fab_class)
     preview_geom = fit_to_extent(res.geometry, OUTLINE_PREVIEW_EXTENT_MM)
-    cleaned, clean_report = clean_polygon(preview_geom, fc)
+    cleaned, clean_report = clean_polygon(
+        preview_geom,
+        fc,
+        fab_margin_mm=fab_margin_mm,
+        keep_islands=keep_islands,
+        min_iou=min_iou,
+    )
     result: dict[str, Any] = {
         "role": role,
         "fab_class": fab_class,
         "aspect": round(res.width / res.height, 4),
         "trace": res.report,
         "clean_at_20mm": clean_report,
+        "fidelity": clean_report.get("fidelity", {}),
     }
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -366,6 +387,12 @@ def design_new(
         result["design_file"] = str(out)
         result["preview"] = str(out.with_suffix(".preview.png"))
     return result
+
+
+def design_drc_map(path: Path) -> dict[str, Any]:
+    """Return spatial DRC bounding-box maps for thin features and narrow gaps."""
+    d = design_mod.load_design(path)
+    return {"design": d.name, **diagnose_design(d)}
 
 
 def design_validate(path: Path) -> dict[str, Any]:

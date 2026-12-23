@@ -234,6 +234,7 @@ def build_server(home: Path) -> Any:
         substrate: str | None = None,
         family: str | None = None,
         role: str | None = None,
+        fab_class: str | None = None,
         max_iter: int = 8,
         export_fab: bool = False,
         wall_time_s: float = 3600.0,
@@ -256,7 +257,12 @@ def build_server(home: Path) -> Any:
             args += ["--image", image_path]
         if size_w_mm and size_h_mm:
             args += ["--size", f"{size_w_mm}x{size_h_mm}"]
-        for flag, val in (("--substrate", substrate), ("--family", family), ("--role", role)):
+        for flag, val in (
+            ("--substrate", substrate),
+            ("--family", family),
+            ("--role", role),
+            ("--fab-class", fab_class),
+        ):
             if val:
                 args += [flag, val]
         if export_fab:
@@ -411,6 +417,10 @@ def build_server(home: Path) -> Any:
         """Compare a simulated run against a measured VNA Touchstone .s1p file."""
         return service.compare_measured(store, run_id, Path(measured_path))
 
+    def design_drc_map(design_path: str) -> dict[str, Any]:
+        """Return spatial DRC bounding-box maps for thin features and narrow gaps."""
+        return service.design_drc_map(Path(design_path))
+
     def report_run(run_id: str, out_path: str) -> dict[str, Any]:
         """Write a standalone Markdown evidence report for a stored run."""
         return service.report_for_run(store, run_id, Path(out_path))
@@ -428,6 +438,7 @@ def build_server(home: Path) -> Any:
         synth,
         design_new,
         design_validate,
+        design_drc_map,
         design_show,
         validate_design,
         validate_run,

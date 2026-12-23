@@ -20,6 +20,9 @@ REQUIRED = ["numpy", "pydantic", "shapely", "PIL", "yaml", "click", "contourpy"]
 OPTIONAL = {
     "gerbonara": "fab (Gerber export)",
     "ezdxf": "fab (DXF export)",
+    "vtracer": "image (SVG curve tracing)",
+    "pyclipr": "image (Clipper2 integer polygon offsetting)",
+    "onnxruntime": "image-seg (optional CPU quantized ONNX segmentation)",
     "matplotlib": "plot (PNG/SVG plots)",
     "mcp": "mcp (agent server)",
     "optuna": "optimize (Optuna TPE backend)",

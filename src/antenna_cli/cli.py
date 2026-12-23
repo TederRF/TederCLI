@@ -424,6 +424,13 @@ def image() -> None:
     "--fab-class", type=click.Choice(["standard", "advanced", "hobby", "lab"]), default="standard"
 )
 @click.option("--keep", type=click.Choice(["largest", "all"]), default="largest")
+@click.option("--invert", is_flag=True, help="invert foreground/background mask")
+@click.option("--threshold", type=int, default=None, help="manual grayscale threshold (0-255)")
+@click.option("--bg", type=click.Choice(["auto", "light", "dark"]), default="auto")
+@click.option("--backend", type=click.Choice(["auto", "otsu", "vtracer", "onnx"]), default="auto")
+@click.option("--fab-margin-mm", type=float, default=0.0, help="extra etch margin added to rules")
+@click.option("--bridge", "keep_islands", is_flag=True, help="bridge disconnected islands with copper")
+@click.option("--min-iou", type=float, default=None, help="minimum IoU fidelity floor (0..1)")
 @click.option(
     "--out",
     type=click.Path(dir_okay=False, path_type=Path),
@@ -431,10 +438,38 @@ def image() -> None:
 )
 @click.pass_context
 def image_trace(
-    ctx: click.Context, path: Path, role: str, fab_class: str, keep: str, out: Path | None
+    ctx: click.Context,
+    path: Path,
+    role: str,
+    fab_class: str,
+    keep: str,
+    invert: bool,
+    threshold: int | None,
+    bg: str,
+    backend: str,
+    fab_margin_mm: float,
+    keep_islands: bool,
+    min_iou: float | None,
+    out: Path | None,
 ) -> None:
     """Trace a silhouette or logo into a clean outline."""
-    emit(ctx, service.image_trace(path, role=role, fab_class=fab_class, out=out, keep=keep))
+    emit(
+        ctx,
+        service.image_trace(
+            path,
+            role=role,
+            fab_class=fab_class,
+            out=out,
+            keep=keep,
+            invert=invert,
+            threshold=threshold,
+            bg=bg,
+            backend=backend,
+            fab_margin_mm=fab_margin_mm,
+            keep_islands=keep_islands,
+            min_iou=min_iou,
+        ),
+    )
 
 
 @main.command()
@@ -475,6 +510,14 @@ def design_new(
 def design_validate(ctx: click.Context, path: Path) -> None:
     """Run fabrication rules and the active HFSS profile mesh estimate. Exit 3 on a violation."""
     emit(ctx, service.design_validate(path))
+
+
+@design.command("drc-map")
+@click.argument("path", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.pass_context
+def design_drc_map(ctx: click.Context, path: Path) -> None:
+    """Return spatial bounding-box maps for thin features and narrow gaps."""
+    emit(ctx, service.design_drc_map(path))
 
 
 @design.command("show")

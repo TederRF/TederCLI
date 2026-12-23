@@ -117,6 +117,50 @@ def check_design(design: Design) -> dict[str, Any]:
     return metrics
 
 
+def _region_summaries(diff: BaseGeometry, limit: int = 20) -> list[dict[str, Any]]:
+    if diff.is_empty:
+        return []
+    parts = list(diff.geoms) if isinstance(diff, MultiPolygon) else [diff]
+    parts = [p for p in parts if isinstance(p, Polygon) and p.area > 1e-6]
+    parts.sort(key=lambda p: p.area, reverse=True)
+    out: list[dict[str, Any]] = []
+    for p in parts[:limit]:
+        b = p.bounds
+        c = p.centroid
+        out.append(
+            {
+                "area_mm2": round(float(p.area), 4),
+                "bbox_mm": [round(float(v), 3) for v in b],
+                "centroid_mm": [round(float(c.x), 3), round(float(c.y), 3)],
+            }
+        )
+    return out
+
+
+def diagnose_design(design: Design) -> dict[str, Any]:
+    """Run DRC plus spatial bounding-box maps for thin features and narrow gaps."""
+    result = check_design(design)
+    min_trace, min_gap = FAB_RULES[design.spec.fab_class]
+    tw = max(0.0, min_trace - FEATURE_EPS_MM)
+    gw = max(0.0, min_gap - FEATURE_EPS_MM)
+    regions: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for layer in ("top", "bottom"):
+        g = from_models(design.layers.get(layer, []))
+        if g.is_empty or not g.is_valid:
+            continue
+        opened = g.buffer(-tw / 2, join_style="mitre", mitre_limit=2.0).buffer(
+            tw / 2, join_style="mitre", mitre_limit=2.0
+        )
+        closed = g.buffer(gw / 2, join_style="mitre", mitre_limit=2.0).buffer(
+            -gw / 2, join_style="mitre", mitre_limit=2.0
+        )
+        regions[layer] = {
+            "thin_features": _region_summaries(g.difference(opened)),
+            "narrow_gaps": _region_summaries(closed.difference(g)),
+        }
+    return {**result, "regions": regions}
+
+
 def require_valid(design: Design) -> dict[str, Any]:
     """Run the checks and raise exit code 3 when any rule is violated."""
     result = check_design(design)

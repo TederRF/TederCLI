@@ -150,7 +150,7 @@ def _sheet(
         raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
     holes = []
     for k, ring in enumerate(poly.interiors):
-        hp = [[float(x), float(y), z] for x, y in list(ring.coords)[:-1]]
+        hp = [[float(x), float(y), _mm_expr(z)] for x, y in list(ring.coords)[:-1]]
         h = modeler.create_polyline(
             hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
         )

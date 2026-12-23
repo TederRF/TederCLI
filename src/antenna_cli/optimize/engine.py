@@ -69,6 +69,7 @@ def optimize_design(
     say = progress or (lambda _m: None)
     deadline = time.time() + wall_time_s
     history: list[dict[str, Any]] = []
+    fitted_by_run: dict[str, Design] = {}
     reuse = _DesktopReuse(engine, say)
     reuse.start()
 
@@ -106,6 +107,7 @@ def optimize_design(
         )
         write_report(Path(job["run_dir"]), report)
         score = _score(fitted.spec, metrics, verdict, Path(job["run_dir"]))
+        fitted_by_run[job_id] = fitted
         history.append(
             {"params": dict(params), "score": score, "run_id": job_id, "validation": report.overall}
         )
@@ -133,8 +135,11 @@ def optimize_design(
         )
     finally:
         reuse.close()
+    best_entry = min(history, key=lambda h: float(h["score"])) if history else None
     best_design = (
-        family.rebuild_params(design, result.best_params) if result.best_params else design
+        fitted_by_run[str(best_entry["run_id"])]
+        if best_entry is not None and str(best_entry["run_id"]) in fitted_by_run
+        else (family.rebuild_params(design, result.best_params) if result.best_params else design)
     )
     summary = {
         "family": family.id,

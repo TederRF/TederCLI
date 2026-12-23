@@ -26,6 +26,7 @@ GOLDEN_FAMILIES = {
 def test_only_hfss_validated_families_are_registered():
     assert set(families()) >= GOLDEN_FAMILIES
     assert set(families()) - GOLDEN_FAMILIES <= {
+        "image-radiator",
         "image-slot",
         "slot-switched",
         "mimo-patch-2",

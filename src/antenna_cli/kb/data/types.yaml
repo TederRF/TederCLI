@@ -89,6 +89,23 @@ types:
     pros: ["Slot in the ground plane is a complementary radiator", "Wider bandwidth than a patch"]
     cons: ["Radiates on both sides", "Needs ground area around the slot"]
     source: "Balanis, Antenna Theory: Analysis and Design, 4th ed. (slot antennas and Babinet's principle)"
+  - id: image-radiator
+    name: Image-shaped top-layer radiator
+    principle: "The traced silhouette is placed upright as the top copper radiator, fed by a 50-ohm microstrip line over a partial (monopole) or full (patch) ground plane."
+    sizing: "Scaled near a quarter guided wavelength for printed-monopole mode, cleaned to the fabrication class with fidelity checks, then tuned in HFSS."
+    family: image-radiator
+    image_roles: ["radiator"]
+    polarization: linear
+    bandwidth_class: medium
+    gain_class: low
+    pattern: omnidirectional
+    ground: partial
+    size_wavelengths: 0.35
+    min_substrate_h_over_lambda: 0.003
+    max_substrate_h_over_lambda: 0.05
+    pros: ["Preserves recognizable silhouette on top copper", "Enforces fabrication-class min trace/gap and IoU fidelity"]
+    cons: ["Resonance and gain depend strongly on silhouette current path and require HFSS tuning"]
+    source: "Planar printed monopole design; see Balanis, Antenna Theory: Analysis and Design, 4th ed."
   - id: image-slot
     name: Image-shaped ground slot
     principle: "The traced silhouette is cut from the ground as a slot radiator."

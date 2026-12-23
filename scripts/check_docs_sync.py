@@ -66,13 +66,7 @@ def main() -> int:
         if match:
             errors.append(f"{path.relative_to(ROOT)}: hardcoded personal path {match.group(0)!r}")
 
-    # 2. No removed family in tutorials.
-    for path in sorted((ROOT / "docs" / "tutorials").rglob("*.md")):
-        text = path.read_text(encoding="utf-8", errors="replace")
-        if "image-radiator" in text:
-            errors.append(f"{path.relative_to(ROOT)}: references removed family 'image-radiator'")
-
-    # 3. No unimplemented a3dcomp export claim.
+    # 2. Ensure unimplemented a3dcomp export claim is absent.
     for rel in ("CHANGELOG.md", "docs/change-status.md", "docs/hfss-capabilities-plan.md"):
         path = ROOT / rel
         if path.is_file():

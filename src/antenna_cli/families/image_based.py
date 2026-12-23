@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import ClassVar
 
 from shapely.affinity import rotate, translate
-from shapely.geometry import MultiPolygon, Point, Polygon
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
 
@@ -217,6 +217,214 @@ class ImageSlot(Family):
     def f0_model(self, design: Design) -> float:
         p = design.params
         return float(design.spec.freq_ghz * p["slot_extent_nominal_mm"] / p["slot_extent_mm"])
+
+
+def _feed_anchor_x(g: BaseGeometry, feed_w: float, offset: float = 0.0) -> tuple[float, float]:
+    """Return `(fx, attach_y)` anchored onto a solid horizontal span near the bottom edge.
+
+    Avoids the multi-lobe mean-x trap where averaging two feet lands in empty air.
+    """
+    poly = _single_polygon(g)
+    minx, miny, maxx, maxy = poly.bounds
+    width = maxx - minx
+    height = maxy - miny
+    desired_x = minx + width * (0.5 + 0.35 * max(-1.0, min(1.0, offset)))
+    # Probe horizontal slices from bottom up until we intersect solid copper.
+    for frac in (0.01, 0.03, 0.06, 0.1, 0.15, 0.25, 0.4):
+        y = miny + frac * max(height, 1e-3)
+        line = LineString([(minx - 1.0, y), (maxx + 1.0, y)])
+        hit = poly.intersection(line)
+        if hit.is_empty:
+            continue
+        segs = list(hit.geoms) if hasattr(hit, "geoms") else [hit]
+        valid_segs = [s for s in segs if hasattr(s, "length") and float(s.length) >= 0.5 * feed_w]
+        if not valid_segs:
+            valid_segs = [s for s in segs if hasattr(s, "length") and float(s.length) > 0]
+        if not valid_segs:
+            continue
+        # Pick the segment closest to desired_x (ties broken by widest span).
+        best = min(
+            valid_segs,
+            key=lambda s: (
+                abs((s.bounds[0] + s.bounds[2]) / 2.0 - desired_x),
+                -float(s.length),
+            ),
+        )
+        sx0, _, sx1, _ = best.bounds
+        half = min(feed_w / 2.0, max(0.0, (sx1 - sx0) / 2.0))
+        cx = min(max(desired_x, sx0 + half), sx1 - half)
+        return float(cx), float(y)
+    return float(poly.centroid.x), float(poly.centroid.y)
+
+
+class ImageRadiator(Family):
+    """Arbitrary top-layer copper radiator preserving the traced image silhouette.
+
+    The silhouette stays upright (no silent 90-degree rotation) and connects to a 50-ohm
+    microstrip feed anchored onto a solid bottom span. Defaults to a partial ground plane
+    (printed monopole behavior) for wider bandwidth and easier matching of arbitrary shapes.
+    """
+
+    id: ClassVar[str] = "image-radiator"
+    type_id: ClassVar[str] = "image-radiator"
+    feed_id: ClassVar[str] = "microstrip-line"
+    needs_outline: ClassVar[bool] = True
+    supported: ClassVar[bool] = True
+
+    def build(
+        self,
+        spec: Spec,
+        substrate: Substrate,
+        *,
+        outline: BaseGeometry | None = None,
+        scale: float = 1.0,
+        match: float = 1.0,
+        simplify_factor: float = 1.0,
+        offset: float = 0.0,
+        ground_mode: str = "partial",
+        keep_islands: bool = False,
+        fab_margin_mm: float = 0.0,
+        min_iou: float | None = None,
+    ) -> Design:
+        raw = _require_outline(outline, self.id)
+        er, h, f = substrate.er, substrate.h_mm, spec.freq_ghz
+        notes = eq.check_substrate_thickness(h, f, er)
+        notes.append(
+            "image-radiator resonance depends on silhouette current path; verify and tune in HFSS"
+        )
+        # Printed monopole nominal length ~ lambda_g / 4 (scaled by user/optimizer `scale`).
+        l0 = max(12.0, eq.slot_length_mm(f, er) * 0.55)
+        wf = feed_width_mm(substrate)
+        lf = max(FEED_MIN_LENGTH_MM, 2.5 * wf) * max(0.5, min(2.0, match))
+        g = fit_to_extent(raw, l0 * scale)
+        g, clean_report = clean_polygon(
+            g,
+            spec.fab_class,
+            simplify_factor=simplify_factor,
+            fab_margin_mm=fab_margin_mm,
+            keep_islands=keep_islands,
+            min_iou=min_iou,
+        )
+        gb = g.bounds
+        width, height = gb[2] - gb[0], gb[3] - gb[1]
+        margin = inset_margin_mm(substrate, f)
+        need_w = width + 2 * margin
+        need_h = lf + height + margin
+        board_or_error(spec, need_w, need_h, self.id)
+        board = (round(need_w, 3), round(need_h, 3))
+        xc = board[0] / 2.0
+        g = translate(g, xc - (gb[0] + gb[2]) / 2.0, lf - gb[1])
+        fx, attach_y = _feed_anchor_x(g, wf, offset=offset)
+        # Clamp feed inside board width with half-width clearance.
+        fx = min(max(fx, wf / 2.0 + 0.1), board[0] - wf / 2.0 - 0.1)
+        feed_top = min(board[1] - margin / 2.0, max(lf + 0.5, attach_y + 0.5))
+        feed = rect(fx - wf / 2.0, 0.0, fx + wf / 2.0, feed_top)
+        top = unary_union([g, feed]).buffer(0)
+        if ground_mode == "full":
+            bottom = full_ground(board)
+        else:
+            ground_l = max(1.0, lf - max(0.8, 0.5 * h))
+            bottom = rect(0.0, 0.0, board[0], ground_l)
+            notes.append(f"partial ground plane ({ground_l:.2f} mm) for printed-monopole bandwidth")
+        params = {
+            "scale": scale,
+            "match": match,
+            "simplify_factor": simplify_factor,
+            "outline": outline_to_params(raw),
+            "radiator_extent_mm": max(width, height),
+            "radiator_extent_nominal_mm": l0,
+            "feed_w_mm": wf,
+            "feed_l_mm": round(lf, 4),
+            "feed_offset": float(offset),
+            "feed_attach_mm": [round(fx, 4), round(attach_y, 4)],
+            "ground_mode": ground_mode,
+            "keep_islands": keep_islands,
+            "fab_margin_mm": fab_margin_mm,
+            "min_iou": min_iou,
+            "rotated": False,
+            "clean": clean_report,
+            "fidelity": clean_report.get("fidelity", {}),
+        }
+        return make_design(
+            name=f"image_radiator_{f:g}GHz",
+            family=self.id,
+            spec=spec,
+            substrate=substrate,
+            board=board,
+            top=top,
+            bottom=bottom,
+            feed_x=fx,
+            feed_w=wf,
+            params=params,
+            notes=notes,
+        )
+
+    def param_bounds(self, design: Design) -> dict[str, tuple[float, float]]:
+        return {
+            "scale": (0.7, 1.5),
+            "match": (0.6, 1.8),
+            "offset": (-0.6, 0.6),
+        }
+
+    def _extras(self, design: Design) -> dict[str, object]:
+        p = design.params
+        return {
+            "offset": float(p.get("feed_offset", 0.0)),
+            "ground_mode": str(p.get("ground_mode", "partial")),
+            "keep_islands": bool(p.get("keep_islands", False)),
+            "fab_margin_mm": float(p.get("fab_margin_mm", 0.0)),
+            "min_iou": p.get("min_iou"),
+        }
+
+    def rebuild(
+        self, design: Design, *, scale: float | None = None, match: float | None = None
+    ) -> Design:
+        p = design.params
+        extras = self._extras(design)
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=float(p.get("scale", 1.0)) if scale is None else scale,
+            match=float(p.get("match", 1.0)) if match is None else match,
+            simplify_factor=float(p.get("simplify_factor", 1.0)),
+            offset=float(extras["offset"]),  # type: ignore[arg-type]
+            ground_mode=str(extras["ground_mode"]),
+            keep_islands=bool(extras["keep_islands"]),
+            fab_margin_mm=float(extras["fab_margin_mm"]),  # type: ignore[arg-type]
+            min_iou=extras["min_iou"] if isinstance(extras["min_iou"], float) else None,
+        )
+
+    def rebuild_params(self, design: Design, params: dict[str, float]) -> Design:
+        unknown = set(params) - set(self.param_bounds(design))
+        if unknown:
+            raise invalid(
+                f"{self.id} does not tune {sorted(unknown)}; "
+                f"tunable: {sorted(self.param_bounds(design))}",
+                "PARAM_NOT_TUNABLE",
+            )
+        p = design.params
+        extras = self._extras(design)
+        offset = float(params["offset"]) if "offset" in params else float(extras["offset"])  # type: ignore[arg-type]
+        return self.build(
+            design.spec,
+            design.substrate,
+            outline=self._outline(design),
+            scale=params.get("scale", float(p.get("scale", 1.0))),
+            match=params.get("match", float(p.get("match", 1.0))),
+            simplify_factor=float(p.get("simplify_factor", 1.0)),
+            offset=offset,
+            ground_mode=str(extras["ground_mode"]),
+            keep_islands=bool(extras["keep_islands"]),
+            fab_margin_mm=float(extras["fab_margin_mm"]),  # type: ignore[arg-type]
+            min_iou=extras["min_iou"] if isinstance(extras["min_iou"], float) else None,
+        )
+
+    def f0_model(self, design: Design) -> float:
+        p = design.params
+        return float(
+            design.spec.freq_ghz * p["radiator_extent_nominal_mm"] / p["radiator_extent_mm"]
+        )
 
 
 class ImageGroundCut(Family):

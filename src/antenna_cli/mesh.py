@@ -122,6 +122,10 @@ def fit_to_budget(
     if family.needs_outline:
         for factor in SIMPLIFY_STEPS:
             try:
+                extras: dict[str, Any] = {}
+                get_extras = getattr(family, "_extras", None)
+                if callable(get_extras):
+                    extras = dict(get_extras(current))
                 candidate = family.build(
                     current.spec,
                     current.substrate,
@@ -129,6 +133,7 @@ def fit_to_budget(
                     scale=float(current.params.get("scale", 1.0)),
                     match=float(current.params.get("match", 1.0)),
                     simplify_factor=factor,
+                    **extras,
                 )
             except AntennaError:
                 break
