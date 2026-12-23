@@ -324,8 +324,9 @@ class HfssSolver:
         mat = f"ACLI_{sub.id}"
         if not hfss.materials.exists_material(mat):
             m = hfss.materials.add_material(mat)
-            m.permittivity = ER if self.parametric else sub.er
-            m.dielectric_loss_tangent = TAND if self.parametric else sub.tand
+            # Design variables cannot be referenced inside project-library materials in AEDT 2024 R1.
+            m.permittivity = sub.er
+            m.dielectric_loss_tangent = sub.tand
         use_sym = design.boundary.symmetry != "none"
         if use_sym:
             from ..geometry import rect as _rect
