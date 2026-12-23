@@ -99,13 +99,14 @@ def test_clean_polygon_fidelity_and_min_iou_error() -> None:
     assert "suggested_scale_factor" in exc.value.details
 
 
-def test_trace_flags_and_missing_backend(tmp_path: Path) -> None:
+def test_trace_flags_and_missing_backend(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     png = _make_png(tmp_path / "dark.png", dark_bg=True)
     res = trace(png, bg="dark", threshold=120)
     assert res.report["mask_source"] == "manual"
     assert res.report["background"] == "dark"
     res_inv = trace(png, invert=True)
     assert res_inv.report["inverted"] is True
+    monkeypatch.setitem(__import__("sys").modules, "onnxruntime", None)
     with pytest.raises(AntennaError) as exc:
         trace(png, backend="onnx")
     assert exc.value.subcode == "MISSING_DEPENDENCY"

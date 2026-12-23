@@ -15,6 +15,9 @@ from .schemas import FAB_RULES, Design, LumpedElement
 # Area (mm^2) of sub-minimum features tolerated before a violation is raised. It absorbs
 # numeric noise from the buffer operations, not real undersized features.
 AREA_TOLERANCE_MM2 = 0.02
+# Isolated GEOS mitre-limit corner slivers below this area (mm^2) are ignored per region so
+# dense multi-hole polygons (300+ holes) do not accumulate noise into a false violation.
+MIN_FEATURE_SLIVER_MM2 = 0.002
 MIN_DRILL_MM = 0.3
 ANNULAR_RING_MM = 0.15
 EDGE_TOLERANCE_MM = 1e-6
@@ -29,12 +32,23 @@ def _components(g: BaseGeometry) -> int:
     return len(g.geoms) if isinstance(g, MultiPolygon) else 1
 
 
+def _significant_area(diff: BaseGeometry) -> float:
+    if diff.is_empty:
+        return 0.0
+    if isinstance(diff, Polygon):
+        return float(diff.area) if diff.area >= MIN_FEATURE_SLIVER_MM2 else 0.0
+    geoms = getattr(diff, "geoms", ())
+    return float(
+        sum(g.area for g in geoms if isinstance(g, Polygon) and g.area >= MIN_FEATURE_SLIVER_MM2)
+    )
+
+
 def _thin_area(g: BaseGeometry, min_width: float) -> float:
     min_width -= FEATURE_EPS_MM
     opened = g.buffer(-min_width / 2, join_style="mitre", mitre_limit=2.0).buffer(
         min_width / 2, join_style="mitre", mitre_limit=2.0
     )
-    return float(g.difference(opened).area)
+    return _significant_area(g.difference(opened))
 
 
 def _gap_area(g: BaseGeometry, min_gap: float) -> float:
@@ -42,7 +56,7 @@ def _gap_area(g: BaseGeometry, min_gap: float) -> float:
     closed = g.buffer(min_gap / 2, join_style="mitre", mitre_limit=2.0).buffer(
         -min_gap / 2, join_style="mitre", mitre_limit=2.0
     )
-    return float(closed.difference(g).area)
+    return _significant_area(closed.difference(g))
 
 
 def check_design(design: Design) -> dict[str, Any]:
@@ -120,8 +134,8 @@ def check_design(design: Design) -> dict[str, Any]:
 def _region_summaries(diff: BaseGeometry, limit: int = 20) -> list[dict[str, Any]]:
     if diff.is_empty:
         return []
-    parts = list(diff.geoms) if isinstance(diff, MultiPolygon) else [diff]
-    parts = [p for p in parts if isinstance(p, Polygon) and p.area > 1e-6]
+    parts = [diff] if isinstance(diff, Polygon) else list(getattr(diff, "geoms", ()))
+    parts = [p for p in parts if isinstance(p, Polygon) and p.area >= MIN_FEATURE_SLIVER_MM2]
     parts.sort(key=lambda p: p.area, reverse=True)
     out: list[dict[str, Any]] = []
     for p in parts[:limit]:
