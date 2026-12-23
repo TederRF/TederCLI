@@ -833,7 +833,13 @@ class HfssSolver:
             t_saved = time.perf_counter()
             n_ports = len(design.all_ports())
             native = self.export_native_touchstone(hfss, run_dir, log, n_ports)
-            freq, s11 = self.s11_or_touchstone(hfss, run_dir, native, log)
+            if self.parametric and native is not None:
+                # Avoid PyAEDT 1.9 get_solution_data() access violation on AEDT 2024 R1 parametric designs.
+                freq, s11 = read_touchstone(run_dir / native)
+                order = np.argsort(freq)
+                freq, s11 = freq[order], s11[order]
+            else:
+                freq, s11 = self.s11_or_touchstone(hfss, run_dir, native, log)
             s_matrix = None
             if n_ports > 1 and native:
                 from ..analysis.nport import read_touchstone_n
