@@ -129,9 +129,7 @@ def test_polygon_fidelity_handles_identical_and_drc_map() -> None:
 def test_fit_to_budget_preserves_image_radiator_extras() -> None:
     spec = Spec(freq_ghz=2.45, substrate="fr4", fab_class=FabClass.LAB)
     sub = get_substrate("fr4").to_substrate()
-    d = ImageRadiator().build(
-        spec, sub, outline=box(0, 0, 12, 12), ground_mode="full", offset=0.3
-    )
+    d = ImageRadiator().build(spec, sub, outline=box(0, 0, 12, 12), ground_mode="full", offset=0.3)
     fitted, est, _ = fit_to_budget(d, STUDENT)
     assert est.within_budget
     assert fitted.params["ground_mode"] == "full"

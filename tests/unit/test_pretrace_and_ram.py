@@ -89,7 +89,9 @@ def test_manhattan_grid_snap_crop_and_drop_islands(tmp_path: Path) -> None:
 
 def test_adaptive_threshold_handles_shadow_gradient(tmp_path: Path) -> None:
     png = _make_uneven_qr_png(tmp_path / "shadow.png")
-    res = trace(png, threshold_mode="adaptive", adaptive_block_px=25, adaptive_offset=10.0, keep="all")
+    res = trace(
+        png, threshold_mode="adaptive", adaptive_block_px=25, adaptive_offset=10.0, keep="all"
+    )
     assert res.report["mask_source"] == "adaptive"
     assert res.report["components_kept"] >= 4
 
@@ -133,5 +135,8 @@ def test_cache_v3_and_ram_plan_and_estimate() -> None:
 
 
 def test_pretrace_canvas_coordinate_helpers() -> None:
-    assert canvas_to_image_xy(50, 25, canvas_w=100, canvas_h=100, img_w=200, img_h=400) == (100, 100)
+    assert canvas_to_image_xy(50, 25, canvas_w=100, canvas_h=100, img_w=200, img_h=400) == (
+        100,
+        100,
+    )
     assert normalize_crop_box(90, 80, 10, 20, img_w=100, img_h=100) == (10, 20, 90, 80)

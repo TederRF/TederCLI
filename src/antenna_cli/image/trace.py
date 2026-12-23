@@ -146,7 +146,9 @@ def _load_mask(
                 info["crop_xyxy_px"] = [x0, y0, x1, y1]
             scale_f = max(64, max_side) / max(width, height)
             if scale_f < 1:
-                resample = Image.Resampling.NEAREST if nearest_resample else Image.Resampling.LANCZOS
+                resample = (
+                    Image.Resampling.NEAREST if nearest_resample else Image.Resampling.LANCZOS
+                )
                 work = work.resize(
                     (max(1, round(width * scale_f)), max(1, round(height * scale_f))),
                     resample,

@@ -105,7 +105,9 @@ def _morph_pass(g: BaseGeometry, eff_trace: float, eff_gap: float) -> BaseGeomet
     return g_close.buffer(0)
 
 
-def _collapse_ring(coords: list[tuple[float, float]], eps: float = 1e-6) -> list[tuple[float, float]]:
+def _collapse_ring(
+    coords: list[tuple[float, float]], eps: float = 1e-6
+) -> list[tuple[float, float]]:
     """Remove redundant collinear mid-edge vertices without changing geometry."""
     pts = list(coords[:-1]) if len(coords) > 1 and coords[0] == coords[-1] else list(coords)
     if len(pts) < 3:

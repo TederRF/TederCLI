@@ -385,9 +385,7 @@ class HfssSolver:
         primary = design.all_ports()[0]
         is_edge_wave = primary.kind == "wave" and primary.y_mm == 0.0
         port_sheet_height = primary.height_mm or (6 * sub.h_mm if primary.kind == "wave" else h)
-        port_sheet_w = (
-            min(w, max(6 * pw, 10 * sub.h_mm)) if primary.kind == "wave" else pw
-        )
+        port_sheet_w = min(w, max(6 * pw, 10 * sub.h_mm)) if primary.kind == "wave" else pw
         if use_sym:
             ps_x0, ps_w = px, port_sheet_w / 2.0
         else:
@@ -991,9 +989,7 @@ CACHE_VERSION = 3  # bumped: RAM plan, tasks, and solver mode affect solved outp
 CACHE_DIR_NAME = ".solve_cache"
 
 
-def ram_plan(
-    estimated_tets: int, *, ram_limit_gb: float = 12.0, tasks: int = 1
-) -> dict[str, Any]:
+def ram_plan(estimated_tets: int, *, ram_limit_gb: float = 12.0, tasks: int = 1) -> dict[str, Any]:
     """Choose a RAM-safe solver configuration for <=16 GB Windows workstations."""
     safe_tasks = 1 if estimated_tets >= 60_000 else max(1, int(tasks))
     solver = "iterative" if estimated_tets >= 120_000 else "direct"

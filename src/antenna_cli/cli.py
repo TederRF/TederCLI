@@ -464,7 +464,9 @@ def image() -> None:
     help="allow downloading the optional ONNX model if missing",
 )
 @click.option("--fab-margin-mm", type=float, default=0.0, help="extra etch margin added to rules")
-@click.option("--bridge", "keep_islands", is_flag=True, help="bridge disconnected islands with copper")
+@click.option(
+    "--bridge", "keep_islands", is_flag=True, help="bridge disconnected islands with copper"
+)
 @click.option("--min-iou", type=float, default=None, help="minimum IoU fidelity floor (0..1)")
 @click.option(
     "--out",
@@ -574,9 +576,7 @@ def image_model_status(ctx: click.Context, model_name: str) -> None:
 )
 @click.option("--yes", is_flag=True, help="skip download confirmation prompt")
 @click.pass_context
-def image_model_download(
-    ctx: click.Context, model_name: str, dest: Path | None, yes: bool
-) -> None:
+def image_model_download(ctx: click.Context, model_name: str, dest: Path | None, yes: bool) -> None:
     """Download an optional ONNX segmentation model after user confirmation."""
     st = service.image_model_status(model_name)
     if not yes and not bool(ctx.obj.get("yes")):
