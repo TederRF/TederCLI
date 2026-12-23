@@ -118,6 +118,13 @@ def _polygons(geom: Any) -> list[Any]:
     return list(geom.geoms) if hasattr(geom, "geoms") else [geom]
 
 
+def _mm_expr(val: Any) -> Any:
+    """Attach explicit mm units to unitless HFSS variable expressions."""
+    if isinstance(val, str):
+        return f"({val})*1mm"
+    return float(val)
+
+
 def _sheet(
     modeler: Any, poly: Any, z: Any, name: str, expr: tuple[float, float] | None = None
 ) -> Any:
@@ -128,9 +135,16 @@ def _sheet(
     """
     coords = list(poly.exterior.coords)[:-1]
     if expr:
-        pts = [[*point_expr(x, y, *expr), z] for x, y in coords]
+        pts = [
+            [
+                _mm_expr(point_expr(x, y, *expr)[0]),
+                _mm_expr(point_expr(x, y, *expr)[1]),
+                _mm_expr(z),
+            ]
+            for x, y in coords
+        ]
     else:
-        pts = [[float(x), float(y), z] for x, y in coords]
+        pts = [[float(x), float(y), _mm_expr(z)] for x, y in coords]
     obj = modeler.create_polyline(pts, cover_surface=True, close_surface=True, name=name)
     if not obj:
         raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
@@ -312,19 +326,46 @@ class HfssSolver:
             m = hfss.materials.add_material(mat)
             m.permittivity = ER if self.parametric else sub.er
             m.dielectric_loss_tangent = TAND if self.parametric else sub.tand
-        substrate = modeler.create_box([0, 0, 0], [w, hb, h], name="Substrate", material=mat)
-        top = _layer(modeler, design, "top", h, "Top", expr)
-        bottom = _layer(modeler, design, "bottom", 0.0, "Bottom", expr)
+        use_sym = design.boundary.symmetry != "none"
+        if use_sym:
+            from ..geometry import rect as _rect
+            from ..geometry import to_models as _to_models
+
+            clip = _rect(px, -1.0, w + 1.0, hb + 1.0)
+            clipped_layers = {}
+            for lname, lpolys in design.layers.items():
+                if not lpolys:
+                    clipped_layers[lname] = []
+                else:
+                    clipped_layers[lname] = _to_models(from_models(lpolys).intersection(clip))
+            design_geom = design.model_copy(update={"layers": clipped_layers})
+            sub_x0, sub_w = px, w - px
+        else:
+            design_geom = design
+            sub_x0, sub_w = 0.0, w
+        substrate = modeler.create_box(
+            [sub_x0, 0, 0], [sub_w, hb, _mm_expr(h)], name="Substrate", material=mat
+        )
+        top = _layer(modeler, design_geom, "top", h, "Top", expr)
+        bottom = _layer(modeler, design_geom, "bottom", 0.0, "Bottom", expr)
         if top is None or bottom is None:
             raise _hfss_error(
                 "design needs top and bottom copper for a lumped port", "GEOMETRY_FAILED"
             )
         primary = design.all_ports()[0]
+        is_edge_wave = primary.kind == "wave" and primary.y_mm == 0.0
         port_sheet_height = primary.height_mm or (6 * sub.h_mm if primary.kind == "wave" else h)
+        port_sheet_w = (
+            min(w, max(6 * pw, 10 * sub.h_mm)) if primary.kind == "wave" else pw
+        )
+        if use_sym:
+            ps_x0, ps_w = px, port_sheet_w / 2.0
+        else:
+            ps_x0, ps_w = px - port_sheet_w / 2.0, port_sheet_w
         port_sheet = modeler.create_rectangle(
             "XZ",
-            [px - pw / 2, primary.y_mm, 0.0],
-            [port_sheet_height, pw],
+            [ps_x0, primary.y_mm, 0.0],
+            [_mm_expr(port_sheet_height), ps_w],
             name="Port_Sheet",
         )
         margin = estimate_mesh(design, self.profile).air_margin_mm
@@ -332,28 +373,33 @@ class HfssSolver:
         if design.boundary.type == "pml":
             hfss.create_open_region(f"{design.spec.freq_ghz}GHz", "PML")
         else:
+            air_x0 = px if use_sym else -margin
+            air_w = (w - px + margin) if use_sym else (w + 2 * margin)
+            air_y0 = 0.0 if is_edge_wave else -margin
+            air_hb = (hb + margin) if is_edge_wave else (hb + 2 * margin)
             air = modeler.create_box(
-                [-margin, -margin, -margin],
-                [w + 2 * margin, hb + 2 * margin, h + 2 * margin],
+                [air_x0, air_y0, -margin],
+                [air_w, air_hb, _mm_expr(sub.h_mm + 2 * margin)],
                 name="Airbox",
                 material="air",
             )
             if design.boundary.type == "febi":
                 hfss.assign_febi(air.name)
             else:
-                hfss.assign_radiation_boundary_to_faces(air.faces, name="Radiation")
-        if design.boundary.symmetry != "none":
-            sym_sheet = modeler.create_rectangle(
-                "YZ",
-                [px, -margin, -margin],
-                [hb + 2 * margin, h + 2 * margin],
-                name="Symmetry_Plane",
-            )
-            hfss.assign_symmetry(
-                [sym_sheet],
-                name="Symmetry",
-                is_perfect_e=design.boundary.symmetry == "perfect_e",
-            )
+                rad_faces = list(air.faces)
+                sym_face = None
+                if use_sym:
+                    sym_face = min(rad_faces, key=lambda f: f.center[0])
+                    rad_faces = [f for f in rad_faces if f.id != sym_face.id]
+                if is_edge_wave:
+                    rad_faces = [f for f in rad_faces if abs(f.center[1] - air_y0) > 1e-4]
+                hfss.assign_radiation_boundary_to_faces(rad_faces, name="Radiation")
+                if sym_face is not None:
+                    hfss.assign_symmetry(
+                        [sym_face],
+                        name="Symmetry",
+                        is_perfect_e=design.boundary.symmetry == "perfect_e",
+                    )
         for k, via in enumerate(design.vias):  # plated through-holes: solid copper cylinders
             origin = (
                 [*point_expr(via.x_mm, via.y_mm, *expr), 0.0] if expr else [via.x_mm, via.y_mm, 0.0]
@@ -405,18 +451,26 @@ class HfssSolver:
                     [port_def.height_mm or h, port_def.width_mm],
                     name=f"Port_Sheet_{port_def.name}",
                 )
-            port_kwargs = {
+            z0 = port_def.impedance_ohm
+            if use_sym and design.boundary.symmetry == "perfect_h":
+                z0 *= 0.5
+            port_kwargs: dict[str, Any] = {
                 "assignment": sheet,
                 "reference": bottom,
                 "integration_line": [
-                    [port_def.x_mm, port_def.y_mm, h],
+                    [port_def.x_mm, port_def.y_mm, sub.h_mm],
                     [port_def.x_mm, port_def.y_mm, 0.0],
                 ],
-                "impedance": port_def.impedance_ohm,
+                "impedance": z0,
                 "name": port_def.name,
             }
             if port_def.kind == "wave":
-                port = hfss.wave_port(**port_kwargs)
+                port = hfss.wave_port(
+                    assignment=sheet,
+                    integration_line=port_kwargs["integration_line"],
+                    impedance=z0,
+                    name=port_def.name,
+                )
             else:
                 port = hfss.lumped_port(**port_kwargs)
             if not port:

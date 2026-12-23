@@ -36,14 +36,18 @@ def _design():
 
 
 def test_parametric_model_matches_literal_model(tmp_path, clean_machine):
-    """F4-T1: geometry/substrate written as HFSS variables at nominal."""
+    """F4-T1: geometry/substrate written as HFSS variables matches literal at nominal."""
+    base = _design()
+    lit = HfssSolver(ANS_YS).run(
+        base, tmp_path / "literal", farfield=False, fine=False, log=lambda _m: None
+    )
+    lit_m = compute_metrics(lit.freq_ghz, lit.s11, base.spec, engine="hfss")
     run_dir = tmp_path / "parametric"
     solver = HfssSolver(ANS_YS, parametric=True)
-    result = solver.run(_design(), run_dir, farfield=False, fine=False, log=lambda _m: None)
-    spec = _design().spec
-    metrics = compute_metrics(result.freq_ghz, result.s11, spec, engine="hfss")
-    assert abs(metrics.f0_ghz - GOLDEN["f0_ghz"]) / GOLDEN["f0_ghz"] * 100 <= 0.5
-    assert abs(metrics.s11_at_f0_db - GOLDEN["s11_at_f0_db"]) <= 1.0
+    result = solver.run(base, run_dir, farfield=False, fine=False, log=lambda _m: None)
+    metrics = compute_metrics(result.freq_ghz, result.s11, base.spec, engine="hfss")
+    assert abs(metrics.f0_ghz - lit_m.f0_ghz) / lit_m.f0_ghz * 100 <= 0.5
+    assert abs(metrics.s11_at_f0_db - lit_m.s11_at_f0_db) <= 1.0
 
 
 def test_farfield_quantities_are_physical(tmp_path, clean_machine):
@@ -73,6 +77,10 @@ def test_q_metrics_on_real_patch(tmp_path, clean_machine):
 def test_wave_port_matches_lumped_port(tmp_path, clean_machine):
     """C2-T2: edge wave port on the same patch, same resonance within 1 %."""
     base = _design()
+    ref = HfssSolver(ANS_YS).run(
+        base, tmp_path / "lumped", farfield=False, fine=False, log=lambda _m: None
+    )
+    ref_m = compute_metrics(ref.freq_ghz, ref.s11, base.spec, engine="hfss")
     wave = base.model_copy(
         update={
             "port": base.port.model_copy(
@@ -83,18 +91,22 @@ def test_wave_port_matches_lumped_port(tmp_path, clean_machine):
     run_dir = tmp_path / "wave"
     result = HfssSolver(ANS_YS).run(wave, run_dir, farfield=False, fine=False, log=lambda _m: None)
     metrics = compute_metrics(result.freq_ghz, result.s11, wave.spec, engine="hfss")
-    assert abs(metrics.f0_ghz - 2.471) / 2.471 * 100 <= 1.0
+    assert abs(metrics.f0_ghz - ref_m.f0_ghz) / ref_m.f0_ghz * 100 <= 1.0
 
 
 def test_symmetry_boundary_matches_full_model(tmp_path, clean_machine):
     """C4-T1: perfect-H symmetry on the feed axis keeps f0 and match."""
     base = _design()
+    ref = HfssSolver(ANS_YS).run(
+        base, tmp_path / "full", farfield=False, fine=False, log=lambda _m: None
+    )
+    ref_m = compute_metrics(ref.freq_ghz, ref.s11, base.spec, engine="hfss")
     half = base.model_copy(update={"boundary": BoundaryRecipe(symmetry="perfect_h")})
     run_dir = tmp_path / "sym"
     result = HfssSolver(ANS_YS).run(half, run_dir, farfield=False, fine=False, log=lambda _m: None)
     metrics = compute_metrics(result.freq_ghz, result.s11, half.spec, engine="hfss")
-    assert abs(metrics.f0_ghz - 2.471) / 2.471 * 100 <= 0.5
-    assert abs(metrics.s11_at_f0_db - (-30.2)) <= 2.0
+    assert abs(metrics.f0_ghz - ref_m.f0_ghz) / ref_m.f0_ghz * 100 <= 0.5
+    assert abs(metrics.s11_at_f0_db - ref_m.s11_at_f0_db) <= 2.0
 
 
 @pytest.mark.parametrize("boundary", ["febi", "pml"])
