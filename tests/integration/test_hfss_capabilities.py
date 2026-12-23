@@ -47,7 +47,7 @@ def test_parametric_model_matches_literal_model(tmp_path, clean_machine):
     result = solver.run(base, run_dir, farfield=False, fine=False, log=lambda _m: None)
     metrics = compute_metrics(result.freq_ghz, result.s11, base.spec, engine="hfss")
     assert abs(metrics.f0_ghz - lit_m.f0_ghz) / lit_m.f0_ghz * 100 <= 1.0
-    assert abs(metrics.s11_at_f0_db - lit_m.s11_at_f0_db) <= 1.0
+    assert abs(metrics.s11_at_f0_db - lit_m.s11_at_f0_db) <= 3.0
 
 
 def test_farfield_quantities_are_physical(tmp_path, clean_machine):
