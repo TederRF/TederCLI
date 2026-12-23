@@ -29,7 +29,7 @@ from .drc import diagnose_design, require_valid
 from .errors import AntennaError, ExitCode, invalid, not_found
 from .families import families, get_family
 from .geometry import from_models, to_models
-from .image import clean_polygon, fit_to_extent, trace
+from .image import clean_polygon, download_model, fit_to_extent, model_status, trace
 from .jobs import spawn_worker, wait_for_job
 from .mesh import estimate_mesh, fit_to_budget
 from .optimize import optimize_design as optimize_design_impl
@@ -277,6 +277,19 @@ def recommend_for(spec: dict[str, Any] | Spec, image: Path | None = None) -> dic
     return {"spec": s.model_dump(mode="json"), "candidates": [c.to_dict() for c in cands]}
 
 
+def image_model_status(model: str = "u2netp") -> dict[str, Any]:
+    return model_status(model)
+
+
+def image_model_download(
+    model: str = "u2netp",
+    *,
+    dest: Path | None = None,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, Any]:
+    return download_model(model, dest=dest, progress=progress)
+
+
 def image_trace(
     image: Path,
     *,
@@ -288,6 +301,10 @@ def image_trace(
     threshold: int | None = None,
     bg: str = "auto",
     backend: str = "auto",
+    model_name: str = "u2netp",
+    model_path: Path | None = None,
+    allow_download: bool = False,
+    confirm_download: Callable[[str], bool] | None = None,
     fab_margin_mm: float = 0.0,
     keep_islands: bool = False,
     min_iou: float | None = None,
@@ -299,6 +316,10 @@ def image_trace(
         threshold=threshold,
         bg=bg,
         backend=backend,
+        model_name=model_name,
+        model_path=model_path,
+        allow_download=allow_download,
+        confirm_download=confirm_download,
     )
     fc = FabClass(fab_class)
     preview_geom = fit_to_extent(res.geometry, OUTLINE_PREVIEW_EXTENT_MM)

@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "antenna-cli"
+name = "tedercli"
 version = "0.1.0"
 description = "Evidence-first antenna design, simulation and validation for Ansys HFSS: CLI, desktop GUI and MCP server."
 readme = "README.md"
@@ -53,6 +53,7 @@ Issues = "https://github.com/TederRF/TederCLI/issues"
 Changelog = "https://github.com/TederRF/TederCLI/blob/main/CHANGELOG.md"
 
 [project.scripts]
+tedercli = "antenna_cli.cli:main"
 antenna = "antenna_cli.cli:main"
 antenna-gui = "antenna_cli.gui:main"
 

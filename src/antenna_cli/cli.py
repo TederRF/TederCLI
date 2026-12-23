@@ -428,6 +428,18 @@ def image() -> None:
 @click.option("--threshold", type=int, default=None, help="manual grayscale threshold (0-255)")
 @click.option("--bg", type=click.Choice(["auto", "light", "dark"]), default="auto")
 @click.option("--backend", type=click.Choice(["auto", "otsu", "vtracer", "onnx"]), default="auto")
+@click.option("--model", "model_name", default="u2netp", show_default=True, help="ONNX model id")
+@click.option(
+    "--model-path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=None,
+    help="local ONNX model file for offline labs",
+)
+@click.option(
+    "--download-model",
+    is_flag=True,
+    help="allow downloading the optional ONNX model if missing",
+)
 @click.option("--fab-margin-mm", type=float, default=0.0, help="extra etch margin added to rules")
 @click.option("--bridge", "keep_islands", is_flag=True, help="bridge disconnected islands with copper")
 @click.option("--min-iou", type=float, default=None, help="minimum IoU fidelity floor (0..1)")
@@ -447,12 +459,21 @@ def image_trace(
     threshold: int | None,
     bg: str,
     backend: str,
+    model_name: str,
+    model_path: Path | None,
+    download_model: bool,
     fab_margin_mm: float,
     keep_islands: bool,
     min_iou: float | None,
     out: Path | None,
 ) -> None:
     """Trace a silhouette or logo into a clean outline."""
+    interactive = not bool(ctx.obj.get("json")) and sys.stdin.isatty()
+    confirm_fn = (
+        (lambda msg: bool(ctx.obj.get("yes")) or click.confirm(msg, default=False))
+        if interactive
+        else None
+    )
     emit(
         ctx,
         service.image_trace(
@@ -465,11 +486,58 @@ def image_trace(
             threshold=threshold,
             bg=bg,
             backend=backend,
+            model_name=model_name,
+            model_path=model_path,
+            allow_download=download_model or bool(ctx.obj.get("yes")),
+            confirm_download=confirm_fn,
             fab_margin_mm=fab_margin_mm,
             keep_islands=keep_islands,
             min_iou=min_iou,
         ),
     )
+
+
+@image.group("model")
+def image_model() -> None:
+    """Manage optional CPU ONNX segmentation models for messy photos."""
+
+
+@image_model.command("status")
+@click.option("--model", "model_name", default="u2netp", show_default=True)
+@click.pass_context
+def image_model_status(ctx: click.Context, model_name: str) -> None:
+    """Show whether an optional ONNX segmentation model is downloaded locally."""
+    emit(ctx, service.image_model_status(model_name))
+
+
+@image_model.command("download")
+@click.option("--model", "model_name", default="u2netp", show_default=True)
+@click.option(
+    "--dest",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=None,
+    help="custom folder to cache the model",
+)
+@click.option("--yes", is_flag=True, help="skip download confirmation prompt")
+@click.pass_context
+def image_model_download(
+    ctx: click.Context, model_name: str, dest: Path | None, yes: bool
+) -> None:
+    """Download an optional ONNX segmentation model after user confirmation."""
+    st = service.image_model_status(model_name)
+    if not yes and not bool(ctx.obj.get("yes")):
+        if not sys.stdin.isatty():
+            raise invalid(
+                "confirmation required to download model; pass --yes in non-interactive mode",
+                "CONFIRMATION_REQUIRED",
+            )
+        if not click.confirm(
+            f"Download {model_name} (~{st['approx_mb']} MB, {st['license']}) to {st['path']}?",
+            default=True,
+        ):
+            emit(ctx, {"downloaded": False, "model": model_name, "cancelled": True})
+            return
+    emit(ctx, service.image_model_download(model_name, dest=dest))
 
 
 @main.command()

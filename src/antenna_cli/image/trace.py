@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -170,6 +171,10 @@ def trace(
     bg: str = "auto",
     max_side: int = MAX_TRACE_SIDE,
     backend: str = "auto",
+    model_name: str = "u2netp",
+    model_path: Path | None = None,
+    allow_download: bool = False,
+    confirm_download: Callable[[str], bool] | None = None,
 ) -> TraceResult:
     """Trace `path` into a polygon. `keep` is 'largest' or 'all' connected components."""
     if not path.is_file():
@@ -192,9 +197,24 @@ def trace(
         ]
         report["mask_source"] = "svg"
     elif suffix in RASTER_SUFFIXES:
-        mask, info = _load_mask(
-            path, invert=invert, threshold=threshold, bg=bg, max_side=max_side
-        )
+        if selected_backend == "onnx":
+            from .segment import segment_mask
+
+            seg_thresh = float(threshold) / 255.0 if threshold is not None else 0.5
+            mask, info = segment_mask(
+                path,
+                model_name=model_name,
+                model_path=model_path,
+                max_side=max_side,
+                threshold=seg_thresh,
+                invert=invert,
+                allow_download=allow_download,
+                confirm_download=confirm_download,
+            )
+        else:
+            mask, info = _load_mask(
+                path, invert=invert, threshold=threshold, bg=bg, max_side=max_side
+            )
         report.update(info)
         if not mask.any():
             raise invalid(
