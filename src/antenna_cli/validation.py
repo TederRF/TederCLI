@@ -452,7 +452,7 @@ def build_report(
         warnings=_warnings(gates),
         engine=metrics.engine,
         simulated=verdict.simulated,
-        evidence_tier=tier,  # type: ignore[arg-type]
+        evidence_tier=tier,
     )
 
 
