@@ -64,7 +64,9 @@ _MIGRATIONS = [
 
 
 def default_home() -> Path:
-    return Path(os.environ.get("ANTENNA_HOME", ".antenna")).resolve()
+    return Path(
+        os.environ.get("TEDERCLI_HOME") or os.environ.get("ANTENNA_HOME") or ".antenna"
+    ).resolve()
 
 
 def new_id() -> str:

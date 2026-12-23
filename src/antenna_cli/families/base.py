@@ -38,6 +38,8 @@ class Family(ABC):
     needs_outline: ClassVar[bool] = False
     # A family is in the supported catalogue only when its real-HFSS evidence passes.
     supported: ClassVar[bool] = True
+    # Experimental families are usable but do not yet have a passing real-HFSS golden.
+    experimental: ClassVar[bool] = False
 
     @abstractmethod
     def build(

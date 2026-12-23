@@ -36,7 +36,7 @@ MODELS: dict[str, dict[str, Any]] = {
 
 def default_model_dir() -> Path:
     """Return the local cache folder for optional segmentation models."""
-    home = os.environ.get("ANTENNA_HOME")
+    home = os.environ.get("TEDERCLI_HOME") or os.environ.get("ANTENNA_HOME")
     base = Path(home) if home else (Path.home() / ".tedercli")
     return base / "models"
 

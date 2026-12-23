@@ -25,6 +25,8 @@ Feed a **pixel grid, logo, SVG, or messy photo** straight into TederCLI. It trac
 | <img src="docs/assets/wolf-input.png" alt="Original wolf head silhouette" width="260" /> | <img src="docs/assets/wolf-patch.png" alt="Wolf head microstrip patch antenna layout" width="380" /> |
 | `517 × 562` PNG | **`IoU = 0.9923`** · **`38 / 38` holes** · **`0` DRC violations** · `42.1 × 53.5 mm` |
 
+> **Note:** This wolf layout is a **pre-solve geometry demo (beta)** — DRC clean and ready for HFSS, but resonance tuning to `2.45 GHz` requires a full HFSS solve (no S11/gain claim is made before solving).
+
 ```bash
 # 1. Pixelated / binary grid antenna (crisp 90° corners, zero bevels)
 tedercli image trace pixel_patch.png --grid 12x12 --preserve-corners --keep all --bridge --fab-class lab --out outline.json

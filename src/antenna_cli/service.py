@@ -150,6 +150,7 @@ def families_list() -> dict[str, Any]:
                 "feed": fam.feed_id,
                 "needs_outline": fam.needs_outline,
                 "supported": fam.supported,
+                "experimental": fam.experimental,
             }
         )
     return {"families": out}

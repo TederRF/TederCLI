@@ -32,32 +32,61 @@ def _components(g: BaseGeometry) -> int:
     return len(g.geoms) if isinstance(g, MultiPolygon) else 1
 
 
-def _significant_area(diff: BaseGeometry) -> float:
+# Dense multi-hole polygons (>20 regions) report worst single region to absorb mitre noise;
+# simpler polygons sum all significant regions so distributed thin traces cannot hide.
+DENSE_REGION_THRESHOLD = 20
+
+
+def _significant_areas(diff: BaseGeometry) -> list[float]:
     if diff.is_empty:
-        return 0.0
+        return []
     if isinstance(diff, Polygon):
-        return float(diff.area) if diff.area >= MIN_FEATURE_SLIVER_MM2 else 0.0
+        return [float(diff.area)] if diff.area >= MIN_FEATURE_SLIVER_MM2 else []
     geoms = getattr(diff, "geoms", ())
-    areas = [g.area for g in geoms if isinstance(g, Polygon) and g.area >= MIN_FEATURE_SLIVER_MM2]
-    # Check the worst single violation region so hundreds of tiny corner tips on dense
-    # multi-hole polygons do not accumulate into a false violation while any real thin trace fails.
-    return float(max(areas)) if areas else 0.0
+    return [
+        float(g.area) for g in geoms if isinstance(g, Polygon) and g.area >= MIN_FEATURE_SLIVER_MM2
+    ]
 
 
-def _thin_area(g: BaseGeometry, min_width: float) -> float:
+def _significant_area(diff: BaseGeometry) -> float:
+    areas = _significant_areas(diff)
+    if not areas:
+        return 0.0
+    if len(areas) <= DENSE_REGION_THRESHOLD:
+        return float(sum(areas))
+    return float(max(areas))
+
+
+def _thin_metrics(g: BaseGeometry, min_width: float) -> tuple[float, int]:
     min_width -= FEATURE_EPS_MM
     opened = g.buffer(-min_width / 2, join_style="mitre", mitre_limit=2.0).buffer(
         min_width / 2, join_style="mitre", mitre_limit=2.0
     )
-    return _significant_area(g.difference(opened))
+    areas = _significant_areas(g.difference(opened))
+    if not areas:
+        return 0.0, 0
+    total = sum(areas) if len(areas) <= DENSE_REGION_THRESHOLD else max(areas)
+    return float(total), len(areas)
 
 
-def _gap_area(g: BaseGeometry, min_gap: float) -> float:
+def _gap_metrics(g: BaseGeometry, min_gap: float) -> tuple[float, int]:
     min_gap -= FEATURE_EPS_MM
     closed = g.buffer(min_gap / 2, join_style="mitre", mitre_limit=2.0).buffer(
         -min_gap / 2, join_style="mitre", mitre_limit=2.0
     )
-    return _significant_area(closed.difference(g))
+    areas = _significant_areas(closed.difference(g))
+    if not areas:
+        return 0.0, 0
+    total = sum(areas) if len(areas) <= DENSE_REGION_THRESHOLD else max(areas)
+    return float(total), len(areas)
+
+
+def _thin_area(g: BaseGeometry, min_width: float) -> float:
+    return _thin_metrics(g, min_width)[0]
+
+
+def _gap_area(g: BaseGeometry, min_gap: float) -> float:
+    return _gap_metrics(g, min_gap)[0]
 
 
 def check_design(design: Design) -> dict[str, Any]:
@@ -83,10 +112,12 @@ def check_design(design: Design) -> dict[str, Any]:
         outside = g.difference(board.buffer(EDGE_TOLERANCE_MM))
         if outside.area > 1e-9:
             violations.append(f"{layer} copper extends {outside.area:.3f} mm^2 beyond the board")
-        thin = _thin_area(g, min_trace)
-        gap = _gap_area(g, min_gap)
+        thin, thin_count = _thin_metrics(g, min_trace)
+        gap, gap_count = _gap_metrics(g, min_gap)
         metrics[f"{layer}_thin_feature_area_mm2"] = round(thin, 5)
         metrics[f"{layer}_narrow_gap_area_mm2"] = round(gap, 5)
+        metrics[f"{layer}_thin_region_count"] = thin_count
+        metrics[f"{layer}_narrow_gap_count"] = gap_count
         if thin > AREA_TOLERANCE_MM2:
             violations.append(
                 f"{layer} copper has features narrower than {min_trace} mm ({thin:.3f} mm^2)"

@@ -140,3 +140,51 @@ def test_pretrace_canvas_coordinate_helpers() -> None:
         100,
     )
     assert normalize_crop_box(90, 80, 10, 20, img_w=100, img_h=100) == (10, 20, 90, 80)
+
+
+def test_roast_fixes_json_hoist_experimental_drc_and_env_aliases(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from click.testing import CliRunner
+    from shapely.geometry import MultiPolygon
+
+    from antenna_cli import drc, profile, service
+    from antenna_cli.cli import main
+    from antenna_cli.engine import hfss_plan
+    from antenna_cli.image import recipe
+    from antenna_cli.store.db import default_home
+
+    # Fix #3: extracted modules are importable and re-exported identically
+    assert recipe.EditRecipe is EditRecipe
+    assert hfss_plan.ram_plan is hfss.ram_plan
+    assert hfss_plan.CACHE_VERSION == hfss.CACHE_VERSION
+
+    # Fix #4: both `--json doctor` and `doctor --json` produce single-line JSON envelopes
+    runner = CliRunner()
+    r1 = runner.invoke(main, ["--json", "families", "list"])
+    r2 = runner.invoke(main, ["families", "list", "--json"])
+    assert r1.exit_code == 0 and r2.exit_code == 0
+    assert '"ok": true' in r1.output and '"ok": true' in r2.output
+
+    # Fix #5: ImageRadiator is honestly flagged as experimental
+    fams = {f["id"]: f for f in service.families_list()["families"]}
+    assert fams["image-radiator"]["experimental"] is True
+    assert fams["patch-rect"]["experimental"] is False
+
+    # Fix #6: DRC sums regions when count <= 20 and reports region counts
+    two_slivers = MultiPolygon([box(0, 0, 0.1, 0.15), box(5, 0, 5.1, 0.15)])
+    assert drc._significant_area(two_slivers) == pytest.approx(0.03)
+    spec = Spec(freq_ghz=2.45, substrate="fr4", fab_class=FabClass.LAB)
+    sub = get_substrate("fr4").to_substrate()
+    d = ImageRadiator().build(spec, sub, outline=box(0, 0, 12, 12))
+    res = drc.check_design(d)
+    assert "top_thin_region_count" in res
+    assert "top_narrow_gap_count" in res
+
+    # Fix #2: TEDERCLI_HOME / TEDERCLI_PROFILE env aliases take precedence over ANTENNA_*
+    monkeypatch.setenv("ANTENNA_HOME", str(tmp_path / "legacy"))
+    monkeypatch.setenv("TEDERCLI_HOME", str(tmp_path / "new"))
+    assert default_home() == (tmp_path / "new").resolve()
+    monkeypatch.setenv("ANTENNA_PROFILE", "ansys")
+    monkeypatch.setenv("TEDERCLI_PROFILE", "student")
+    assert profile.resolve_profile().name == "student"

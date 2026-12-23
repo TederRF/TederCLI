@@ -24,6 +24,16 @@ from .store import Store, default_home, new_id
 class AntennaGroup(click.Group):
     """Converts AntennaError and validation errors into stable exit codes."""
 
+    def parse_args(self, ctx: click.Context, args: list[str]) -> list[str]:
+        # Allow `--json` anywhere before `--` so both `tedercli --json doctor`
+        # and `tedercli doctor --json` work identically across every subcommand.
+        if "--json" in args:
+            sep = args.index("--") if "--" in args else len(args)
+            idx = args.index("--json")
+            if idx < sep:
+                args = ["--json", *[a for i, a in enumerate(args) if i != idx]]
+        return super().parse_args(ctx, args)
+
     def invoke(self, ctx: click.Context) -> Any:
         try:
             return super().invoke(ctx)
@@ -168,13 +178,13 @@ def build_spec(**kw: Any) -> dict[str, Any]:
     "--home",
     type=click.Path(file_okay=False),
     default=None,
-    help="state folder (default: $ANTENNA_HOME or ./.antenna)",
+    help="state folder (default: $TEDERCLI_HOME or $ANTENNA_HOME or ./.antenna)",
 )
 @click.option(
     "--profile",
     type=click.Choice(["student", "ansys"], case_sensitive=False),
     default=None,
-    help="HFSS installation (default: $ANTENNA_PROFILE, else auto-detect; full Ansys first)",
+    help="HFSS installation (default: $TEDERCLI_PROFILE or $ANTENNA_PROFILE, else auto-detect)",
 )
 @click.option(
     "--no-cache",
@@ -185,7 +195,7 @@ def build_spec(**kw: Any) -> dict[str, Any]:
 @click.option("--verbose", is_flag=True, help="keep detailed progress on stderr")
 @click.option("--no-color", is_flag=True, help="disable colored output (NO_COLOR)")
 @click.option("--yes", is_flag=True, help="answer yes to confirmation prompts")
-@click.version_option(__version__, prog_name="antenna")
+@click.version_option(__version__, prog_name="tedercli")
 @click.pass_context
 def main(
     ctx: click.Context,

@@ -270,6 +270,7 @@ class ImageRadiator(Family):
     feed_id: ClassVar[str] = "microstrip-line"
     needs_outline: ClassVar[bool] = True
     supported: ClassVar[bool] = True
+    experimental: ClassVar[bool] = True
 
     def build(
         self,

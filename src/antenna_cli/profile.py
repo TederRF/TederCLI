@@ -144,8 +144,8 @@ def full_ansys_profile(environ: Mapping[str, str] | None = None) -> SolverProfil
 
 
 def resolve_profile(name: str | None = None) -> SolverProfile:
-    """Explicit name, else $ANTENNA_PROFILE, else the first installed profile (full first)."""
-    chosen = name or os.environ.get(ENV_PROFILE)
+    """Explicit name, else $TEDERCLI_PROFILE / $ANTENNA_PROFILE, else first installed profile."""
+    chosen = name or os.environ.get("TEDERCLI_PROFILE") or os.environ.get(ENV_PROFILE)
     if chosen:
         return get_profile(chosen)
     full = full_ansys_profile()
