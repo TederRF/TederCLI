@@ -24,7 +24,13 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 $env:PYTHONDONTWRITEBYTECODE = "1"
 $env:ANTENNA_PROFILE = if ($env:ANTENNA_PROFILE) { $env:ANTENNA_PROFILE } else { "ansys" }
 
-& $Python -m coverage erase
+& $Python -c "import pytest_cov" 2>$null
+$hasCov = ($LASTEXITCODE -eq 0)
+if ($hasCov) {
+    & $Python -m coverage erase
+} else {
+    Write-Host "pytest-cov not installed in $Python; running without coverage."
+}
 $files = Get-ChildItem -Path (Join-Path $PSScriptRoot "..\tests\integration") -Filter "test_*.py" |
     Sort-Object Name
 if ($Only) { $files = $files | Where-Object { $_.Name -eq $Only } }
@@ -34,11 +40,17 @@ $failed = 0
 foreach ($file in $files) {
     $log = Join-Path $LogDir ($file.BaseName + ".log")
     Write-Host "=== $($file.Name) ==="
-    & $Python -m pytest $file.FullName --run-hfss -q --cov --cov-append --cov-fail-under=0 --tb=short *>&1 |
+    $pytestArgs = @("-m", "pytest", $file.FullName, "--run-hfss", "-q", "--tb=short")
+    if ($hasCov) {
+        $pytestArgs += @("--cov", "--cov-append", "--cov-fail-under=0")
+    }
+    & $Python @pytestArgs *>&1 |
         Tee-Object -FilePath $log
     if ($LASTEXITCODE -ne 0) { $failed++ }
 }
-& $Python -m coverage report --fail-under=$CoverageGate
-if ($LASTEXITCODE -ne 0) { $failed++ }
+if ($hasCov) {
+    & $Python -m coverage report --fail-under=$CoverageGate
+    if ($LASTEXITCODE -ne 0) { $failed++ }
+}
 Write-Host "HFSS test files failed: $failed"
 exit $failed
