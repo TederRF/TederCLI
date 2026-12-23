@@ -125,6 +125,16 @@ def _mm_expr(val: Any) -> Any:
     return float(val)
 
 
+def _dedup_ring(coords: list[tuple[float, float]], eps: float = 1e-4) -> list[tuple[float, float]]:
+    out: list[tuple[float, float]] = []
+    for x, y in coords:
+        if not out or abs(x - out[-1][0]) > eps or abs(y - out[-1][1]) > eps:
+            out.append((float(x), float(y)))
+    if len(out) > 1 and abs(out[0][0] - out[-1][0]) <= eps and abs(out[0][1] - out[-1][1]) <= eps:
+        out.pop()
+    return out
+
+
 def _sheet(
     modeler: Any, poly: Any, z: Any, name: str, expr: tuple[float, float] | None = None
 ) -> Any:
@@ -133,7 +143,7 @@ def _sheet(
     With `expr=(cx, cy)`, x/y are written as HFSS expressions scaling about that point
     (F4 parametric geometry); z may be an HFSS variable expression.
     """
-    coords = list(poly.exterior.coords)[:-1]
+    coords = _dedup_ring(list(poly.exterior.coords)[:-1])
     if expr:
         pts = [
             [
@@ -150,10 +160,16 @@ def _sheet(
         raise _hfss_error(f"failed to create sheet {name}", "GEOMETRY_FAILED")
     holes = []
     for k, ring in enumerate(poly.interiors):
-        hp = [[float(x), float(y), _mm_expr(z)] for x, y in list(ring.coords)[:-1]]
-        h = modeler.create_polyline(
-            hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
-        )
+        rcoords = _dedup_ring(list(ring.coords)[:-1])
+        if len(rcoords) < 3:
+            continue
+        hp = [[float(x), float(y), _mm_expr(z)] for x, y in rcoords]
+        try:
+            h = modeler.create_polyline(
+                hp, cover_surface=True, close_surface=True, name=f"{name}_hole{k}"
+            )
+        except Exception:
+            continue
         if h:
             holes.append(h)
     if holes:
