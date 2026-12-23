@@ -1,6 +1,6 @@
 # TederCLI
 
-**Evidence-first antenna design, image-to-antenna synthesis, and Ansys HFSS validation — CLI, desktop GUI, and MCP server.**
+**From spec or image to verified Ansys HFSS antenna — CLI, Desktop Studio, and MCP server.**
 
 [![PyPI](https://img.shields.io/pypi/v/tedercli.svg)](https://pypi.org/project/tedercli/)
 [![CI](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml/badge.svg)](https://github.com/TederRF/TederCLI/actions/workflows/ci.yml)
@@ -8,79 +8,35 @@
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-blue.svg)](pyproject.toml)
 
-> **Naming:** PyPI package **`tedercli`** · CLI commands **`tedercli`** (alias **`antenna`**) · Desktop GUI **`antenna-gui`** · Python import **`antenna_cli`**.
+> **PyPI:** `tedercli` · **CLI:** `tedercli` (alias `antenna`) · **GUI:** `antenna-gui` · **Import:** `antenna_cli`
 
-TederCLI turns a specification or image (pixel grid, logo, SVG, or photo) into a DRC-checked planar antenna, runs it in **Ansys HFSS**, tunes it, and outputs a five-gate validation report and SHA-256 run manifest. A design that did not converge is never reported as working.
+Design it. DRC-check it. Solve it in real **Ansys HFSS**. Ship it with a **five-gate validation report** and **SHA-256 manifest** — never fake numbers, never silent failures.
 
-> **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS, and PyAEDT are separate user-licensed products and are not bundled with TederCLI. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
----
-
-## Install on Any System (`pip`)
-
-Requires **Python 3.12, 3.13, or 3.14**.
-
-### Windows (PowerShell — required for real Ansys HFSS solves)
-```powershell
-python -m pip install --upgrade pip
-pip install "tedercli[hfss,fab,plot,mcp,optimize,image-seg]"
-tedercli --json doctor
-```
-
-### macOS & Linux (design, image tracing, DRC, plots, Gerber/DXF, MCP)
-```bash
-python3 -m pip install --upgrade pip
-pip install "tedercli[fab,plot,mcp,optimize,image-seg]"
-tedercli --json doctor
-```
-
-*(Real 3D EM solves require native licensed Ansys HFSS on Windows. Pre-solve design, image-to-antenna tracing, DRC maps, fabrication export, and MCP inspection run on Windows, macOS, and Linux.)*
-
-### Optional Extras
-
-| Extra | Installs | Purpose |
-|---|---|---|
-| `tedercli` | Core dependencies only | CLI, DRC, image tracing (`otsu`, adaptive, Manhattan grid), GUI, validation |
-| `tedercli[image-seg]` | `onnxruntime` | Opt-in CPU segmentation (`u2netp`, ~4.7 MB) for messy photos |
-| `tedercli[hfss]` | `pyaedt`, `psutil` | Ansys HFSS solver integration (Windows) |
-| `tedercli[fab]` | `gerbonara`, `ezdxf` | Gerber, Excellon drill, and DXF export |
-| `tedercli[plot]` | `matplotlib` | S11, Smith chart, and 2D/3D pattern plots |
-| `tedercli[mcp]` | `mcp` | MCP server for AI assistants |
-| `tedercli[optimize]` | `optuna` | Optuna TPE optimizer backend |
+> **Not affiliated with Ansys.** Ansys Electronics Desktop, HFSS, and PyAEDT are separate user-licensed products. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
-## Quick Start
+## Bring Your Image → Turn It Into a Patch Antenna (Beta)
 
-### 1. Create a zero-license demo bundle
-```bash
-tedercli demo --out ./my-demo
-tedercli design validate ./my-demo/design.json
-```
+Feed a **pixel grid, logo, SVG, or messy photo** straight into TederCLI. It traces the shape, preserves holes and sharp corners, attaches a 50-ohm microstrip feed, checks PCB rules, and sends it to HFSS.
 
-### 2. Design a standard antenna project
-```bash
-mkdir patch-demo && cd patch-demo
-tedercli init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
-tedercli run --dry-run
-tedercli run                      # builds, tunes, and solves in local Windows HFSS
-tedercli validate --run <run-id>
-tedercli report <run-id> --out report.md
-```
+| Original Image | DRC-Clean Copper Patch (2.45 GHz, FR-4) |
+| :---: | :---: |
+| <img src="docs/assets/wolf-input.png" alt="Original wolf head silhouette" width="260" /> | <img src="docs/assets/wolf-patch.png" alt="Wolf head microstrip patch antenna layout" width="380" /> |
+| `517 × 562` PNG | **`IoU = 0.9923`** · **`38 / 38` holes** · **`0` DRC violations** · `42.1 × 53.5 mm` |
 
-### 3. Image-to-Antenna (`image-radiator`)
 ```bash
-# Crisp pixelated / binary grid antenna (zero rounded corners)
+# 1. Pixelated / binary grid antenna (crisp 90° corners, zero bevels)
 tedercli image trace pixel_patch.png --grid 12x12 --preserve-corners --keep all --bridge --fab-class lab --out outline.json
 
-# Clean logo or SVG (keeps interior cutouts and slots)
+# 2. Clean logo or SVG (keeps interior cutouts and slots)
 tedercli image trace logo.png --backend otsu --fab-class standard --min-iou 0.90 --out outline.json
 
-# Messy photo with background/watermark (asks before downloading u2netp ~4.7 MB once)
+# 3. Messy photo with background/watermark (opt-in CPU ONNX u2netp, ~4.7 MB)
 tedercli image model download u2netp
 tedercli image trace photo.jpg --backend onnx --role radiator --fab-class standard --out outline.json
 
-# Build, inspect DRC map, and solve
+# 4. Build, check DRC map, and solve in HFSS
 tedercli design new --freq 2.45 --image outline.json --role radiator --family image-radiator --fab-class standard --out design.json
 tedercli design drc-map design.json
 tedercli sim submit design.json --farfield --wait
@@ -88,91 +44,89 @@ tedercli sim submit design.json --farfield --wait
 
 ---
 
-## Connect to AI Assistants (MCP Onboarding)
+## Install (`pip`)
 
-TederCLI includes a built-in **MCP server** (`tedercli mcp`) that exposes structured, schema-validated antenna design, DRC, image tracing, and HFSS job tools — with **zero raw PyAEDT scripts** exposed to the AI agent.
+Requires **Python 3.12, 3.13, or 3.14**.
 
-Install MCP support first:
-```bash
-pip install "tedercli[mcp]"
+### Windows (PowerShell — required for real HFSS solves)
+```powershell
+python -m pip install --upgrade pip
+pip install "tedercli[hfss,fab,plot,mcp,optimize,image-seg]"
+tedercli --json doctor
 ```
 
-Find your full command path (use this if an app cannot find `tedercli` on `PATH`):
-- **Windows:** `where tedercli`
-- **macOS/Linux:** `which tedercli`
+### macOS & Linux (design, tracing, DRC, plots, Gerber/DXF, MCP)
+```bash
+python3 -m pip install --upgrade pip
+pip install "tedercli[fab,plot,mcp,optimize,image-seg]"
+tedercli --json doctor
+```
+
+| Extra | Installs | What It Adds |
+|---|---|---|
+| `tedercli` | Core only | CLI, DRC, tracing (`otsu`, adaptive, Manhattan grid), GUI, validation |
+| `tedercli[image-seg]` | `onnxruntime` | Opt-in CPU segmentation (`u2netp`, ~4.7 MB) for messy photos |
+| `tedercli[hfss]` | `pyaedt`, `psutil` | Native Windows Ansys HFSS solves |
+| `tedercli[fab]` | `gerbonara`, `ezdxf` | Gerber, drill, and DXF export |
+| `tedercli[plot]` | `matplotlib` | S11, Smith chart, and 2D/3D pattern plots |
+| `tedercli[mcp]` | `mcp` | MCP server for AI assistants |
+| `tedercli[optimize]` | `optuna` | Optuna TPE optimizer backend |
+
+---
+
+## First Antenna in 60 Seconds
+
+```bash
+# Zero-license demo (no HFSS needed)
+tedercli demo --out ./my-demo
+tedercli design validate ./my-demo/design.json
+
+# Full HFSS project workflow (Windows)
+mkdir patch-demo && cd patch-demo
+tedercli init --freq 2.45 --bandwidth 100 --size 50x50 --substrate fr4 --type patch-rect
+tedercli run --dry-run
+tedercli run
+tedercli validate --run <run-id>
+tedercli report <run-id> --out report.md
+```
+
+---
+
+## Connect to AI Assistants (MCP — Easy Add & Remove)
+
+`tedercli mcp` gives AI agents safe, schema-validated tools (`image_trace`, `design_new`, `design_drc_map`, `validate_run`, `sim_submit`) — **zero raw PyAEDT scripts**.
+
+```bash
+pip install "tedercli[mcp]"
+# Find full path if needed:  Windows: `where tedercli`   macOS/Linux: `which tedercli`
+```
 
 ### Google Antigravity
-1. Open **Settings → MCP Servers → Add / Edit config** (`mcp_config.json`).
-2. Add:
-   ```json
-   {
-     "mcpServers": {
-       "tedercli": {
-         "command": "tedercli",
-         "args": ["mcp"]
-       }
-     }
-   }
-   ```
-3. Restart / reload Antigravity. Confirm tools like `doctor`, `image_trace`, `design_new`, and `design_drc_map` appear.
-- **Remove:** Delete the `"tedercli"` block from `mcp_config.json` and reload.
+Add to `mcp_config.json` (**Settings → MCP Servers**), then reload:
+```json
+{ "mcpServers": { "tedercli": { "command": "tedercli", "args": ["mcp"] } } }
+```
+**Remove:** delete `"tedercli"` from `mcp_config.json` and reload.
 
 ### Claude Code
 ```bash
-# Add
-claude mcp add tedercli -- tedercli mcp
-
-# Verify
-claude mcp list
-
-# Remove
-claude mcp remove tedercli
+claude mcp add tedercli -- tedercli mcp   # Add
+claude mcp list                           # Verify
+claude mcp remove tedercli                # Remove
 ```
 
 ### Claude Desktop
-1. Open the config file:
-   - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
-   - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
-2. Add the same `"tedercli"` block under `"mcpServers"`:
-   ```json
-   {
-     "mcpServers": {
-       "tedercli": {
-         "command": "tedercli",
-         "args": ["mcp"]
-       }
-     }
-   }
-   ```
-3. Restart Claude Desktop.
-- **Remove:** Delete the `"tedercli"` block and restart Claude Desktop.
+Add to `%APPDATA%\Claude\claude_desktop_config.json` (Windows) or `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+```json
+{ "mcpServers": { "tedercli": { "command": "tedercli", "args": ["mcp"] } } }
+```
+**Remove:** delete `"tedercli"` and restart Claude Desktop.
 
-### VS Code / OpenCode / ChatGPT-Compatible MCP Clients
-- **VS Code (`.vscode/mcp.json`):**
-  ```json
-  {
-    "servers": {
-      "tedercli": {
-        "command": "tedercli",
-        "args": ["mcp"]
-      }
-    }
-  }
-  ```
-- **OpenCode (`opencode.json`):**
-  ```json
-  {
-    "mcp": {
-      "tedercli": {
-        "type": "local",
-        "command": ["tedercli", "mcp"],
-        "enabled": true
-      }
-    }
-  }
-  ```
-- **ChatGPT / Remote MCP Clients:** Run TederCLI locally on your machine with an MCP-compatible host/connector pointing to `tedercli mcp`. (Never expose an unauthenticated HFSS server directly to the public internet.)
-- **Remove:** Delete the `"tedercli"` entry from your client config file.
+### VS Code · OpenCode · ChatGPT-Compatible MCP Clients
+- **VS Code (`.vscode/mcp.json`):** `{ "servers": { "tedercli": { "command": "tedercli", "args": ["mcp"] } } }`
+- **OpenCode (`opencode.json`):** `{ "mcp": { "tedercli": { "type": "local", "command": ["tedercli", "mcp"], "enabled": true } } }`
+- **ChatGPT / Remote MCP:** point any MCP-compatible host to your local `tedercli mcp` (never expose HFSS unauthenticated on the public internet).
+- **Remove:** delete the `"tedercli"` entry from your config file.
 
 ---
 
@@ -180,33 +134,26 @@ claude mcp remove tedercli
 
 ```bash
 pip uninstall tedercli
-# Optional: remove cached ONNX segmentation model (~4.7 MB)
-# Windows PowerShell: Remove-Item -Recurse -Force "$HOME\.tedercli"
-# macOS/Linux:        rm -rf ~/.tedercli
+# Optional: remove cached ONNX model (~4.7 MB)
+# Windows: Remove-Item -Recurse -Force "$HOME\.tedercli"
+# macOS/Linux: rm -rf ~/.tedercli
 ```
 
 ---
 
-## Key Features
+## Why Engineers Pick TederCLI
 
-- **Real HFSS only:** Auto-detects licensed Ansys Electronics Desktop 2024 R1+ and HFSS Student on Windows (`ANTENNA_AEDT_VERSION` selects a specific version).
-- **Five-gate validation & provenance:** Input, pre-solve, solve-quality, result, and robustness gates with JSON Schema reports and SHA-256 artifact hashes.
-- **RAM-safe solver planning:** Estimates peak RAM from mesh elements, vertex count, and hole count, with `tasks=1` serial sweep planning and cache v3 invalidation.
-- **Desktop GUI (`antenna-gui`):** Design & Tune, Project, Runs & Evidence, and Log tabs — plus a Tkinter pre-trace crop/route editor (`EditRecipe` JSON).
-- **Fast iteration:** Warm AEDT desktop reuse per tune session and content-addressed solve cache.
-- **Fabrication handoff:** Gerber, drill, DXF, BOM, and fab notes gated on a passing verdict.
+- **Real HFSS only:** Auto-detects AEDT 2024 R1+ and HFSS Student on Windows.
+- **Five-gate evidence:** Input, pre-solve, solve-quality, result, and robustness gates + SHA-256 manifests.
+- **RAM-safe planning:** Estimates peak RAM from mesh, vertices, and holes; selects `tasks=1` / solver plan automatically.
+- **GUI + CLI + MCP parity:** Desktop Studio (`antenna-gui`) with interactive **Image / Pre-Trace** crop dialog exporting replayable `EditRecipe` JSON.
+- **Fast iteration:** Warm AEDT reuse + content-addressed solve cache (v3).
+- **Fab ready:** Gerber, drill, DXF, BOM, and notes — gated on a passing verdict.
 
-## Documentation & Links
+## Links
 
-- **Full Documentation:** https://tederrf.github.io/TederCLI/
-- **AI Integrations Guide:** https://tederrf.github.io/TederCLI/integrations/
-- **Researcher Guide:** https://tederrf.github.io/TederCLI/researcher-guide/
-- **Image-to-Antenna Tutorial:** [docs/tutorials/image.md](docs/tutorials/image.md)
-- **Ansys Compatibility:** [docs/ansys-compatibility.md](docs/ansys-compatibility.md)
-- **GUI Guide:** [docs/gui.md](docs/gui.md)
-- **PyPI:** https://pypi.org/project/tedercli/
-- **Issues:** https://github.com/TederRF/TederCLI/issues
-- **Security:** [SECURITY.md](SECURITY.md)
+- **Docs:** https://tederrf.github.io/TederCLI/ · **Integrations:** https://tederrf.github.io/TederCLI/integrations/ · **Researcher Guide:** https://tederrf.github.io/TederCLI/researcher-guide/
+- **PyPI:** https://pypi.org/project/tedercli/ · **Issues:** https://github.com/TederRF/TederCLI/issues · **Security:** [SECURITY.md](SECURITY.md)
 
 ## Development
 
@@ -214,11 +161,7 @@ pip uninstall tedercli
 git clone https://github.com/TederRF/TederCLI.git
 cd TederCLI
 python -m pip install -e ".[dev,fab,plot,mcp,optimize,docs]"
-ruff check .
-ruff format --check .
-mypy
-pytest -m "not hfss"
-python scripts/check_docs_sync.py
+ruff check . && ruff format --check . && mypy && pytest -m "not hfss" && python scripts/check_docs_sync.py
 ```
 
-Licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Licensed under [Apache-2.0](LICENSE).
