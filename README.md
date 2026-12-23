@@ -48,19 +48,19 @@ tedercli sim submit design.json --farfield --wait
 
 Requires **Python 3.12, 3.13, or 3.14**.
 
-### Windows (PowerShell — required for real HFSS solves)
+### Windows (PowerShell — real HFSS + all features)
 ```powershell
-python -m pip install --upgrade pip
-pip install "tedercli[hfss,fab,plot,mcp,optimize,image-seg]"
+pip install "tedercli[all]"
 tedercli --json doctor
 ```
 
-### macOS & Linux (design, tracing, DRC, plots, Gerber/DXF, MCP)
+### macOS & Linux (no HFSS — design, tracing, DRC, plots, Gerber/DXF, MCP)
 ```bash
-python3 -m pip install --upgrade pip
 pip install "tedercli[fab,plot,mcp,optimize,image-seg]"
 tedercli --json doctor
 ```
+
+*(Just want the lightweight CLI & tracing? Run **`pip install tedercli`**.)*
 
 | Extra | Installs | What It Adds |
 |---|---|---|
