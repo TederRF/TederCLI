@@ -47,7 +47,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m venv .venv-hfss
-      - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize]"
+      - run: .\.venv-hfss\Scripts\python.exe -m pip install -e ".[dev,hfss,fab,plot,mcp,optimize,measurement]"
       - name: Doctor (which AEDT will be used)
         run: .\.venv-hfss\Scripts\antenna.exe --json doctor
       # One pytest process per test file: AEDT 2024 R1 can run out of memory when one

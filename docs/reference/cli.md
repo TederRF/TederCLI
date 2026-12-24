@@ -49,6 +49,8 @@ antenna [--json] [--home PATH] [--profile student|ansys] [--no-cache]
 | `runs list\|show\|best\|compare\|export\|replay\|cleanup` | Run history and evidence |
 | `compare --run-a A --run-b B` | Run-vs-run comparison |
 | `compare --run R --measured board.s1p` | Simulated-vs-measured S11 comparison |
+| `compare --simulated solve.s1p --target GHZ --measured board.s1p` | Compare saved traces without a run database |
+| `match FILE.s1p --band START:STOP` | Rank finite-Q L networks across a band |
 | `report <run>` | Standalone Markdown evidence report |
 | `manifest <run>` | Manifest and artifact SHA-256 hash verification |
 | `analyze metrics\|plot` | Metrics and plots (`s11`, `smith`, `pattern2d`, `pattern3d`) |
@@ -57,6 +59,30 @@ antenna [--json] [--home PATH] [--profile student|ansys] [--no-cache]
 | `hfss sessions\|cleanup` | Session inspection and safe cleanup |
 | `gui` | Antenna Studio desktop application |
 | `mcp` | MCP server over stdio |
+
+### RF measurements and matching
+
+Install `tedercli[measurement]` for Touchstone comparison and matching. Band endpoints
+are in GHz. Comparison normalizes both one-port files to 50 Ω and calculates RMS
+error only inside their shared frequency range. Resonance and bandwidth are computed
+from native samples. A sweep-edge minimum or a truncated −10 dB band is reported as
+indeterminate. Frequency and bandwidth deltas use simulation minus measurement.
+
+```sh
+tedercli compare --run RUN --measured board.s1p --band 2.3:2.6 --reference-plane "SMA launch" --out comparison.json
+tedercli match board.s1p --band 2.40:2.48 --q-l 40 --q-c 100
+```
+
+`--reference-plane` records the operator's declaration. Without it the comparison
+is exploratory. `match` ranks in-band improvement from 0.1–100 nH and 0.1–100 pF
+E24 values. Q is constant in this model. Check layout parasitics and component
+self-resonance before selecting parts. These calculations use saved traces and
+require no solver.
+
+The tolerance study additionally reports full-band sampled yield, the worst sampled
+case, and Pearson correlations with dielectric constant, thickness, loss tangent
+and etch. Interpret correlations as screening, and check coverage and sample count
+before quoting yield.
 
 Every `--json` response includes `ok`, `schema_version` (`"2"`), `request_id`, and `duration_ms`.
 Errors return stable exit codes and sub-codes; see [Exit codes](../exit-codes.md).

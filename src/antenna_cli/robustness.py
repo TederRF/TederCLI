@@ -118,6 +118,41 @@ def _percentiles(values: list[float]) -> dict[str, float] | None:
     return {"p5": round(float(p5), 5), "p50": round(float(p50), 5), "p95": round(float(p95), 5)}
 
 
+def worst_band_s11(
+    freq: np.ndarray, reflection: np.ndarray, low: float, high: float
+) -> float | None:
+    """Return the worst sampled S11, including both band edges if covered."""
+    if low < freq[0] or high > freq[-1]:
+        return None
+    grid = np.r_[low, freq[(freq > low) & (freq < high)], high]
+    interpolated = np.interp(grid, freq, reflection.real) + 1j * np.interp(
+        grid, freq, reflection.imag
+    )
+    return float(np.max(s11_db(interpolated)))
+
+
+def _band_yield(rows: list[dict[str, Any]], limit_db: float) -> dict[str, Any]:
+    covered = [r for r in rows if r["worst_band_s11_db"] is not None]
+    worst = max(covered, key=lambda r: r["worst_band_s11_db"], default=None)
+    sensitivity: dict[str, float | None] = {}
+    for key in ("er", "h_mm", "tand", "etch_mm"):
+        x = np.array([r[key] for r in covered])
+        y = np.array([r["worst_band_s11_db"] for r in covered])
+        sensitivity[key] = (
+            float(np.corrcoef(x, y)[0, 1])
+            if len(x) >= 3 and np.ptp(x) > 0 and np.ptp(y) > 0
+            else None
+        )
+    passes = sum(r["worst_band_s11_db"] <= limit_db for r in covered)
+    return {
+        "samples_with_band_coverage": len(covered),
+        "samples_passing_band": passes,
+        "sampled_band_pass_fraction": passes / len(covered) if covered else None,
+        "worst_observed_sample": worst,
+        "pearson_correlation_with_worst_s11_db": sensitivity,
+    }
+
+
 def run_yield_study(
     store: Store,
     design: Design,
@@ -138,6 +173,8 @@ def run_yield_study(
     profile = profile or resolve_profile()
     say = progress or (lambda _m: None)
     spec = design.spec
+    half_bw = spec.bandwidth_mhz / 2000
+    band = (spec.freq_ghz - half_bw, spec.freq_ghz + half_bw)
     session = new_id()
     deadline = time.time() + wall_time_s
     points = latin_hypercube(samples, 4, seed)
@@ -187,6 +224,7 @@ def run_yield_study(
                 f0_ghz=round(metrics.f0_ghz, 5),
                 s11_at_target_db=round(at_target, 3),
                 bandwidth_mhz=round(metrics.bandwidth_mhz, 2),
+                worst_band_s11_db=worst_band_s11(freq, s11, *band),
                 passed=ok,
             )
             rows.append(row)
@@ -210,7 +248,12 @@ def run_yield_study(
         "tolerances": asdict(tol),
         "samples_requested": samples,
         "samples_completed": len(done),
-        "samples_not_evaluated": len(rows) - len(done),
+        "samples_not_evaluated": samples - len(done),
+        "samples_not_started": samples - len(rows),
+        "study_complete": len(done) == samples,
+        "band_ghz": list(band),
+        "sample_source": "solver",
+        **_band_yield(done, spec.s11_max_db),
         "passed": n_pass,
         "yield": None if value is None else round(value, 4),
         "min_yield": min_yield,

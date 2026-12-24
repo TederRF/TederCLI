@@ -23,6 +23,7 @@ from . import manifest as manifest_mod
 from . import validation as validation_mod
 from .analysis import preview
 from .analysis.history import best_runs, compare_runs
+from .analysis.measurement import Band, compare_traces, read_trace
 from .analysis.metrics import read_touchstone, s11_db
 from .doctor import run_doctor
 from .drc import diagnose_design, require_valid
@@ -1216,26 +1217,27 @@ def runs_cleanup(
     return {"dry_run": False, "count": len(deleted), "deleted": deleted}
 
 
-def compare_measured(store: Store, run_id: str, measured_path: Path) -> dict[str, Any]:
+def compare_measured(
+    store: Store,
+    run_id: str,
+    measured_path: Path,
+    *,
+    band: Band | None = None,
+    reference_plane: str | None = None,
+) -> dict[str, Any]:
     """Simulated vs measured S11: resonance/bandwidth deltas and RMS error on a common grid."""
     run_dir = store.run_dir_for(run_id)
-    f_sim, s_sim = read_touchstone(run_dir / "results.s1p")
-    f_meas, s_meas = read_touchstone(measured_path)
-    order = np.argsort(f_meas)
-    f_meas, s_meas = f_meas[order], s_meas[order]
-    s_meas_i = np.interp(f_sim, f_meas, s_meas.real) + 1j * np.interp(f_sim, f_meas, s_meas.imag)
-    db_sim = s11_db(s_sim)
-    db_meas = s11_db(s_meas_i)
-    i_sim, i_meas = int(np.argmin(db_sim)), int(np.argmin(db_meas))
+    design = Design.model_validate_json((run_dir / "design.json").read_text(encoding="utf-8"))
     return {
         "run_id": run_id,
         "measured": str(measured_path),
-        "f0_sim_ghz": float(f_sim[i_sim]),
-        "f0_measured_ghz": float(f_sim[i_meas]),
-        "delta_f0_mhz": float((f_sim[i_sim] - f_sim[i_meas]) * 1000),
-        "rms_s11_error_db": float(np.sqrt(np.mean((db_sim - db_meas) ** 2))),
-        "points": int(f_sim.size),
-        "note": "measured data is interpolated onto the simulated frequency grid",
+        **compare_traces(
+            read_trace(run_dir / "results.s1p"),
+            read_trace(measured_path),
+            target=design.spec.freq_ghz,
+            band=band,
+            reference_plane=reference_plane,
+        ),
     }
 
 
