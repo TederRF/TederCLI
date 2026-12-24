@@ -69,6 +69,9 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - Benchmarks:
+      - Gallery: benchmarks/index.md
+      - Rectangular patch: benchmarks/patch.md
   - Tutorials:
       - 2.45 GHz patch from zero: tutorials/patch.md
       - Image to antenna: tutorials/image.md

@@ -1,0 +1,94 @@
+{
+  "schema_version": "2",
+  "run_id": "20261223-171439-e6a708",
+  "tool": {
+    "name": "antenna-cli",
+    "version": "0.1.1",
+    "git_commit": "ac3c33cd4ea9c958210b12d8b11b65339f41f308"
+  },
+  "created_utc": "2026-12-23T11:44:39.739623Z",
+  "request": {
+    "command": "sim",
+    "job_id": "20261223-171439-e6a708",
+    "engine": "hfss",
+    "farfield": false,
+    "fine": true,
+    "session": "20261223-171438-0e8749"
+  },
+  "spec_hash": "sha256:52f761adae7d4d51a7995d9a973cbd9e20e282797a5721075294bd469fc8de54",
+  "design_hash": "sha256:38c670feba82722ed0d9d835cd1f619f6f352fbb32a741ee5480867e3a0d0d4d",
+  "family": "patch-rect",
+  "engine": {
+    "name": "hfss",
+    "aedt_version": "2024.1",
+    "pyaedt_version": "1.12.0",
+    "profile": "ansys",
+    "cores": 16,
+    "flags": {
+      "version": "2024.1",
+      "student_version": false,
+      "remove_lock": true,
+      "grpc_secure_mode": false
+    }
+  },
+  "materials": [
+    {
+      "id": "fr4",
+      "er": 4.4,
+      "tand": 0.02,
+      "h_mm": 1.524,
+      "source": "Project baseline model values (FR-4, 1.524 mm, 1 oz copper) from the HFSS Student design work this tool was built from. Real laminate Dk and loss vary by vendor and frequency; confirm with your manufacturer."
+    }
+  ],
+  "mesh": {
+    "estimated": 25754,
+    "actual": 7101,
+    "delta_s": 0.0080234,
+    "delta_s_target": 0.01
+  },
+  "artifacts": [
+    {
+      "path": "design.json",
+      "sha256": "a25c8db30e65c725f10c54cd5115026d76469a9211bf056c6074c9b7e1c3f7ac",
+      "bytes": 3373
+    },
+    {
+      "path": "options.json",
+      "sha256": "2c096585306c68f235263e68dacf0b9a43d59c60717bf0ac56bb41171caab3d6",
+      "bytes": 14
+    },
+    {
+      "path": "s11.csv",
+      "sha256": "0d73e70e22c9977bd603fc33c2275a6767247f79f9ce583b21721f1b59b2af9c",
+      "bytes": 11583
+    },
+    {
+      "path": "results.s1p",
+      "sha256": "e334ebffefbd84985f403bd4a4be767652057b13661efd734cc9ec0c02f378f8",
+      "bytes": 8908
+    },
+    {
+      "path": "metrics.json",
+      "sha256": "2d737670066823b85e39e44fc50d6fba4c759ff27bac5b405b411f207fa4da4b",
+      "bytes": 744
+    },
+    {
+      "path": "verdict.json",
+      "sha256": "8d32a909e6d579f96b2e4e4aff45929b090ec57def467d866f1bf892aa3136fa",
+      "bytes": 586
+    },
+    {
+      "path": "validation.json",
+      "sha256": "6fac08f74b0c635f8676a681d54e9477416342582420f0f7c9a8d407fb1c1b82",
+      "bytes": 6785
+    }
+  ],
+  "timing": {
+    "solve_s": 0.076
+  },
+  "validation": {
+    "report": "validation.json",
+    "status": "pass"
+  },
+  "status": "done"
+}

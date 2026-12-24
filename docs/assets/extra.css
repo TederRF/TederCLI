@@ -96,3 +96,26 @@
 .md-typeset table:not([class]) {
   font-size: 0.86rem;
 }
+.rf-benchmark-feature {
+  background: var(--md-code-bg-color);
+  border-inline-start: 0.2rem solid #218678;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.45rem 1.5rem;
+  padding: clamp(0.9rem, 3vw, 1.8rem);
+}
+
+.rf-benchmark-feature > p:first-child {
+  align-self: center;
+  grid-row: span 3;
+}
+
+.md-typeset .rf-benchmark-feature > :is(h2, p) {
+  margin: 0;
+}
+
+@media (max-width: 42rem) {
+  .rf-benchmark-feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
