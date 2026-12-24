@@ -1,0 +1,5 @@
+# Preserve bytes covered by the archived checksums.
+*.json -text whitespace=cr-at-eol
+*.s1p -text whitespace=cr-at-eol
+*.xml -text whitespace=cr-at-eol
+*.conv -text -whitespace

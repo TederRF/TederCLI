@@ -1,0 +1,152 @@
+{
+  "schema_version": "1",
+  "name": "patch_rect_2.45GHz",
+  "family": "patch-rect",
+  "substrate": {
+    "id": "fr4",
+    "name": "FR-4 (generic epoxy/glass)",
+    "er": 4.4,
+    "tand": 0.02,
+    "h_mm": 1.524,
+    "cu_t_mm": 0.035,
+    "source": "Project baseline model values (FR-4, 1.524 mm, 1 oz copper) from the HFSS Student design work this tool was built from. Real laminate Dk and loss vary by vendor and frequency; confirm with your manufacturer."
+  },
+  "board_mm": [
+    50.0,
+    50.0
+  ],
+  "layers": {
+    "top": [
+      {
+        "exterior": [
+          [
+            26.456836835619292,
+            0.0
+          ],
+          [
+            23.543163164380708,
+            0.0
+          ],
+          [
+            23.543163164380708,
+            17.231471240100827
+          ],
+          [
+            22.814744746571062,
+            17.231471240100827
+          ],
+          [
+            22.814744746571062,
+            8.741021013715743
+          ],
+          [
+            6.382869408557813,
+            8.741021013715743
+          ],
+          [
+            6.382869408557813,
+            36.88507456245729
+          ],
+          [
+            43.61713059144219,
+            36.88507456245729
+          ],
+          [
+            43.61713059144219,
+            8.741021013715743
+          ],
+          [
+            27.185255253428938,
+            8.741021013715743
+          ],
+          [
+            27.185255253428938,
+            17.231471240100827
+          ],
+          [
+            26.456836835619292,
+            17.231471240100827
+          ]
+        ],
+        "holes": []
+      }
+    ],
+    "bottom": [
+      {
+        "exterior": [
+          [
+            0.0,
+            0.0
+          ],
+          [
+            50.0,
+            0.0
+          ],
+          [
+            50.0,
+            50.0
+          ],
+          [
+            0.0,
+            50.0
+          ]
+        ],
+        "holes": []
+      }
+    ]
+  },
+  "port": {
+    "x_mm": 25.0,
+    "y_mm": 0.0,
+    "width_mm": 2.913673671238581,
+    "edge": "bottom",
+    "kind": "lumped",
+    "name": "P1",
+    "impedance_ohm": 50.0,
+    "reference": "bottom",
+    "height_mm": null
+  },
+  "ports": [],
+  "lumped": [],
+  "boundary": {
+    "type": "radiation",
+    "symmetry": "none",
+    "lattice": false,
+    "air_margin_fraction": 0.25
+  },
+  "vias": [],
+  "spec": {
+    "schema_version": "1",
+    "freq_ghz": 2.45,
+    "bandwidth_mhz": 0.0,
+    "size_mm": [
+      50.0,
+      50.0
+    ],
+    "substrate": "fr4",
+    "type": "auto",
+    "role": "radiator",
+    "fab_class": "standard",
+    "s11_max_db": -10.0,
+    "f0_tol_pct": 1.0,
+    "gain_min_dbi": null,
+    "polarization": "linear",
+    "flexible": false,
+    "match_mode": "resonance",
+    "axial_ratio_max_db": 3.0
+  },
+  "params": {
+    "scale": 0.9759808485131193,
+    "match": 0.7433937104186372,
+    "patch_w_mm": 37.234261182884374,
+    "patch_l_mm": 28.144053548741546,
+    "patch_l_nominal_mm": 28.83668628500063,
+    "feed_w_mm": 2.913673671238581,
+    "feed_l_mm": 8.741021013715743,
+    "inset_depth_mm": 8.490450226385084,
+    "inset_gap_mm": 0.7284184178096452,
+    "edge_resistance_ohm": 485.99999999999994,
+    "eeff": 4.092152204403131
+  },
+  "notes": []
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "status": "completed",
+  "solver": "openEMS 0.37.0",
+  "geometry_library": "CSXCAD 0.7.0",
+  "platform": "Windows x64, Python 3.13",
+  "cpu": "AMD Ryzen 7 7840HS",
+  "threads": 4,
+  "elapsed_seconds": 33.0,
+  "mesh_cells": 117351,
+  "timesteps": 5874,
+  "energy_stop_db": -40.12,
+  "design_sha256": "a25c8db30e65c725f10c54cd5115026d76469a9211bf056c6074c9b7e1c3f7ac",
+  "artifacts": {
+    "openems.s1p": "b4f92d1e04bbc5d92ea6e65a11a5a99ccd5c04cccdbefcb6b80d0c11fae0c6f4",
+    "setup.xml": "7e029e2fca38b3dbfb9e82d57346039a595d259ad491c2b6933caa6809ad148d"
+  },
+  "model_differences": ["PEC copper sheets", "PML boundaries", "Grid-discretized lumped feed", "Dielectric conductivity fitted at 2.45 GHz"],
+  "comparison": "exploratory"
+}

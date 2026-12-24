@@ -9,6 +9,7 @@ hide:
 From **spec or image** to verified **Ansys HFSS** antenna — shared across a CLI (`tedercli` / `antenna`), desktop GUI (`antenna-gui`), and MCP server (`tedercli mcp`).
 
 [Install via pip](#quickstart){ .md-button .md-button--primary }
+[Explore antenna benchmarks](benchmarks/index.md){ .md-button }
 [Image to antenna (Beta)](tutorials/image.md){ .md-button }
 [CLI reference](reference/cli.md){ .md-button }
 </div>

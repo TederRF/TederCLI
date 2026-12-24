@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "engine": "hfss",
+  "f0_ghz": 2.471,
+  "s11_at_f0_db": -30.197714492354017,
+  "s11_min_db": -30.197714492354017,
+  "bands_below_threshold": [
+    {
+      "f_low_ghz": 2.443,
+      "f_high_ghz": 2.506
+    }
+  ],
+  "bandwidth_mhz": 62.99999999999972,
+  "gain_dbi": null,
+  "efficiency": null,
+  "spurious_resonances": [],
+  "mesh_elements": 7101,
+  "converged_delta_s": 0.0080234,
+  "lower_edge_ghz": 2.443,
+  "axial_ratio_db": null,
+  "q_factor": 21.877219348664344,
+  "q_bandwidth_mhz": 75.29902713316751,
+  "directivity_dbi": null,
+  "realized_gain_dbi": null,
+  "total_efficiency": null,
+  "front_to_back_db": null,
+  "hpbw_e_deg": null,
+  "hpbw_h_deg": null,
+  "isolation_db": null
+}
