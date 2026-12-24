@@ -2,6 +2,8 @@
 
 [Back to all antenna cases](index.md)
 
+[Read the follow-up mesh and model sensitivity study](patch-refinement.md)
+
 ![Front and back copper for the exact benchmark patch](figures/patch.png)
 
 The archived 50 × 50 mm board uses a 1.524 mm substrate, relative permittivity 4.4,
