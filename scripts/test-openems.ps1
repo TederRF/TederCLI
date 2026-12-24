@@ -2,7 +2,8 @@
 param(
     [string]$Python = "python",
     [string]$Output = "openems-benchmark",
-    [switch]$SetupOnly
+    [switch]$SetupOnly,
+    [switch]$Study
 )
 
 $ErrorActionPreference = "Stop"
@@ -33,7 +34,8 @@ $wheels = Get-ChildItem (Join-Path $solver "python") -Filter "*cp313*win_amd64.w
     Select-Object -ExpandProperty FullName
 & $benchmarkPython -m pip install @wheels
 if ($LASTEXITCODE) { throw "Could not install the openEMS wheels." }
-$recipe = Join-Path $PSScriptRoot "openems_patch.py"
+if ($SetupOnly -and $Study) { throw "Choose either SetupOnly or Study." }
+$recipe = Join-Path $PSScriptRoot $(if ($Study) { "openems_study.py" } else { "openems_patch.py" })
 $design = Join-Path $repo "docs/benchmarks/data/patch/design.json"
 $recipeArgs = @($design, $outputPath)
 if ($SetupOnly) { $recipeArgs += "--setup-only" }

@@ -8,6 +8,11 @@ on:
       - "docs/benchmarks/data/patch/design.json"
       - ".github/workflows/openems.yml"
   workflow_dispatch:
+    inputs:
+      study:
+        description: Run the bounded patch sensitivity study
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -33,4 +38,29 @@ jobs:
           path: |
             openems-benchmark/setup.xml
             openems-benchmark/openems.s1p
+          if-no-files-found: error
+  sensitivity:
+    if: github.event_name == 'workflow_dispatch' && inputs.study
+    runs-on: windows-latest
+    timeout-minutes: 38
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Run the 30 minute study
+        shell: pwsh
+        run: ./scripts/test-openems.ps1 -Study -Output patch-study
+      - name: Upload raw study evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: openems-sensitivity
+          path: |
+            patch-study/study.json
+            patch-study/*.log
+            patch-study/*/setup.xml
+            patch-study/*/openems.s1p
           if-no-files-found: error

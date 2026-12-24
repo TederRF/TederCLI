@@ -74,6 +74,37 @@ def render(data: Path, output: Path) -> None:
     plt.close(fig)
 
 
+def render_study(data: Path, output: Path) -> None:
+    """Verify archived sensitivity traces and plot the mesh series."""
+    from matplotlib import pyplot as plt
+
+    directory = data / "study"
+    study = load(directory / "study.json")
+    if study["design_sha256"] != hashlib.sha256((data / "design.json").read_bytes()).hexdigest():
+        raise ValueError("openEMS study design hash mismatch")
+    fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
+    for name, case in study["cases"].items():
+        if case["status"] == "incomplete":
+            continue
+        for artifact in ("openems.s1p", "setup.xml"):
+            file = directory / name / artifact
+            if hashlib.sha256(file.read_bytes()).hexdigest() != case["artifacts"][artifact]:
+                raise ValueError(f"openEMS study artifact hash mismatch: {name}/{artifact}")
+        f, db = trace(directory / name / "openems.s1p")
+        if not np.isclose(f[np.argmin(db)], case["f0_ghz"]):
+            raise ValueError(f"openEMS study resonance mismatch: {name}")
+        if case["args"][0] == "--mesh-mm":
+            ax.plot(f, db, label=f"{case['args'][1]} mm max cell")
+    f, db = trace(data / "results.s1p")
+    ax.plot(f, db, color="#222222", linestyle="--", label="HFSS reference")
+    ax.axvline(2.45, color="#805326", linewidth=1, linestyle=":", label="2.45 GHz target")
+    ax.set(xlim=(2.15, 2.65), xlabel="Frequency (GHz)", ylabel="S11 (dB)")
+    ax.grid(alpha=0.2)
+    ax.legend(ncols=2)
+    fig.savefig(output / "patch-refinement.png", dpi=150)
+    plt.close(fig)
+
+
 def main() -> None:
     root = Path(__file__).resolve().parents[1]
     parser = argparse.ArgumentParser(description=__doc__)
@@ -82,6 +113,8 @@ def main() -> None:
     parser.add_argument("--gallery", action="store_true", help="Also draw nominal family examples")
     args = parser.parse_args()
     render(args.data, args.out)
+    if (args.data / "study" / "study.json").is_file():
+        render_study(args.data, args.out)
     if args.gallery:
         goldens = root / "tests/golden/families"
         for family in ("dipole-printed", "image-ground-cut"):

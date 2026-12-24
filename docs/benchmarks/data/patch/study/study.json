@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "design_sha256": "a25c8db30e65c725f10c54cd5115026d76469a9211bf056c6074c9b7e1c3f7ac",
+  "mesh_refinement": {
+    "status": "pass",
+    "f0_limit_pct": 0.5,
+    "s11_limit_db": 1.0,
+    "delta_f0_pct": 0.41753653444677374,
+    "delta_s11_db": 0.7919861108488773
+  },
+  "cases": {
+    "mesh3": {
+      "args": [
+        "--mesh-mm",
+        "3"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 225351,
+      "elapsed_seconds": 46.0,
+      "f0_ghz": 2.325,
+      "s11_at_target_db": -2.8001482099265225,
+      "artifacts": {
+        "openems.s1p": "390df18520ca15d37e3f6fd34a9962de15be7021ca6fd530c3ab97e794846947",
+        "setup.xml": "d137d646972dda90a4f8d4cee9591810a40d143a77ff3813b9a73c55fbdb1d24"
+      },
+      "timesteps": 5258,
+      "final_energy_db": -43.35
+    },
+    "mesh2p5": {
+      "args": [
+        "--mesh-mm",
+        "2.5"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 354825,
+      "elapsed_seconds": 67.5,
+      "f0_ghz": 2.36,
+      "s11_at_target_db": -4.501715958077731,
+      "artifacts": {
+        "openems.s1p": "4b9cf1952ca536126de72527d78136d5e3976a9f50af3d86a5e48eeade2bd27f",
+        "setup.xml": "5fa079678062c1b803d31f4ed63993e23e04921dafcd629f2df2b75980823abc"
+      },
+      "timesteps": 5412,
+      "final_energy_db": -41.34
+    },
+    "mesh2": {
+      "args": [
+        "--mesh-mm",
+        "2"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 655086,
+      "elapsed_seconds": 90.4,
+      "f0_ghz": 2.385,
+      "s11_at_target_db": -6.706073396574409,
+      "artifacts": {
+        "openems.s1p": "d62f1c1ee1b8b6597595812fb8f644bb3c60009d07c2756c6769ea50b594c95f",
+        "setup.xml": "efd653a32c386ff5359243df6483a30fb837c335a5f56fb5a58ed3d757626fcb"
+      },
+      "timesteps": 4972,
+      "final_energy_db": -41.9
+    },
+    "mesh1p75": {
+      "args": [
+        "--mesh-mm",
+        "1.75"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 955189,
+      "elapsed_seconds": 122.7,
+      "f0_ghz": 2.395,
+      "s11_at_target_db": -7.498059507423286,
+      "artifacts": {
+        "openems.s1p": "65c7a3b1ecf57bc706341729eb9cb5dd1170c73c625104833b809bef147f3d72",
+        "setup.xml": "673a801bf4186f2c029b2b0b01728ba3b5fd6e6e8d2366c5e3018fb9510a0601"
+      },
+      "timesteps": 5152,
+      "final_energy_db": -43.21
+    },
+    "boundary": {
+      "args": [
+        "--air-mm",
+        "80"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 177190,
+      "elapsed_seconds": 41.8,
+      "f0_ghz": 2.275,
+      "s11_at_target_db": -1.7251954102456795,
+      "artifacts": {
+        "openems.s1p": "11565a4ae6e08184ffad5c192ced8f820c87037c49e39fc22ab0503795913e21",
+        "setup.xml": "ed915bbd322e9288e735694f4d029be63784b08f1fdfc5cb0c28724cedf03c1a"
+      },
+      "timesteps": 5698,
+      "final_energy_db": -40.82
+    },
+    "feed": {
+      "args": [
+        "--feed-cells",
+        "4"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 123369,
+      "elapsed_seconds": 49.8,
+      "f0_ghz": 2.28,
+      "s11_at_target_db": -1.702747012395474,
+      "artifacts": {
+        "openems.s1p": "7939ac9d88951b87688281b9cee148e2a5c194c898d32b53f7d33cf75523ed16",
+        "setup.xml": "610f489a77daaaa61b17aa9359313ebd1c6f1af2f16dc856218f12a594667aa8"
+      },
+      "timesteps": 8874,
+      "final_energy_db": -41.63
+    },
+    "copper": {
+      "args": [
+        "--copper",
+        "finite"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 117351,
+      "elapsed_seconds": 33.4,
+      "f0_ghz": 2.275,
+      "s11_at_target_db": -1.7791315033283917,
+      "artifacts": {
+        "openems.s1p": "bfdcdf9ab644f33fa5cf5019929212ba0220882952ea77445c4de6dc680df5c2",
+        "setup.xml": "18e3add252e727911967646802af5f9ef5a9103edea2499e2ceafd4c8820cd36"
+      },
+      "timesteps": 5918,
+      "final_energy_db": -42.8
+    },
+    "material": {
+      "args": [
+        "--er",
+        "4.25"
+      ],
+      "status": "energy_target_reached",
+      "solver": "v0.37.0",
+      "csxcad": "v0.7.0",
+      "mesh_cells": 117351,
+      "elapsed_seconds": 29.1,
+      "f0_ghz": 2.315,
+      "s11_at_target_db": -2.381874462747225,
+      "artifacts": {
+        "openems.s1p": "ce6f37c086255d24ed982add8aaa9ae2976f71b8dafd97a29fac63e3497f188d",
+        "setup.xml": "cde09fe7f9be01d16f99942d46b20a8b7581b13bd9f15bc1b1590fc23ad4d5c0"
+      },
+      "timesteps": 5412,
+      "final_energy_db": -41.94
+    }
+  }
+}
