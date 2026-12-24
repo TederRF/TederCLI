@@ -1,34 +1,46 @@
+import os
+import subprocess
 from pathlib import Path
 
 from antenna_cli import doctor
 
 REPO = Path(__file__).resolve().parents[2]
 FORBIDDEN = {".pdf", ".xlsx", ".xls", ".docx", ".pptx", ".aedt", ".aedtz", ".lock", ".log"}
-SKIP = {
-    ".git",
-    ".deps",
-    "__pycache__",
-    ".pytest_cache",
-    ".mypy_cache",
-    ".ruff_cache",
-    ".antenna",
-    "runs",
-    "hfss-test-logs",
-    "site",
-    "build",
-    "dist",
-}
 
 
-def _files():
-    for p in REPO.rglob("*"):
-        if p.is_file() and not (set(p.relative_to(REPO).parts) & SKIP):
+def _files(repo: Path = REPO):
+    # Only inspect files Git would include in a commit. Ansys writes ignored
+    # batch.log files into the current directory during real solver runs.
+    tracked_or_unignored = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    ).stdout.split(b"\0")
+    for name in tracked_or_unignored:
+        p = repo / os.fsdecode(name)
+        if p.is_file():
             yield p
 
 
 def test_no_proprietary_or_solver_files_in_the_repo():
     bad = [str(p.relative_to(REPO)) for p in _files() if p.suffix.lower() in FORBIDDEN]
     assert bad == []
+
+
+def test_hygiene_checks_tracked_files_and_skips_ignored_dependencies(tmp_path):
+    def git(*args):
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init")
+    (tmp_path / ".gitignore").write_text(".venv/\n*.pdf\n", encoding="utf-8")
+    env = tmp_path / ".venv"
+    env.mkdir()
+    (env / "dependency.pdf").write_text("installed dependency", encoding="utf-8")
+    forbidden = tmp_path / "étude RF.pdf"
+    forbidden.write_text("tracked document", encoding="utf-8")
+    git("add", "-f", forbidden.name)
+    assert {p.name for p in _files(tmp_path) if p.suffix in FORBIDDEN} == {forbidden.name}
 
 
 def test_gitignore_blocks_the_forbidden_types():
