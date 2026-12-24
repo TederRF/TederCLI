@@ -696,10 +696,19 @@ def manifest_cmd(ctx: click.Context, run_id: str) -> None:
 @click.option("--run-a", help="first run for a run-vs-run comparison")
 @click.option("--run-b", help="second run for a run-vs-run comparison")
 @click.option("--run", "run_id", help="run for a simulated-vs-measured comparison")
+@click.option("--simulated", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option(
+    "--target", type=click.FloatRange(min=0, min_open=True), help="target GHz for a saved trace"
+)
 @click.option(
     "--measured",
     type=click.Path(exists=True, dir_okay=False, path_type=Path),
     help="measured .s1p Touchstone file",
+)
+@click.option("--band", help="comparison band START:STOP in GHz")
+@click.option("--reference-plane", help="shared calibration and simulation reference plane")
+@click.option(
+    "--out", type=click.Path(dir_okay=False, path_type=Path), help="write a new JSON report"
 )
 @click.pass_context
 def compare(
@@ -707,16 +716,78 @@ def compare(
     run_a: str | None,
     run_b: str | None,
     run_id: str | None,
+    simulated: Path | None,
+    target: float | None,
     measured: Path | None,
+    band: str | None,
+    reference_plane: str | None,
+    out: Path | None,
 ) -> None:
     """Compare two runs, or a run against measured S-parameters."""
-    if run_a and run_b and not measured:
+    if (
+        run_a
+        and run_b
+        and not any((run_id, simulated, target, measured, band, reference_plane, out))
+    ):
         emit(ctx, service.runs_compare(_store(ctx), run_a, run_b))
         return
-    if run_id and measured and not (run_a or run_b):
-        emit(ctx, service.compare_measured(_store(ctx), run_id, measured))
+    run_input = run_id is not None and simulated is None and target is None
+    trace_input = run_id is None and simulated is not None and target is not None
+    if measured and not (run_a or run_b) and (run_input or trace_input):
+        from .analysis.measurement import compare_traces, parse_band, read_trace
+
+        limits = parse_band(band) if band else None
+        if simulated is not None and target is not None:
+            report = {
+                "simulated": str(simulated),
+                "measured": str(measured),
+                **compare_traces(
+                    read_trace(simulated),
+                    read_trace(measured),
+                    target=target,
+                    band=limits,
+                    reference_plane=reference_plane,
+                ),
+            }
+        else:
+            assert run_id is not None
+            report = service.compare_measured(
+                _store(ctx),
+                run_id,
+                measured,
+                band=limits,
+                reference_plane=reference_plane,
+            )
+        if out is not None:
+            try:
+                with out.open("x", encoding="utf-8") as stream:
+                    json.dump(report, stream, indent=2, allow_nan=False)
+                    stream.write("\n")
+            except OSError as exc:
+                raise click.ClickException(f"could not write {out}: {exc}") from exc
+        emit(ctx, report)
         return
-    raise click.UsageError("use --run-a A --run-b B, or --run RUN --measured FILE.s1p")
+    raise click.UsageError(
+        "use --run-a A --run-b B, --run RUN --measured FILE.s1p, or "
+        "--simulated FILE.s1p --target GHZ --measured FILE.s1p"
+    )
+
+
+@main.command("match")
+@click.argument("touchstone", type=click.Path(exists=True, dir_okay=False, path_type=Path))
+@click.option("--band", required=True, help="matching band START:STOP in GHz")
+@click.option("--q-l", type=click.FloatRange(min=0, min_open=True), default=40, show_default=True)
+@click.option("--q-c", type=click.FloatRange(min=0, min_open=True), default=100, show_default=True)
+@click.option("--limit", type=click.IntRange(1, 50), default=5, show_default=True)
+@click.pass_context
+def match_command(
+    ctx: click.Context, touchstone: Path, band: str, q_l: float, q_c: float, limit: int
+) -> None:
+    """Rank finite-Q L networks against a one-port Touchstone file."""
+    from .analysis.matching import rank_matches
+    from .analysis.measurement import parse_band, read_trace
+
+    emit(ctx, rank_matches(read_trace(touchstone), parse_band(band), q_l=q_l, q_c=q_c, limit=limit))
 
 
 @main.command("report")
